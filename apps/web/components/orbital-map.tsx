@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ProposalView, TransferView } from '@orbit/core/view-types';
 import { cx } from './ui';
+import { Planet, stage, type StageId } from './glyphs';
 
 /*
  * ORBIT flow diagram.
@@ -21,10 +22,10 @@ import { cx } from './ui';
  */
 
 const W = 760;
-const H = 440;
-const C = { x: 360, y: 228 };
-const RX = 272;
-const RY = 150;
+const H = 460;
+const C = { x: 350, y: 226 };
+const RX = 268;
+const RY = 148;
 const DEG = Math.PI / 180;
 
 type NodeId = 'arena' | 'agents' | 'guardian' | 'approval' | 'cctp' | 'base';
@@ -37,9 +38,9 @@ const P = {
   guardian: onOrbit(ANGLES.guardian),
   approval: onOrbit(ANGLES.approval),
   cctp: onOrbit(ANGLES.cctp),
-  base: { x: 690, y: 398 },
+  base: { x: 676, y: 398 },
 };
-const BRIDGE_CTRL = { x: 748, y: 290 };
+const BRIDGE_CTRL = { x: 760, y: 300 };
 
 // Route in "segment units": 0 core→arena, 1 arena→agents, 2 agents→guardian, 3 guardian→approval, 4 approval→cctp, 5 cctp→base.
 const STOP_U = { guardian: 3, approval: 4, cctp: 5, base: 6, bridgeFail: 5.5 } as const;
@@ -58,7 +59,7 @@ function routePoint(u: number): { x: number; y: number } {
   return { x: m * m * a.x + 2 * m * t * BRIDGE_CTRL.x + t * t * b.x, y: m * m * a.y + 2 * m * t * BRIDGE_CTRL.y + t * t * b.y };
 }
 
-const COLORS = { warn: '#dcab50', danger: '#e2716a', ok: '#62bd8e', base: '#86a5d6', gold: '#cfae6a', muted: '#7c8594' } as const;
+const COLORS = { warn: '#f0a020', danger: '#cc3326', ok: '#22b46e', base: '#38a3ee', gold: '#2b45e0', muted: '#8a90a8' } as const;
 type ToneKey = keyof typeof COLORS;
 
 type Token = { key: string; mode: 'hold' | 'bridge' | 'once'; stopU: number; tone: ToneKey; offset: number; bornAt: number };
@@ -147,15 +148,19 @@ function tokenAt(tok: Token, t: number): { u: number; o: number } | null {
   return { u: tok.stopU, o: 1 - fade / 1.2 };
 }
 
-type NodeDef = { id: NodeId; label: string; short: string; href: string; x: number; y: number; glyph: string };
-const NODES: NodeDef[] = [
-  { id: 'arena', label: 'Arena · signals', short: 'Arena', href: '/arena', x: P.arena.x, y: P.arena.y, glyph: 'A' },
-  { id: 'agents', label: 'Agents · strategy', short: 'Agents', href: '/agents', x: P.agents.x, y: P.agents.y, glyph: 'S' },
-  { id: 'guardian', label: 'Guardian', short: 'Guardian', href: '/proposals', x: P.guardian.x, y: P.guardian.y, glyph: 'G' },
-  { id: 'approval', label: 'Owner approval', short: 'Approval', href: '/proposals', x: P.approval.x, y: P.approval.y, glyph: 'O' },
-  { id: 'cctp', label: 'Circle CCTP', short: 'CCTP', href: '/crosschain', x: P.cctp.x, y: P.cctp.y, glyph: 'C' },
-  { id: 'base', label: 'Base Sepolia', short: 'Base', href: '/crosschain', x: P.base.x, y: P.base.y, glyph: 'B' },
-];
+type NodeDef = { id: NodeId; label: string; short: string; href: string; x: number; y: number };
+const LABELS: Record<NodeId, [string, string]> = {
+  arena: ['Arena', 'Arena'],
+  agents: ['Agents', 'Agents'],
+  guardian: ['Guardian', 'Guardian'],
+  approval: ['Owner approval', 'You'],
+  cctp: ['Circle CCTP', 'CCTP'],
+  base: ['Base Sepolia', 'Base'],
+};
+const NODES: NodeDef[] = (Object.keys(LABELS) as NodeId[]).map((id) => {
+  const st = stage(id as StageId);
+  return { id, label: LABELS[id][0], short: LABELS[id][1], href: st.href, x: P[id].x, y: P[id].y };
+});
 
 type Badge = { n: number; tone: ToneKey; text: string };
 
@@ -312,19 +317,29 @@ export function OrbitFlow({
 
   return (
     <figure className={cx('relative', className)} data-testid="orbit-flow" data-idle={idle ? 'true' : 'false'}>
-      <div className="relative mx-auto aspect-[760/440] w-full max-w-[56rem]">
+      <div className="relative mx-auto aspect-[760/460] w-full max-w-[60rem]">
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={`${uid}t ${uid}d`} className="absolute inset-0 h-full w-full overflow-visible">
           <title id={`${uid}t`}>ORBIT treasury flow</title>
           <desc id={`${uid}d`}>{desc}</desc>
           <defs>
-            <radialGradient id={`${uid}core`} cx="50%" cy="38%" r="62%">
-              <stop offset="0%" stopColor="#f4f5f7" />
-              <stop offset="100%" stopColor="#9aa3b1" />
+            <radialGradient id={`${uid}core`} cx="34%" cy="30%" r="78%">
+              <stop offset="0%" stopColor="#8396ff" />
+              <stop offset="55%" stopColor="#2b45e0" />
+              <stop offset="100%" stopColor="#16248a" />
             </radialGradient>
+            <radialGradient id={`${uid}halo`} cx="50%" cy="50%" r="50%">
+              <stop offset="55%" stopColor="#2b45e0" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="#2b45e0" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient id={`${uid}bridge`} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#2b45e0" />
+              <stop offset="100%" stopColor="#38a3ee" />
+            </linearGradient>
           </defs>
 
-          <ellipse cx={C.x} cy={C.y} rx={RX + 34} ry={RY + 30} fill="none" stroke="#1a2130" strokeDasharray="1 7" />
-          <ellipse cx={C.x} cy={C.y} rx={RX} ry={RY} fill="none" stroke="#2f3a4d" strokeWidth={1.4} />
+          {/* Outer guide ring and the main orbit. */}
+          <ellipse cx={C.x} cy={C.y} rx={RX + 40} ry={RY + 34} fill="none" stroke="#e4dccc" strokeDasharray="1 8" strokeLinecap="round" strokeWidth={1.6} />
+          <ellipse cx={C.x} cy={C.y} rx={RX} ry={RY} fill="none" stroke="#ddd4c3" strokeWidth={2} />
           {!reduced && (
             <ellipse
               cx={C.x}
@@ -332,32 +347,36 @@ export function OrbitFlow({
               rx={RX}
               ry={RY}
               fill="none"
-              stroke="#cbd1db"
-              strokeOpacity={idle ? 0.12 : 0.22}
-              strokeWidth={1.4}
+              stroke="#2b45e0"
+              strokeOpacity={idle ? 0.18 : 0.4}
+              strokeWidth={2}
+              strokeLinecap="round"
               strokeDasharray="2 22"
               style={{ animation: `orbit-dash ${idle ? 9 : 3.2}s linear infinite` }}
             />
           )}
-          <ellipse cx={C.x} cy={C.y} rx={RX * 0.46} ry={RY * 0.46} fill="none" stroke="#1a2130" />
-          <line x1={C.x} y1={C.y} x2={P.arena.x} y2={P.arena.y} stroke="#2f3a4d" strokeWidth={1.2} strokeDasharray="3 5" />
-          <path d={`M ${P.cctp.x} ${P.cctp.y} Q ${BRIDGE_CTRL.x} ${BRIDGE_CTRL.y} ${P.base.x} ${P.base.y}`} fill="none" stroke="#33466a" strokeWidth={1.6} strokeDasharray="5 5" />
+          <line x1={C.x} y1={C.y} x2={P.arena.x} y2={P.arena.y} stroke="#ffb59b" strokeWidth={2} strokeDasharray="2 7" strokeLinecap="round" />
+          <path d={`M ${P.cctp.x} ${P.cctp.y} Q ${BRIDGE_CTRL.x} ${BRIDGE_CTRL.y} ${P.base.x} ${P.base.y}`} fill="none" stroke={`url(#${uid}bridge)`} strokeOpacity={0.55} strokeWidth={2.5} strokeDasharray="6 6" strokeLinecap="round" />
+
+          {/* Treasury planet. */}
+          <circle cx={C.x} cy={C.y} r={92} fill={`url(#${uid}halo)`} />
+          <ellipse cx={C.x} cy={C.y} rx={78} ry={20} fill="none" stroke="#131a3a" strokeOpacity={0.14} strokeWidth={2} transform={`rotate(-14 ${C.x} ${C.y})`} />
+          <circle cx={C.x} cy={C.y} r={50} fill={`url(#${uid}core)`} />
+          <ellipse cx={C.x - 16} cy={C.y - 22} rx={16} ry={9} fill="#ffffff" opacity={0.28} />
+          <path d={`M ${C.x - 77} ${C.y + 15} A 78 20 -14 0 0 ${C.x + 77} ${C.y - 22}`} fill="none" stroke="#131a3a" strokeOpacity={0.22} strokeWidth={2} transform={`rotate(0 ${C.x} ${C.y})`} />
 
           {sum.guardianRejects > 0 && (
-            <g transform={`translate(${P.guardian.x + 34} ${P.guardian.y - 4})`}>
-              <circle r="9" fill="#33191a" stroke="#e2716a" strokeWidth="1.2" />
-              <path d="M-3.5 -3.5 L3.5 3.5 M3.5 -3.5 L-3.5 3.5" stroke="#e2716a" strokeWidth="1.6" strokeLinecap="round" />
+            <g transform={`translate(${P.guardian.x + 30} ${P.guardian.y - 22})`}>
+              <circle r="10" fill="#ffffff" stroke="#cc3326" strokeWidth="1.6" />
+              <path d="M-3.5 -3.5 L3.5 3.5 M3.5 -3.5 L-3.5 3.5" stroke="#cc3326" strokeWidth="2" strokeLinecap="round" />
             </g>
           )}
           {sum.verified > 0 && (
-            <g transform={`translate(${P.base.x + 32} ${P.base.y - 4})`}>
-              <circle r="9" fill="#13291f" stroke="#62bd8e" strokeWidth="1.2" />
-              <path d="M-4 0 L-1 3 L4 -3" stroke="#62bd8e" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            <g transform={`translate(${P.base.x + 34} ${P.base.y - 26})`}>
+              <circle r="11" fill="#22b46e" stroke="#ffffff" strokeWidth="2.5" />
+              <path d="M-4.5 0 L-1.2 3.3 L4.5 -3" stroke="#ffffff" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
             </g>
           )}
-
-          <circle cx={C.x} cy={C.y} r={36} fill="#0d1119" stroke="#2a3445" />
-          <circle cx={C.x} cy={C.y} r={22} fill={`url(#${uid}core)`} />
 
           {tokens.map((tok) => {
             if (reduced && tok.mode === 'once') return null;
@@ -373,9 +392,9 @@ export function OrbitFlow({
                 opacity={reduced ? 1 : 0}
                 data-token={tok.mode}
               >
-                <circle r={6} fill={color} cx={p.x} cy={p.y} />
-                <circle r={4.2} fill={color} fillOpacity={0.45} cx={p.x} cy={p.y} />
-                <circle r={2.8} fill={color} fillOpacity={0.22} cx={p.x} cy={p.y} />
+                <circle r={7} fill={color} stroke="#ffffff" strokeWidth={2.5} cx={p.x} cy={p.y} />
+                <circle r={4.6} fill={color} fillOpacity={0.4} cx={p.x} cy={p.y} />
+                <circle r={3} fill={color} fillOpacity={0.18} cx={p.x} cy={p.y} />
               </g>
             );
           })}
@@ -383,45 +402,48 @@ export function OrbitFlow({
 
         <Link
           href="/treasury"
-          className="absolute w-40 rounded-lg pt-9 text-center sm:pt-12"
-          style={{ top: `${(C.y / H) * 100}%`, left: `${(C.x / W) * 100}%`, transform: 'translate(-50%, 0)' }}
+          className="group absolute grid size-[17%] place-items-center rounded-full text-center"
+          style={{ top: `${(C.y / H) * 100}%`, left: `${(C.x / W) * 100}%`, transform: 'translate(-50%, -50%)' }}
           aria-label="Stellar treasury: open the treasury page"
         >
-          <span className="block text-xs font-semibold text-fg sm:text-sm">Stellar Treasury</span>
-          {centerSub && <span className="num hidden text-xs text-fg-faint sm:block">{centerSub}</span>}
+          <span className="block leading-tight text-white">
+            <span className="hidden text-xs font-semibold tracking-wide text-white/80 uppercase sm:block">Treasury</span>
+            {centerSub && <span className="figure block text-sm sm:text-[1.375rem]">{centerSub}</span>}
+          </span>
         </Link>
 
         {NODES.map((n) => {
           const hold = holding[n.id];
+          const st = stage(n.id as StageId);
           const below = n.y > C.y;
+          const big = n.id === 'base';
           return (
             <Link
               key={n.id}
               href={n.href}
-              className="group absolute flex flex-col items-center rounded-xl outline-offset-4"
+              className="group absolute flex flex-col items-center rounded-2xl outline-offset-4"
               style={{ left: `${(n.x / W) * 100}%`, top: `${(n.y / H) * 100}%`, transform: 'translate(-50%, -50%)' }}
               data-node={n.id}
             >
-              {!below && <NodeLabel n={n} badges={badges[n.id] ?? []} />}
-              <span
-                aria-hidden
-                className={cx(
-                  'relative grid size-8 place-items-center rounded-full border font-display text-xs font-semibold transition-[border-color,transform] duration-200 group-hover:scale-105 group-hover:border-champagne/70 sm:size-11 sm:text-sm',
-                  n.id === 'base' ? 'border-remote/50 bg-remote-dim text-remote' : n.id === 'guardian' ? 'border-ok/40 bg-ok-dim text-ok' : 'border-edge bg-ink-800 text-silver',
-                )}
-              >
-                {hold && <span className="absolute -inset-1.5 animate-breathe rounded-full border" style={{ borderColor: COLORS[hold] }} />}
-                {n.glyph}
+              {!below && <NodeLabel n={n} verb={st.verb} badges={badges[n.id] ?? []} />}
+              <span className="relative transition-transform duration-300 ease-[var(--ease-spring)] group-hover:scale-110">
+                {hold && <span aria-hidden className="absolute -inset-2 animate-breathe rounded-full border-2" style={{ borderColor: COLORS[hold] }} />}
+                <span className="sm:hidden">
+                  <Planet colors={st.planet} icon={st.icon} size={big ? 36 : 30} />
+                </span>
+                <span className="hidden sm:inline-grid">
+                  <Planet colors={st.planet} icon={st.icon} size={big ? 64 : 50} ring={big} />
+                </span>
               </span>
-              {below && <NodeLabel n={n} badges={badges[n.id] ?? []} below />}
+              {below && <NodeLabel n={n} verb={st.verb} badges={badges[n.id] ?? []} below />}
             </Link>
           );
         })}
       </div>
 
-      <figcaption className="mt-4 space-y-3">
+      <figcaption className="mt-3 space-y-3">
         <p className="flex items-start gap-2 text-sm text-fg-muted" role="status" aria-live="polite" data-testid="orbit-status">
-          <span aria-hidden className={cx('mt-1.5 inline-block size-2 shrink-0 rounded-full', loading ? 'bg-fg-faint' : idle ? 'bg-silver-dim' : 'animate-breathe bg-warn')} />
+          <span aria-hidden className={cx('mt-1.5 inline-block size-2 shrink-0 rounded-full', loading ? 'bg-silver-dim' : idle ? 'bg-mint' : 'animate-breathe bg-[#f0a020]')} />
           {status}
         </p>
         {showLegend && (
@@ -436,7 +458,7 @@ export function OrbitFlow({
               ] as const
             ).map(([k, l]) => (
               <li key={k} className="flex items-center gap-1.5">
-                <span aria-hidden className="inline-block size-2 rounded-full" style={{ background: COLORS[k] }} />
+                <span aria-hidden className="inline-block size-2.5 rounded-full" style={{ background: COLORS[k] }} />
                 {l}
               </li>
             ))}
@@ -447,17 +469,20 @@ export function OrbitFlow({
   );
 }
 
-function NodeLabel({ n, badges, below }: { n: NodeDef; badges: Badge[]; below?: boolean }) {
+function NodeLabel({ n, verb, badges, below }: { n: NodeDef; verb: string; badges: Badge[]; below?: boolean }) {
   return (
-    <span className={cx('flex flex-col items-center whitespace-nowrap', below ? 'mt-1.5' : 'mb-1.5')}>
-      <span className="text-xs font-medium text-fg transition-colors group-hover:text-champagne sm:text-[0.8125rem]">
+    <span className={cx('flex flex-col items-center whitespace-nowrap', below ? 'mt-3' : 'mb-3')}>
+      <span className="rounded-full bg-paper/90 px-2 py-0.5 text-xs font-semibold text-navy shadow-[0_2px_8px_-2px_rgb(19_26_58/0.18)] ring-1 ring-line transition-colors group-hover:text-cobalt sm:px-2.5 sm:text-[0.8125rem]">
         <span className="sm:hidden">{n.short}</span>
-        <span className="hidden sm:inline">{n.label}</span>
+        <span className="hidden sm:inline">
+          <span className="font-medium text-fg-faint">{verb} · </span>
+          {n.label}
+        </span>
       </span>
       {badges.length > 0 && (
-        <span className="mt-0.5 hidden gap-1 sm:flex">
+        <span className="mt-1 hidden gap-1 sm:flex">
           {badges.map((b) => (
-            <span key={b.text} className="num rounded-full border px-1.5 text-xs leading-[1.1rem]" style={{ color: COLORS[b.tone], borderColor: `${COLORS[b.tone]}55` }}>
+            <span key={b.text} className="num rounded-full px-2 text-xs leading-[1.25rem] font-semibold" style={{ background: COLORS[b.tone], color: b.tone === 'warn' ? '#131a3a' : '#ffffff' }}>
               {b.n} {b.text}
             </span>
           ))}

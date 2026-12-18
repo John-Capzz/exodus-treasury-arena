@@ -1,12 +1,12 @@
 'use client';
 
-import Link from 'next/link';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import type { AuditEvent, Evidence } from '@orbit/core/view-types';
 import { useOrbit } from '@/lib/config';
 import { useApi } from '@/lib/use-api';
 import { fmtDate } from '@/lib/format';
-import { Card, DataState, EmptyState, EvidenceBadge, PageHeader, TxLink } from '@/components/ui';
+import { DataState, EmptyState, EvidenceBadge, PageHeader, Tabs } from '@/components/ui';
+import { EventIcon, EventLinks, eventStyle } from '@/components/feed';
 import { Ago } from '@/components/time';
 
 const GROUPS: { id: string; label: string; types: AuditEvent['type'][] }[] = [
@@ -22,99 +22,159 @@ const GROUPS: { id: string; label: string; types: AuditEvent['type'][] }[] = [
   { id: 'agents', label: 'Agents & signals', types: ['agent_decision', 'signal'] },
 ];
 
+const EVIDENCE: { id: 'all' | Evidence; label: string }[] = [
+  { id: 'all', label: 'All levels' },
+  { id: 'onchain', label: 'On-chain' },
+  { id: 'offchain', label: 'Off-chain computed' },
+  { id: 'simulated', label: 'Simulated' },
+];
+
+const inGroup = (id: string, e: AuditEvent) => id === 'all' || (GROUPS.find((x) => x.id === id)?.types.includes(e.type) ?? false);
+
+const dayKey = (unix: number) => {
+  const d = new Date(unix * 1000);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+};
+
+function dayLabel(unix: number): string {
+  const d = new Date(unix * 1000);
+  const today = new Date();
+  const yest = new Date(today);
+  yest.setDate(today.getDate() - 1);
+  if (dayKey(unix) === dayKey(today.getTime() / 1000)) return 'Today';
+  if (dayKey(unix) === dayKey(yest.getTime() / 1000)) return 'Yesterday';
+  return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+const clock = (unix: number) => new Date(unix * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+function groupByDay(list: AuditEvent[]): { key: string; at: number; events: AuditEvent[] }[] {
+  const out: { key: string; at: number; events: AuditEvent[] }[] = [];
+  for (const e of list) {
+    const k = dayKey(e.at);
+    const last = out[out.length - 1];
+    if (last && last.key === k) last.events.push(e);
+    else out.push({ key: k, at: e.at, events: [e] });
+  }
+  return out;
+}
+
+/** Collapse runs of consecutive events with the same type and title (e.g. repeated oracle checks). */
+function collapseRuns(list: AuditEvent[]): { e: AuditEvent; more: AuditEvent[] }[] {
+  const out: { e: AuditEvent; more: AuditEvent[] }[] = [];
+  for (const e of list) {
+    const last = out[out.length - 1];
+    if (last && last.e.type === e.type && last.e.title === e.title) last.more.push(e);
+    else out.push({ e, more: [] });
+  }
+  return out;
+}
+
+function EventRow({ e, more, last }: { e: AuditEvent; more: AuditEvent[]; last: boolean }) {
+  const s = eventStyle(e.type);
+  const [open, setOpen] = useState(false);
+  return (
+    <li className="relative flex gap-4 pb-6 last:pb-0">
+      {!last && <span aria-hidden className="absolute top-11 bottom-1 left-5 w-px -translate-x-1/2 bg-line" />}
+      <EventIcon type={e.type} />
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+          <p className="min-w-0 pt-0.5 font-semibold text-navy">{e.title}</p>
+          <span className="w-full text-xs whitespace-nowrap text-fg-faint sm:w-auto sm:pt-1" title={fmtDate(e.at)}>
+            <span className="num font-medium text-fg-muted">{clock(e.at)}</span> · <Ago at={e.at} />
+          </span>
+        </div>
+        {e.detail && <p className="mt-0.5 text-sm leading-relaxed break-words text-fg-muted">{e.detail}</p>}
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-fg-faint">
+          <span className="font-semibold text-fg-muted">{s.label}</span>
+          <EvidenceBadge evidence={e.evidence} />
+          <EventLinks e={e} />
+        </div>
+        {more.length > 0 && (
+          <div className="mt-2.5">
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => setOpen((o) => !o)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-ink-750 px-3 py-1 text-xs font-semibold text-fg-muted transition-colors hover:bg-ink-700 hover:text-navy"
+            >
+              {open ? 'Hide' : 'Show'} {more.length} earlier identical event{more.length === 1 ? '' : 's'}
+              <span aria-hidden className={open ? 'rotate-180 transition-transform' : 'transition-transform'}>
+                ▾
+              </span>
+            </button>
+            {open && (
+              <ul className="inset mt-2 animate-enter divide-y divide-edge/60 px-3.5 py-1">
+                {more.map((m) => (
+                  <li key={m.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-xs text-fg-faint">
+                    <span className="num font-medium text-fg-muted" title={fmtDate(m.at)}>
+                      {clock(m.at)}
+                    </span>
+                    {m.detail && m.detail !== e.detail && <span className="text-fg-muted">{m.detail}</span>}
+                    <EvidenceBadge evidence={m.evidence} />
+                    <EventLinks e={m} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
+    </li>
+  );
+}
+
 export function ActivityView() {
   const { treasuryId } = useOrbit();
   const q = useApi<AuditEvent[]>(treasuryId ? `/api/audit?treasury=${treasuryId}&limit=100` : '/api/audit?limit=100', { interval: 10000 });
   const [group, setGroup] = useState('all');
   const [evidence, setEvidence] = useState<'all' | Evidence>('all');
-  const u = useId();
-  const g = GROUPS.find((x) => x.id === group)!;
+
+  const byEvidence = (e: AuditEvent) => evidence === 'all' || e.evidence === evidence;
+  const counts = q.data ? Object.fromEntries(GROUPS.map((g) => [g.id, q.data!.filter((e) => inGroup(g.id, e) && byEvidence(e)).length])) : undefined;
 
   return (
-    <div className="space-y-6">
-      <PageHeader eyebrow="Activity" title="Audit log">
-        Every event with its evidence level: <strong className="text-ok">on-chain</strong> (a transaction you can open), <strong className="text-silver">off-chain computed</strong> (derived
-        by ORBIT from on-chain data) or <strong className="text-warn">SIMULATED</strong>.
+    <div className="space-y-8">
+      <PageHeader eyebrow="Activity" accent="coral" title="Everything that happened">
+        Every event carries its evidence level: <strong className="font-semibold text-ok">on-chain</strong> (a transaction you can open),{' '}
+        <strong className="font-semibold text-silver">off-chain computed</strong> (derived by ORBIT from on-chain data) or <strong className="font-semibold text-warn">SIMULATED</strong>.
       </PageHeader>
-      <div className="flex flex-wrap items-end gap-3">
-        <div>
-          <label htmlFor={u + 'g'} className="label">
-            Type
-          </label>
-          <select id={u + 'g'} className="field" value={group} onChange={(e) => setGroup(e.target.value)}>
-            {GROUPS.map((x) => (
-              <option key={x.id} value={x.id}>
-                {x.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor={u + 'e'} className="label">
-            Evidence
-          </label>
-          <select id={u + 'e'} className="field" value={evidence} onChange={(e) => setEvidence(e.target.value as 'all' | Evidence)}>
-            <option value="all">All levels</option>
-            <option value="onchain">On-chain</option>
-            <option value="offchain">Off-chain computed</option>
-            <option value="simulated">Simulated</option>
-          </select>
-        </div>
+
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <Tabs label="Event type" value={group} onChange={setGroup} tabs={GROUPS.map((g) => ({ id: g.id, label: g.label, count: counts?.[g.id] }))} />
+        <Tabs label="Evidence" value={evidence} onChange={setEvidence} tabs={EVIDENCE} />
       </div>
-      <Card>
-        <DataState data={q.data} error={q.error} loading={q.loading} onRetry={q.refresh} what="the audit log" rows={8}>
-          {(d) => {
-            const list = d.filter((e) => (group === 'all' || g.types.includes(e.type)) && (evidence === 'all' || e.evidence === evidence)).sort((a, b) => b.at - a.at);
-            if (list.length === 0) return <EmptyState title="No matching events" />;
+
+      <DataState data={q.data} error={q.error} loading={q.loading} onRetry={q.refresh} what="the audit log" rows={8}>
+        {(d) => {
+          const list = d.filter((e) => inGroup(group, e) && byEvidence(e)).sort((a, b) => b.at - a.at);
+          if (list.length === 0)
             return (
-              <div className="relative overflow-x-auto">
-                <table className="w-full text-sm">
-                  <caption className="sr-only">Audit events</caption>
-                  <thead>
-                    <tr className="text-left text-xs text-fg-faint">
-                      <th className="py-1.5 pr-3 font-normal">When</th>
-                      <th className="py-1.5 pr-3 font-normal">Event</th>
-                      <th className="py-1.5 pr-3 font-normal">Evidence</th>
-                      <th className="py-1.5 font-normal">Transaction</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {list.map((e) => (
-                      <tr key={e.id} className="border-t border-line align-top">
-                        <td className="whitespace-nowrap py-2.5 pr-3 text-xs text-fg-muted" title={fmtDate(e.at)}>
-                          <Ago at={e.at} />
-                        </td>
-                        <td className="py-2.5 pr-3">
-                          <p className="text-fg">{e.title}</p>
-                          {e.detail && <p className="text-xs text-fg-muted">{e.detail}</p>}
-                          <p className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-fg-faint">
-                            <span className="num">{e.type}</span>
-                            {e.proposalId !== undefined && (
-                              <Link className="underline" href={`/proposals/${e.proposalId}`}>
-                                proposal #{e.proposalId}
-                              </Link>
-                            )}
-                            {e.marketId !== undefined && (
-                              <Link className="underline" href={`/arena/${e.marketId}`}>
-                                market #{e.marketId}
-                              </Link>
-                            )}
-                            {e.missionId !== undefined && <span>mission #{e.missionId}</span>}
-                          </p>
-                        </td>
-                        <td className="py-2.5 pr-3">
-                          <EvidenceBadge evidence={e.evidence} />
-                        </td>
-                        <td className="py-2.5">{e.tx ? <TxLink tx={e.tx} /> : <span className="text-xs text-fg-faint">—</span>}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <EmptyState title="No matching events">
+                Nothing in this view yet. Try another type or evidence level.
+              </EmptyState>
             );
-          }}
-        </DataState>
-      </Card>
+          return (
+            <div className="space-y-10">
+              {groupByDay(list).map((day) => (
+                <section key={day.key} aria-label={`${dayLabel(day.at)}, ${day.events.length} events`} className="animate-enter">
+                  <div className="mb-3 flex items-baseline gap-3">
+                    <h2 className="text-[1.25rem] font-bold tracking-[-0.02em]">{dayLabel(day.at)}</h2>
+                    <span className="text-sm text-fg-faint">
+                      {day.events.length} event{day.events.length === 1 ? '' : 's'}
+                    </span>
+                  </div>
+                  <ol className="card p-5 sm:p-7">
+                    {collapseRuns(day.events).map((r, i, all) => (
+                      <EventRow key={r.e.id} e={r.e} more={r.more} last={i === all.length - 1} />
+                    ))}
+                  </ol>
+                </section>
+              ))}
+            </div>
+          );
+        }}
+      </DataState>
     </div>
   );
 }

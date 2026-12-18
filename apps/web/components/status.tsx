@@ -1,5 +1,5 @@
 import type { MarketStatus, ProposalStatus, Rank, TransferState, TransferView, RejectReason } from '@orbit/core/view-types';
-import { Chip, type Tone } from './ui';
+import { Chip, Dot, type Tone } from './ui';
 
 export const PROPOSAL_LABEL: Record<ProposalStatus, string> = {
   Rejected: 'Rejected',
@@ -10,19 +10,21 @@ export const PROPOSAL_LABEL: Record<ProposalStatus, string> = {
   Expired: 'Expired',
 };
 
-const PROPOSAL_TONE: Record<ProposalStatus, Tone> = {
+export const PROPOSAL_TONE: Record<ProposalStatus, Tone> = {
   Rejected: 'danger',
   AwaitingApproval: 'warn',
   Approved: 'ok',
-  Executed: 'neutral',
+  Executed: 'base',
   Cancelled: 'muted',
   Expired: 'muted',
 };
 
 export function ProposalStatusChip({ status, reject }: { status: ProposalStatus; reject?: RejectReason }) {
   const byOwner = status === 'Rejected' && reject === 'Owner';
+  const tone = PROPOSAL_TONE[status];
   return (
-    <Chip tone={PROPOSAL_TONE[status]}>
+    <Chip tone={tone}>
+      <Dot tone={tone} live={status === 'AwaitingApproval'} />
       {status === 'Rejected' ? (byOwner ? 'Rejected by owner' : 'Rejected by Guardian') : PROPOSAL_LABEL[status]}
     </Chip>
   );
@@ -64,11 +66,33 @@ export const TRANSFER_LABEL: Record<TransferState, string> = {
 /** "Completed" is only shown when the destination mint was independently verified. */
 export function TransferStateChip({ t }: { t: Pick<TransferView, 'state' | 'verified'> }) {
   if (t.state === 'Completed') {
-    return t.verified ? <Chip tone="ok">Completed · verified</Chip> : <Chip tone="warn">Minted · verification pending</Chip>;
+    return t.verified ? (
+      <Chip tone="ok">
+        <Dot tone="ok" /> Completed · verified
+      </Chip>
+    ) : (
+      <Chip tone="warn">
+        <Dot tone="warn" live /> Minted · verification pending
+      </Chip>
+    );
   }
-  if (t.state === 'Failed') return <Chip tone="danger">Failed</Chip>;
-  if (t.state === 'AwaitingGas') return <Chip tone="warn">Awaiting gas</Chip>;
-  return <Chip tone="base">{TRANSFER_LABEL[t.state]}</Chip>;
+  if (t.state === 'Failed')
+    return (
+      <Chip tone="danger">
+        <Dot tone="danger" /> Failed
+      </Chip>
+    );
+  if (t.state === 'AwaitingGas')
+    return (
+      <Chip tone="warn">
+        <Dot tone="warn" live /> Awaiting gas
+      </Chip>
+    );
+  return (
+    <Chip tone="base">
+      <Dot tone="base" live /> {TRANSFER_LABEL[t.state]}
+    </Chip>
+  );
 }
 
 const MARKET_TONE: Record<MarketStatus, Tone> = {
@@ -82,7 +106,13 @@ const MARKET_TONE: Record<MarketStatus, Tone> = {
 
 export function MarketStatusChip({ status }: { status: MarketStatus }) {
   const label = status === 'Closed' ? 'Closed · awaiting resolution' : status;
-  return <Chip tone={MARKET_TONE[status]}>{label}</Chip>;
+  const tone = MARKET_TONE[status];
+  return (
+    <Chip tone={tone}>
+      <Dot tone={tone} live={status === 'Open'} />
+      {label}
+    </Chip>
+  );
 }
 
 export const MARKET_STATUS_TEXT: Partial<Record<MarketStatus, string>> = {
@@ -97,10 +127,10 @@ const RANK_ORDER: Rank[] = ['Recruit', 'Operator', 'Specialist', 'Strategist', '
 export function RankBadge({ rank }: { rank: Rank }) {
   const lvl = RANK_ORDER.indexOf(rank);
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-md border border-gold/30 bg-gold-dim/50 px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wider text-gold">
-      <span aria-hidden className="flex gap-0.5">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-coral-soft px-2.5 py-0.5 text-xs font-semibold text-coral-ink">
+      <span aria-hidden className="flex items-end gap-[2px]">
         {RANK_ORDER.slice(0, 5).map((_, i) => (
-          <span key={i} className={i <= lvl ? 'h-2 w-0.5 rounded-sm bg-gold' : 'h-2 w-0.5 rounded-sm bg-gold/20'} />
+          <span key={i} className={i <= lvl ? 'w-[3px] rounded-full bg-coral' : 'w-[3px] rounded-full bg-coral/25'} style={{ height: 5 + i * 1.5 }} />
         ))}
       </span>
       {rank}

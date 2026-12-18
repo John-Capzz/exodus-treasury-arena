@@ -1,22 +1,22 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, JetBrains_Mono, Sora } from 'next/font/google';
+import { Bricolage_Grotesque, Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 import { Providers } from '@/components/providers';
 import { AppShell } from '@/components/shell';
 
 const ui = Inter({ variable: '--font-ui', subsets: ['latin'] });
-const heading = Sora({ variable: '--font-heading', subsets: ['latin'], weight: ['400', '500', '600', '700'] });
+const heading = Bricolage_Grotesque({ variable: '--font-heading', subsets: ['latin'], weight: ['500', '600', '700', '800'] });
 const code = JetBrains_Mono({ variable: '--font-code', subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: { default: 'ORBIT — Predict the move. Govern the money.', template: '%s · ORBIT' },
+  title: { default: 'ORBIT — Agents propose. You approve. Money moves.', template: '%s · ORBIT' },
   description:
-    'A gamified cross-chain treasury command centre on Stellar testnet: forecasts become signals, agents propose, an on-chain Guardian enforces the owner’s policy, and USDC moves via Circle CCTP.',
+    'ORBIT is a treasury strategy arena on Stellar testnet: forecasts become signals, strategy agents propose, an on-chain Guardian enforces the owner’s policy, and USDC moves cross-chain via Circle CCTP.',
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0b0e14',
-  colorScheme: 'dark',
+  themeColor: '#fbf8f1',
+  colorScheme: 'light',
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {

@@ -1,15 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { AgentAvatar, Icon, type IconName } from './glyphs';
+import { useState, type ReactNode } from 'react';
 import type { AgentView, ProposalView, StrategyExplanation } from '@orbit/core/view-types';
 import { actionErrorMessage, ApiError, apiPost, syncAndRefresh } from '@/lib/api';
 import { toast } from '@/lib/toast';
-import { links } from '@/lib/format';
+import { fmtDate, links } from '@/lib/format';
 import { useOrbit } from '@/lib/config';
 import { RankBadge } from './status';
 import { ProposalStatusChip } from './status';
-import { Addr, Button, Callout, Chip, cx, ExtLink, Meter, Spinner } from './ui';
+import { Addr, Button, Callout, Chip, cx, ExtLink, Meter, Spinner, TxLink } from './ui';
 import { Ago } from './time';
 
 const WEIGHTS: { key: keyof AgentView['components']; label: string; w: number; def: string }[] = [
@@ -21,15 +22,53 @@ const WEIGHTS: { key: keyof AgentView['components']; label: string; w: number; d
 ];
 
 export function AgentMonogram({ name, style }: { name: string; style: AgentView['style'] }) {
+  return <AgentAvatar name={name} style={style} size={44} />;
+}
+
+/** Status colour for a 0–1000 reputation: colour carries status (DESIGN.md). */
+function repTone(rep: number): { hex: string; text: string; word: string } {
+  if (rep >= 700) return { hex: '#22b46e', text: 'text-ok', word: 'Trusted' };
+  if (rep >= 400) return { hex: '#f0a020', text: 'text-warn', word: 'Mixed record' };
+  return { hex: '#cc3326', text: 'text-danger', word: 'Low trust' };
+}
+
+/** Reputation gauge: a ring filled to reputation / 1000, the figure in the middle. */
+export function ReputationRing({ value, size = 104, provisional }: { value: number; size?: number; provisional?: boolean }) {
+  const r = 42;
+  const c = 2 * Math.PI * r;
+  const p = Math.max(0, Math.min(1, value / 1000));
+  const t = repTone(value);
   return (
-    <div
-      aria-hidden
-      className={cx(
-        'grid size-11 shrink-0 place-items-center rounded-xl border font-display text-lg font-semibold',
-        style === 'careful' ? 'border-ok/40 bg-ok-dim/40 text-ok' : 'border-warn/40 bg-warn-dim/40 text-warn',
-      )}
-    >
-      {name.slice(0, 1)}
+    <div className="flex flex-col items-center">
+      <div
+        role="meter"
+        aria-label={`Reputation ${value.toFixed(0)} out of 1000${provisional ? ', provisional' : ''}`}
+        aria-valuemin={0}
+        aria-valuemax={1000}
+        aria-valuenow={Math.round(value)}
+        className="relative grid place-items-center"
+        style={{ width: size, height: size }}
+      >
+        <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden>
+          <circle cx="50" cy="50" r={r} fill="none" stroke="#f1ece1" strokeWidth="9" />
+          <circle
+            cx="50"
+            cy="50"
+            r={r}
+            fill="none"
+            stroke={t.hex}
+            strokeWidth="9"
+            strokeLinecap="round"
+            strokeDasharray={`${c * p} ${c}`}
+            className="transition-[stroke-dasharray] duration-700 ease-[var(--ease-out-expo)]"
+          />
+        </svg>
+        <div className="relative text-center leading-none">
+          <p className="figure text-[1.75rem] text-navy">{value.toFixed(0)}</p>
+          <p className="mt-1 text-[0.6875rem] font-medium text-fg-faint">of 1000</p>
+        </div>
+      </div>
+      <p className={cx('mt-1.5 text-xs font-semibold', t.text)}>{t.word}</p>
     </div>
   );
 }
@@ -40,60 +79,70 @@ export function ReputationBreakdown({ a }: { a: AgentView }) {
   const sum = weighted.reduce((s, c) => s + c.pts, 0);
   return (
     <div>
-      <ul className="space-y-1.5">
+      <ul className="space-y-2.5">
         {weighted.map((c) => (
-          <li key={c.key} className="grid grid-cols-[7.5rem_1fr_2.5rem] items-center gap-2 text-xs">
-            <span className="text-fg-muted">{c.label}</span>
+          <li key={c.key} className="grid grid-cols-[minmax(0,8.75rem)_1fr_2.75rem] items-center gap-3 text-sm" title={`${c.def} (weight ${c.w.toFixed(2)})`}>
+            <span className="truncate text-fg-muted">{c.label}</span>
             <Meter value={c.v * 100} label={`${c.label} ${(c.v * 100).toFixed(0)} percent`} tone={c.v >= 0.8 ? 'ok' : c.v >= 0.5 ? 'neutral' : 'warn'} />
-            <span className="num text-right text-fg">{(c.v * 100).toFixed(0)}%</span>
+            <span className="num text-right font-semibold text-navy">{(c.v * 100).toFixed(0)}%</span>
           </li>
         ))}
       </ul>
-      <button className="mt-2 text-xs text-silver underline decoration-edge underline-offset-2 hover:text-fg" aria-expanded={show} onClick={() => setShow((s) => !s)}>
+      <button
+        type="button"
+        className="mt-3 inline-flex items-center gap-1 rounded-full px-2 py-1 -ml-2 text-xs font-semibold text-cobalt transition-colors hover:bg-cobalt-soft"
+        aria-expanded={show}
+        onClick={() => setShow((s) => !s)}
+      >
         {show ? 'Hide calculation' : 'Show calculation'}
+        <span aria-hidden className={cx('transition-transform duration-200', show && 'rotate-180')}>
+          ▾
+        </span>
       </button>
       {show && (
-        <div className="inset mt-3 p-3.5 text-xs">
+        <div className="inset mt-2 animate-enter p-4 text-xs">
           <p className="num text-fg-muted">rep = 1000 × (0.35·C + 0.25·E + 0.20·S + 0.10·F + 0.10·H) − penalties</p>
-          <table className="mt-2 w-full">
-            <caption className="sr-only">Reputation calculation</caption>
-            <thead>
-              <tr className="text-left text-fg-faint">
-                <th className="font-normal">Component</th>
-                <th className="font-normal">Value</th>
-                <th className="font-normal">Weight</th>
-                <th className="text-right font-normal">Points</th>
-              </tr>
-            </thead>
-            <tbody className="num">
-              {weighted.map((c) => (
-                <tr key={c.key} title={c.def}>
-                  <td className="font-sans text-fg-muted">{c.label}</td>
-                  <td>{c.v.toFixed(3)}</td>
-                  <td>× {c.w.toFixed(2)}</td>
-                  <td className="text-right">{c.pts.toFixed(1)}</td>
+          <div className="overflow-x-auto">
+            <table className="mt-2 w-full">
+              <caption className="sr-only">Reputation calculation</caption>
+              <thead>
+                <tr className="text-left text-fg-faint">
+                  <th className="pb-1 font-medium">Component</th>
+                  <th className="pb-1 font-medium">Value</th>
+                  <th className="pb-1 font-medium">Weight</th>
+                  <th className="pb-1 text-right font-medium">Points</th>
                 </tr>
-              ))}
-              <tr className="border-t border-line">
-                <td className="font-sans text-fg-muted" colSpan={3}>
-                  Penalties (hard-cap rejections −25, proposing while paused −50)
-                </td>
-                <td className="text-right text-danger">−{a.penalties.toFixed(0)}</td>
-              </tr>
-              <tr>
-                <td className="font-sans font-medium text-fg" colSpan={3}>
-                  Computed
-                </td>
-                <td className="text-right font-medium text-fg">{Math.max(0, sum - a.penalties).toFixed(0)}</td>
-              </tr>
-              <tr>
-                <td className="font-sans text-fg-faint" colSpan={3}>
-                  Reported by API
-                </td>
-                <td className="text-right text-gold">{a.reputation.toFixed(0)}</td>
-              </tr>
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="num">
+                {weighted.map((c) => (
+                  <tr key={c.key} title={c.def}>
+                    <td className="py-0.5 pr-2 font-sans text-fg-muted">{c.label}</td>
+                    <td className="pr-2">{c.v.toFixed(3)}</td>
+                    <td className="pr-2">× {c.w.toFixed(2)}</td>
+                    <td className="text-right">{c.pts.toFixed(1)}</td>
+                  </tr>
+                ))}
+                <tr className="border-t border-edge">
+                  <td className="pt-1 font-sans text-fg-muted" colSpan={3}>
+                    Penalties (hard-cap rejections −25, proposing while paused −50)
+                  </td>
+                  <td className="pt-1 text-right text-danger">−{a.penalties.toFixed(0)}</td>
+                </tr>
+                <tr>
+                  <td className="font-sans font-semibold text-navy" colSpan={3}>
+                    Computed
+                  </td>
+                  <td className="text-right font-semibold text-navy">{Math.max(0, sum - a.penalties).toFixed(0)}</td>
+                </tr>
+                <tr>
+                  <td className="font-sans text-fg-faint" colSpan={3}>
+                    Reported by API
+                  </td>
+                  <td className="text-right font-semibold text-cobalt">{a.reputation.toFixed(0)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
           <p className="mt-2 text-fg-faint">Components are ratios, so volume alone cannot inflate reputation. Computed off-chain from on-chain events.</p>
         </div>
       )}
@@ -101,75 +150,147 @@ export function ReputationBreakdown({ a }: { a: AgentView }) {
   );
 }
 
-export function AgentCard({ a, children }: { a: AgentView; children?: React.ReactNode }) {
+const STRATEGY_TONE = (s: string) => (s === 'HOLD' ? 'neutral' : 'gold') as 'neutral' | 'gold';
+
+/**
+ * Profile of one strategist instance (Vega, Rigel…). `aside` renders next to the last-decision
+ * heading (e.g. a "latest actions" button); `children` renders at the bottom (the cycle runner).
+ */
+export function AgentCard({ a, children, aside }: { a: AgentView; children?: ReactNode; aside?: ReactNode }) {
+  const careful = a.style === 'careful';
+  const s = a.stats;
+  const stats: { k: string; v: number; tone?: string }[] = [
+    { k: 'Proposals', v: s.proposals },
+    { k: 'Stopped by Guardian', v: s.rejectedByGuardian, tone: s.rejectedByGuardian > 0 ? 'text-danger' : undefined },
+    { k: 'Owner rejects', v: s.rejectedByOwner, tone: s.rejectedByOwner > 0 ? 'text-danger' : undefined },
+    { k: 'Executed', v: s.executed },
+    { k: 'Verified transfers', v: s.completedTransfers, tone: s.completedTransfers > 0 ? 'text-ok' : undefined },
+    { k: 'Failures', v: s.failures, tone: s.failures > 0 ? 'text-danger' : undefined },
+  ];
   return (
-    <article className="card flex flex-col p-5 sm:p-6">
-      <header className="flex items-start gap-3">
-        <AgentMonogram name={a.name} style={a.style} />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-lg font-semibold text-fg">{a.name}</h3>
+    <article className="card flex animate-enter flex-col overflow-hidden" aria-labelledby={`agent-${a.id}-h`}>
+      {/* Identity band */}
+      <header className={cx('relative flex items-start gap-4 px-5 pt-6 pb-5 sm:px-7', careful ? 'bg-lavender-soft/60' : 'bg-coral-soft/60')}>
+        <AgentAvatar name={a.name} style={a.style} size={60} />
+        <div className="min-w-0 flex-1 pl-1">
+          <h3 id={`agent-${a.id}-h`} className="text-[1.5rem] leading-tight font-bold tracking-[-0.02em] text-navy">
+            {a.name}
+          </h3>
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <span className={cx('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold', careful ? 'bg-lavender text-white' : 'bg-coral text-white')}>
+              {careful ? 'Careful' : 'Aggressive'}
+            </span>
             <RankBadge rank={a.rank} />
+            {a.provisional && (
+              <Chip tone="muted" title="Fewer than 5 proposals: the score is still settling">
+                Provisional
+              </Chip>
+            )}
             {!a.active && <Chip tone="danger">Inactive</Chip>}
           </div>
-          <p className="mt-0.5 text-xs text-fg-muted">{a.role}</p>
-          <p className="mt-1 text-xs text-fg-faint">
-            {a.style === 'careful' ? 'Careful' : 'Aggressive'} style · <Addr value={a.address} href={links.stellarAccount(a.address)} />
+          <p className="mt-2.5 text-sm leading-relaxed text-fg-muted">{a.role}</p>
+          <p className="mt-1.5 text-xs text-fg-faint">
+            Signs as <Addr value={a.address} href={links.stellarAccount(a.address)} />
           </p>
         </div>
-        <div className="text-right">
-          <p className="eyebrow">Reputation</p>
-          <p className="num text-2xl text-gold">{a.reputation.toFixed(0)}</p>
-          {a.provisional && (
-            <p className="text-xs text-fg-faint" title="Fewer than 5 proposals">
-              provisional
-            </p>
-          )}
+        <div className="hidden shrink-0 sm:block">
+          <ReputationRing value={a.reputation} provisional={a.provisional} />
         </div>
       </header>
-      <div className="mt-4">
-        <ReputationBreakdown a={a} />
-      </div>
-      <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-3 text-center text-xs">
-        {(
-          [
-            ['Proposals', a.stats.proposals],
-            ['Guardian rejects', a.stats.rejectedByGuardian],
-            ['Owner rejects', a.stats.rejectedByOwner],
-            ['Executed', a.stats.executed],
-            ['Verified transfers', a.stats.completedTransfers],
-            ['Failures', a.stats.failures],
-          ] as const
-        ).map(([k, v]) => (
-          <div key={k}>
-            <dd className="num text-base text-fg">{v}</dd>
-            <dt className="text-fg-faint">{k}</dt>
+
+      <div className="flex flex-1 flex-col gap-6 px-5 py-6 sm:px-7">
+        <div className="flex items-center gap-4 sm:hidden">
+          <ReputationRing value={a.reputation} size={88} provisional={a.provisional} />
+          <p className="text-sm text-fg-muted">Reputation out of 1000, built from evidence, never from volume.</p>
+        </div>
+
+        {/* Last decision */}
+        <section aria-label={`${a.name}'s last decision`}>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-navy">Last decision</p>
+            {aside}
           </div>
-        ))}
-      </dl>
-      <div className="mt-3 border-t border-line pt-3 text-xs">
-        <p className="eyebrow mb-1">Last decision</p>
-        {a.lastDecision ? (
-          <p className="text-fg-muted">
-            <Chip tone={a.lastDecision.strategy === 'HOLD' ? 'neutral' : 'gold'}>{a.lastDecision.strategy}</Chip> {a.lastDecision.summary}{' '}
-            <span className="text-fg-faint">
-              (<Ago at={a.lastDecision.at} />)
-            </span>
-            {a.lastDecision.proposalId !== undefined && (
-              <>
-                {' '}
-                ·{' '}
-                <Link className="underline" href={`/proposals/${a.lastDecision.proposalId}`}>
-                  proposal #{a.lastDecision.proposalId}
+          {a.lastDecision ? (
+            <div className="inset p-4">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-fg-faint">
+                <Chip tone={STRATEGY_TONE(a.lastDecision.strategy)}>{a.lastDecision.strategy}</Chip>
+                <span title={fmtDate(a.lastDecision.at)}>
+                  <Ago at={a.lastDecision.at} />
+                </span>
+              </div>
+              <p className="mt-2 text-sm leading-relaxed text-navy">{a.lastDecision.summary}</p>
+              {a.lastDecision.proposalId !== undefined && (
+                <Link href={`/proposals/${a.lastDecision.proposalId}`} className="group mt-2 inline-flex items-center gap-1 text-sm font-semibold text-cobalt">
+                  Open proposal #{a.lastDecision.proposalId}
+                  <Icon name="arrow" size={15} className="transition-transform duration-200 group-hover:translate-x-0.5" />
                 </Link>
-              </>
+              )}
+            </div>
+          ) : (
+            <p className="inset p-4 text-sm text-fg-faint">No decision recorded yet.</p>
+          )}
+        </section>
+
+        {/* Reputation */}
+        <section aria-label={`How ${a.name}'s reputation is built`}>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-navy">How the score is built</p>
+            {a.penalties > 0 ? (
+              <Chip tone="danger" title="Hard-cap rejections −25 each, proposing while paused −50 each">
+                Penalties −{a.penalties.toFixed(0)}
+              </Chip>
+            ) : (
+              <Chip tone="ok">No penalties</Chip>
             )}
-          </p>
-        ) : (
-          <p className="text-fg-faint">No decision recorded yet.</p>
+          </div>
+          <ReputationBreakdown a={a} />
+        </section>
+
+        {/* Track record */}
+        <section aria-label={`${a.name}'s track record`}>
+          <p className="mb-3 text-sm font-semibold text-navy">Track record</p>
+          <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-2xl bg-line ring-1 ring-line">
+            {stats.map((x) => (
+              <div key={x.k} className="flex flex-col-reverse bg-paper px-3 py-3 text-center">
+                <dt className="mt-1 text-[0.6875rem] leading-tight text-fg-faint sm:text-xs">{x.k}</dt>
+                <dd className={cx('figure text-[1.5rem]', x.tone ?? 'text-navy')}>{x.v}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        {/* Achievements */}
+        {a.achievements !== undefined && (
+          <section aria-label={`${a.name}'s achievements`}>
+            <p className="mb-3 text-sm font-semibold text-navy">Achievements</p>
+            {a.achievements.length === 0 ? (
+              <p className="text-sm text-fg-faint">None earned yet. Achievements unlock from on-chain evidence only.</p>
+            ) : (
+              <ul className="space-y-2">
+                {a.achievements.map((ach) => (
+                  <li key={ach.id} className="flex items-start gap-3 rounded-2xl bg-coral-soft/60 px-3.5 py-3">
+                    <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-xl bg-coral text-white">
+                      <Icon name="trophy" size={16} strokeWidth={2} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-navy">{ach.name}</p>
+                      <p className="text-xs text-fg-muted">{ach.description}</p>
+                      <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-faint">
+                        <span title={fmtDate(ach.earnedAt)}>
+                          Earned <Ago at={ach.earnedAt} />
+                        </span>
+                        {ach.evidence && <TxLink tx={ach.evidence} />}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         )}
+
+        {children && <div className="mt-auto">{children}</div>}
       </div>
-      {children}
     </article>
   );
 }
@@ -178,11 +299,11 @@ export function DecisionView({ d }: { d: StrategyExplanation }) {
   return (
     <div className="space-y-3 text-sm">
       <div className="flex flex-wrap items-center gap-2">
-        <Chip tone={d.strategy === 'HOLD' ? 'neutral' : 'gold'}>{d.strategy}</Chip>
+        <Chip tone={STRATEGY_TONE(d.strategy)}>{d.strategy}</Chip>
         <span className="text-xs text-fg-faint">
           {d.persona} · mission #{d.missionId} · market{' '}
           {d.marketId > 0 ? (
-            <Link className="underline" href={`/arena/${d.marketId}`}>
+            <Link className="link" href={`/arena/${d.marketId}`}>
               #{d.marketId}
             </Link>
           ) : (
@@ -190,31 +311,33 @@ export function DecisionView({ d }: { d: StrategyExplanation }) {
           )}
         </span>
       </div>
-      <p className="text-fg">{d.summary}</p>
+      <p className="leading-relaxed text-navy">{d.summary}</p>
       {d.factors.length > 0 && (
-        <table className="w-full text-xs">
-          <caption className="eyebrow mb-1 text-left">Factors</caption>
-          <thead className="sr-only">
-            <tr>
-              <th>Factor</th>
-              <th>Value</th>
-              <th>Effect</th>
-            </tr>
-          </thead>
-          <tbody>
-            {d.factors.map((f) => (
-              <tr key={f.name} className="border-b border-line/60 last:border-0">
-                <td className="py-1 pr-2 text-fg-muted">{f.name}</td>
-                <td className="num py-1 pr-2 text-fg">{f.value}</td>
-                <td className="py-1 text-fg-faint">{f.effect}</td>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <caption className="mb-1.5 text-left text-xs font-semibold text-fg-muted">Factors</caption>
+            <thead className="sr-only">
+              <tr>
+                <th>Factor</th>
+                <th>Value</th>
+                <th>Effect</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {d.factors.map((f) => (
+                <tr key={f.name} className="border-b border-line last:border-0">
+                  <td className="py-1.5 pr-2 text-fg-muted">{f.name}</td>
+                  <td className="num py-1.5 pr-2 text-navy">{f.value}</td>
+                  <td className="py-1.5 text-fg-faint">{f.effect}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {d.risks.length > 0 && (
         <div>
-          <p className="eyebrow mb-1">Risks considered</p>
+          <p className="mb-1 text-xs font-semibold text-fg-muted">Risks considered</p>
           <ul className="list-disc space-y-0.5 pl-5 text-xs text-fg-muted">
             {d.risks.map((r) => (
               <li key={r}>{r}</li>
@@ -222,11 +345,7 @@ export function DecisionView({ d }: { d: StrategyExplanation }) {
           </ul>
         </div>
       )}
-      {d.signals.length > 0 && (
-        <p className="text-xs text-fg-faint">
-          Signals used: <span className="num">{d.signals.join(', ')}</span>
-        </p>
-      )}
+      {d.signals.length > 0 && <p className="text-xs break-words text-fg-faint">Signals used: {d.signals.join(', ')}</p>}
     </div>
   );
 }
@@ -247,7 +366,12 @@ type CycleState =
   | { phase: 'duplicate'; duplicateOf: number | null; message: string; decision?: StrategyExplanation }
   | { phase: 'error'; message: string; forbidden: boolean };
 
-const CYCLE_STEPS = ['Scout', 'Strategist', 'Guardian pre-check', 'Propose on-chain'];
+const CYCLE_STEPS: { label: string; icon: IconName; tint: string }[] = [
+  { label: 'Scout', icon: 'radar', tint: 'text-sky-ink' },
+  { label: 'Strategist', icon: 'strategy', tint: 'text-lavender-ink' },
+  { label: 'Guardian pre-check', icon: 'shield', tint: 'text-ok' },
+  { label: 'Propose on-chain', icon: 'flag', tint: 'text-cobalt' },
+];
 
 function bodyDecision(e: unknown): StrategyExplanation | undefined {
   if (e instanceof ApiError && e.body && typeof e.body === 'object' && 'decision' in e.body) {
@@ -289,10 +413,11 @@ export function CycleRunner({ agent }: { agent: AgentView }) {
   };
   const busy = state.phase === 'running';
   return (
-    <div className="mt-5 border-t border-line pt-5">
+    <div className="border-t border-line pt-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-sm text-xs text-fg-faint">Runs on the server with this agent’s key. The contract decides; the agent can only propose.</p>
-        <Button variant="gold" size="sm" onClick={() => void run()} loading={busy} disabled={!agent.active} data-testid={`cycle-${agent.id}`}>
+        <p className="max-w-xs text-xs leading-relaxed text-fg-faint">Runs on the server with this agent’s key. The contract decides; the agent can only propose.</p>
+        <Button variant="gold" size="md" onClick={() => void run()} loading={busy} disabled={!agent.active} data-testid={`cycle-${agent.id}`}>
+          {!busy && <Icon name="spark" size={16} />}
           {busy ? 'Running cycle…' : 'Run strategy cycle'}
         </Button>
       </div>
@@ -300,9 +425,10 @@ export function CycleRunner({ agent }: { agent: AgentView }) {
       {busy && (
         <ol className="mt-4 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4" aria-live="polite" aria-label="Cycle in progress">
           {CYCLE_STEPS.map((s, i) => (
-            <li key={s} className="inset flex items-center gap-2 px-2.5 py-2 text-fg-muted" style={{ animationDelay: `${i * 120}ms` }}>
-              <Spinner className="size-3 text-champagne" />
-              {s}
+            <li key={s.label} className="inset flex animate-enter items-center gap-2 px-3 py-2.5 font-medium text-fg-muted" style={{ animationDelay: `${i * 120}ms` }}>
+              <Icon name={s.icon} size={15} strokeWidth={2} className={s.tint} />
+              <span className="min-w-0 flex-1 truncate">{s.label}</span>
+              <Spinner className="size-3 text-cobalt" />
             </li>
           ))}
         </ol>
@@ -326,12 +452,12 @@ export function CycleRunner({ agent }: { agent: AgentView }) {
         </Callout>
       )}
       {state.phase === 'done' && (
-        <div className="inset mt-4 space-y-3 p-4" role="status">
+        <div className="inset mt-4 animate-enter space-y-3 p-4" role="status">
           <DecisionView d={state.res.decision} />
-          <div className="border-t border-line pt-3 text-sm">
+          <div className="border-t border-edge pt-3 text-sm">
             <p>
               <span className="text-fg-faint">Guardian pre-check (advisory dry-run): </span>
-              <span className={state.res.preCheck === 'None' || /pass/i.test(state.res.preCheck) ? 'text-ok' : 'text-warn'}>{state.res.preCheck}</span>
+              <span className={cx('font-semibold', state.res.preCheck === 'None' || /pass/i.test(state.res.preCheck) ? 'text-ok' : 'text-warn')}>{state.res.preCheck}</span>
             </p>
             {state.res.proposal ? (
               <p className="mt-1.5 flex flex-wrap items-center gap-2">
@@ -345,7 +471,7 @@ export function CycleRunner({ agent }: { agent: AgentView }) {
             ) : (
               <p className="mt-1.5 text-fg-faint">No proposal submitted (the strategy was {state.res.decision.strategy}).</p>
             )}
-            {state.res.reasonHash && <p className="num mt-1.5 text-xs break-all text-fg-faint">reason_hash {state.res.reasonHash}</p>}
+            {state.res.reasonHash && <p className="mono mt-1.5 text-xs break-all text-fg-faint">reason_hash {state.res.reasonHash}</p>}
           </div>
         </div>
       )}

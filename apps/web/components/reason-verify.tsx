@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { ProposalView } from '@orbit/core/view-types';
-import { Button, Callout, CopyButton, Modal, Spinner } from './ui';
+import { Icon } from './glyphs';
+import { Button, Callout, CopyButton, cx, Modal, Spinner } from './ui';
 
 /** Same canonicalisation as packages/core (sorted keys, JSON.stringify). */
 export function canonicalJson(v: unknown): string {
@@ -14,6 +15,15 @@ export function canonicalJson(v: unknown): string {
 async function sha256Hex(text: string): Promise<string> {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function HashBox({ label, value, tone }: { label: string; value: ReactNode; tone?: 'ok' | 'danger' }) {
+  return (
+    <div className={cx('rounded-2xl border px-3.5 py-3', tone === 'ok' ? 'border-ok/25 bg-ok-dim/50' : tone === 'danger' ? 'border-danger/25 bg-danger-dim/50' : 'border-line bg-ivory')}>
+      <dt className="text-xs font-semibold text-fg-faint">{label}</dt>
+      <dd className="mono mt-1 text-xs leading-relaxed break-all text-navy">{value}</dd>
+    </div>
+  );
 }
 
 /**
@@ -40,9 +50,11 @@ export function ReasonHashVerifier({ p }: { p: Pick<ProposalView, 'id' | 'reason
 
   if (!json) return null;
   const match = hash !== null && hash === p.reasonHash.toLowerCase();
+  const tone = hash === null ? undefined : match ? 'ok' : 'danger';
   return (
     <>
-      <Button size="sm" variant="ghost" onClick={() => setOpen(true)} data-testid="verify-hash">
+      <Button size="sm" variant="secondary" onClick={() => setOpen(true)} data-testid="verify-hash">
+        <Icon name="audit" size={16} className="text-cobalt" />
         Verify in your browser
       </Button>
       <Modal
@@ -55,22 +67,21 @@ export function ReasonHashVerifier({ p }: { p: Pick<ProposalView, 'id' | 'reason
           </Button>
         }
       >
-        <p>The agent published this explanation. Its SHA-256 (canonical JSON, sorted keys) must equal the reason_hash written into the proposal on-chain.</p>
-        <div className="mt-3 space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <p className="eyebrow">Canonical JSON</p>
-            <CopyButton value={json} />
+        <p>
+          The agent published this explanation. Its SHA-256 (canonical JSON, sorted keys) must equal the <span className="mono text-navy">reason_hash</span> written into the proposal
+          on-chain. The hash below is computed by your browser, not by ORBIT’s server.
+        </p>
+        <div className="mt-4 space-y-3">
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-fg-faint">Published explanation (canonical JSON)</p>
+              <CopyButton value={json} />
+            </div>
+            <pre className="inset mono max-h-40 overflow-auto p-3 text-xs break-all whitespace-pre-wrap text-fg-muted">{json}</pre>
           </div>
-          <pre className="inset num max-h-48 overflow-auto p-3 text-xs break-all whitespace-pre-wrap text-fg-muted">{json}</pre>
-          <dl className="space-y-1.5 text-xs">
-            <div>
-              <dt className="text-fg-faint">On-chain reason_hash</dt>
-              <dd className="num break-all text-fg">{p.reasonHash}</dd>
-            </div>
-            <div>
-              <dt className="text-fg-faint">SHA-256 computed here</dt>
-              <dd className="num break-all text-fg">{hash ?? (err ? '—' : <Spinner className="size-3" />)}</dd>
-            </div>
+          <dl className="grid gap-2">
+            <HashBox label="On-chain reason_hash" value={p.reasonHash} tone={tone} />
+            <HashBox label="SHA-256 computed in your browser" value={hash ?? (err ? '—' : <Spinner className="size-3" />)} tone={tone} />
           </dl>
         </div>
         <div className="mt-3">

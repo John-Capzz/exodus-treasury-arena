@@ -2,7 +2,8 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Button, cx } from './ui';
+import { ACCENT, Button, cx, type Accent } from './ui';
+import { StagePlanet, type StageId } from './glyphs';
 
 /**
  * Guided onboarding tour. Custom, dependency-free.
@@ -14,89 +15,69 @@ import { Button, cx } from './ui';
 
 export const TOUR_KEY = 'orbit.tour.v1';
 
-type Step = { id: string; title: string; body: ReactNode; route?: string; target?: string };
+type Step = { id: string; title: string; body: ReactNode; route?: string; target?: string; art: StageId[]; accent: Accent };
 
+/** Six short stops, in the order of the ORBIT loop. Plain language; the page itself carries the detail. */
 export const TOUR_STEPS: Step[] = [
   {
     id: 'welcome',
     title: 'Welcome to ORBIT',
+    art: ['arena', 'agents', 'guardian', 'approval', 'cctp', 'base'],
+    accent: 'cobalt',
     body: (
       <>
-        <p>The Treasury Strategy Arena: people forecast, agents strategise, an on-chain Guardian enforces your policy, and USDC moves cross-chain only when every check passes.</p>
-        <p className="mt-2 text-fg-faint">Everything runs on Stellar testnet and Base Sepolia. Six short steps.</p>
+        <p>ORBIT is a treasury that thinks ahead but never acts alone. People forecast, agents suggest moves, and you stay in charge of the money.</p>
+        <p className="mt-2 text-fg-faint">Six quick stops. Everything runs on testnet, so nothing here is real money.</p>
       </>
     ),
   },
   {
-    id: 'treasury',
-    title: 'Your treasury',
-    route: '/command',
-    target: 'treasury',
-    body: (
-      <p>
-        A Soroban contract holds the USDC and its owner’s policy: per-transaction cap, daily limit, approval threshold, allowed chains and recipients. “Available today” is the daily limit minus
-        what has already moved.
-      </p>
-    ),
-  },
-  {
     id: 'arena',
-    title: 'The Arena',
+    title: 'Discover the Arena',
     route: '/arena',
     target: 'arena-markets',
-    body: (
-      <p>
-        Forecast objective YES/NO markets with virtual, non-redeemable points. Markets resolve on-chain only when two oracles (Reflector and RedStone) agree. The crowd’s consensus becomes a
-        signal.
-      </p>
-    ),
+    art: ['arena'],
+    accent: 'coral',
+    body: <p>Forecast simple YES/NO questions like “Will ETH close above $1,420?” with free virtual points. Two independent oracles settle every answer, and the crowd’s view becomes a signal.</p>,
   },
   {
     id: 'agents',
-    title: 'AI agents',
+    title: 'Meet the agents',
     route: '/agents',
     target: 'agents-pipeline',
-    body: (
-      <ul className="space-y-1">
-        <li>
-          <strong className="text-fg">Scout</strong> reads consensus and oracle prices.
-        </li>
-        <li>
-          <strong className="text-fg">Strategist</strong> picks an action and publishes its reasoning (hashed on-chain).
-        </li>
-        <li>
-          <strong className="text-fg">Guardian</strong> is the contract: it enforces the policy.
-        </li>
-        <li>
-          <strong className="text-fg">Executor</strong> runs approved proposals.
-        </li>
-        <li>
-          <strong className="text-fg">Auditor</strong> verifies the destination mint.
-        </li>
-      </ul>
-    ),
+    art: ['agents'],
+    accent: 'lavender',
+    body: <p>A small crew works the loop. The Scout reads the signals, a Strategist suggests one move and explains why, the Guardian checks your rules, the Executor carries it out and the Auditor double-checks the result.</p>,
+  },
+  {
+    id: 'treasury',
+    title: 'Understand your treasury',
+    route: '/command',
+    target: 'treasury',
+    art: ['cctp'],
+    accent: 'cobalt',
+    body: <p>Your USDC sits in a smart contract with your rules built in: the most a single move can spend, a daily limit, and the size above which you must approve. Agents can’t change these.</p>,
   },
   {
     id: 'approval',
-    title: 'Strategy approval',
+    title: 'Review and approve',
     route: '/command',
     target: 'approvals',
-    body: (
-      <p>
-        Proposals above your approval threshold wait here. Approving or rejecting is a transaction signed by the owner’s wallet; the agent can never bypass it. Guardian rejections are recorded
-        on-chain with the failing rule.
-      </p>
-    ),
+    art: ['approval'],
+    accent: 'amber',
+    body: <p>Bigger moves wait here for you. Each one shows what the agent wants to do, why, where the money goes and which rule applies. Approving or rejecting is your own signed decision.</p>,
   },
   {
     id: 'cctp',
-    title: 'Cross-chain execution',
+    title: 'Watch it cross chains',
     route: '/crosschain',
     target: 'cctp-flow',
+    art: ['cctp', 'base'],
+    accent: 'sky',
     body: (
       <p>
-        Approved transfers burn USDC on Stellar via Circle CCTP, Circle attests the burn, and the relayer mints on Base Sepolia. A transfer is shown as Completed only after the Base mint is
-        independently verified. Restart this tour any time with the <span className="num text-fg">?</span> button.
+        Approved USDC is burned on Stellar and minted on Base through Circle CCTP. It only says “Completed” once ORBIT has checked the mint itself. Replay this tour any time with the{' '}
+        <span className="font-semibold text-navy">?</span> button.
       </p>
     ),
   },
@@ -270,7 +251,7 @@ function TourOverlay({ i, go, close }: { i: number; go: (i: number) => void; clo
   const last = i === TOUR_STEPS.length - 1;
   const mobile = vw < 640;
   const pad = 8;
-  const W = Math.min(380, vw - 24);
+  const W = Math.min(400, vw - 24);
 
   let cardStyle: React.CSSProperties;
   if (mobile) {
@@ -300,17 +281,17 @@ function TourOverlay({ i, go, close }: { i: number; go: (i: number) => void; clo
       {rect ? (
         <div
           aria-hidden
-          className="fixed rounded-2xl ring-1 ring-champagne/50 transition-all duration-500 ease-[var(--ease-out-expo)]"
+          className="fixed rounded-3xl ring-1 ring-cobalt/60 transition-all duration-500 ease-[var(--ease-out-expo)]"
           style={{
             top: rect.top - pad,
             left: rect.left - pad,
             width: rect.width + pad * 2,
             height: rect.height + pad * 2,
-            boxShadow: '0 0 0 9999px rgb(3 5 8 / 0.62)',
+            boxShadow: '0 0 0 4px rgb(43 69 224 / 0.25), 0 0 0 9999px rgb(19 26 58 / 0.42)',
           }}
         />
       ) : (
-        <div aria-hidden className="fixed inset-0 animate-fade bg-[rgb(3_5_8/0.55)]" />
+        <div aria-hidden className="fixed inset-0 animate-fade bg-[rgb(19_26_58/0.38)] backdrop-blur-[2px]" />
       )}
 
       <div
@@ -321,49 +302,71 @@ function TourOverlay({ i, go, close }: { i: number; go: (i: number) => void; clo
         aria-describedby="tour-body"
         tabIndex={-1}
         key={step.id}
-        className="card pointer-events-auto fixed animate-enter border-edge bg-ink-800 p-5 shadow-[0_24px_60px_rgb(0_0_0/0.55)] outline-none"
+        className="pointer-events-auto fixed animate-pop overflow-hidden rounded-[1.75rem] bg-paper shadow-[var(--shadow-pop)] ring-1 ring-line outline-none"
         style={cardStyle}
         data-testid="tour-card"
         data-step={step.id}
       >
-        <div className="flex items-start justify-between gap-3">
-          <p className="eyebrow text-champagne/80">
-            Step {i + 1} of {TOUR_STEPS.length}
-          </p>
-          <button type="button" onClick={close} className="-mt-1 -mr-1 grid size-8 place-items-center rounded-lg text-fg-faint transition-colors hover:bg-ink-700 hover:text-fg" aria-label="Close tour">
+        <div className={cx('relative flex h-28 items-center justify-center overflow-hidden', ACCENT[step.accent].soft)}>
+          <svg aria-hidden viewBox="0 0 380 112" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full">
+            <ellipse cx="190" cy="66" rx="170" ry="34" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="1.5" strokeDasharray="2 7" strokeLinecap="round" />
+            <ellipse cx="190" cy="66" rx="110" ry="20" fill="none" stroke="currentColor" strokeOpacity="0.18" strokeWidth="1.5" />
+          </svg>
+          <div className="relative flex items-center gap-3">
+            {step.art.map((id, k) => (
+              <span key={id} className="animate-pop" style={{ animationDelay: `${k * 60}ms`, transform: step.art.length > 1 && k % 2 ? 'translateY(10px)' : undefined }}>
+                <StagePlanet id={id} size={step.art.length > 2 ? 38 : 58} ring={step.art.length === 1} />
+              </span>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={close}
+            className="absolute top-3 right-3 grid size-9 place-items-center rounded-full bg-paper/80 text-navy transition-colors hover:bg-paper"
+            aria-label="Close tour"
+          >
             <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden>
-              <path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              <path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
             </svg>
           </button>
         </div>
-        <h2 id="tour-title" className="mt-1 text-xl font-semibold text-fg">
+        <div className="p-6 pt-5">
+        <p className="text-xs font-semibold text-fg-faint">
+          Step {i + 1} of {TOUR_STEPS.length}
+        </p>
+        <h2 id="tour-title" className="mt-1 text-[1.5rem] leading-tight font-bold tracking-[-0.02em] text-navy">
           {step.title}
         </h2>
-        <div id="tour-body" className="mt-2 text-sm leading-relaxed text-fg-muted">
+        <div id="tour-body" className="mt-2 text-[0.9375rem] leading-relaxed text-fg-muted">
           {step.body}
         </div>
         {searching && <p className="mt-2 text-xs text-fg-faint">Loading this section…</p>}
 
-        <div className="mt-4 flex items-center gap-1.5" aria-hidden>
-          {TOUR_STEPS.map((s, k) => (
-            <span key={s.id} className={cx('h-1 rounded-full transition-all duration-300', k === i ? 'w-6 bg-champagne' : k < i ? 'w-2 bg-champagne/50' : 'w-2 bg-ink-700')} />
+        <div className="mt-5 flex items-center gap-1.5" aria-hidden>
+          {TOUR_STEPS.map((st, k) => (
+            <span
+              key={st.id}
+              className={cx('h-2 rounded-full transition-all duration-300', k === i ? 'w-7' : 'w-2', k > i && 'bg-ink-700')}
+              style={k <= i ? { background: ACCENT[st.accent].hex, opacity: k < i ? 0.45 : 1 } : undefined}
+            />
           ))}
         </div>
 
-        <div className="mt-4 flex items-center justify-between gap-2">
+        <div className="mt-5 flex items-center justify-between gap-2">
           <Button variant="subtle" size="sm" onClick={close} data-testid="tour-skip">
-            {last ? 'Close' : 'Skip tour'}
+            {last ? 'Close' : 'Skip'}
           </Button>
           <div className="flex gap-2">
             {i > 0 && (
-              <Button variant="ghost" size="sm" onClick={() => go(i - 1)} data-testid="tour-back">
+              <Button variant="secondary" size="sm" onClick={() => go(i - 1)} data-testid="tour-back">
                 Back
               </Button>
             )}
             <Button variant="gold" size="sm" onClick={() => (last ? close() : go(i + 1))} data-testid="tour-next">
-              {last ? 'Finish' : i === 0 ? 'Start tour' : 'Next'}
+              {last ? 'Finish' : i === 0 ? 'Show me around' : 'Next'}
             </Button>
           </div>
+        </div>
         </div>
       </div>
     </div>

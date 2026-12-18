@@ -8,7 +8,8 @@ import { domainName, fmtUsdc, links, parseUsdc, shortAddr, stroopsToInput } from
 import { useTxRunner } from '@/lib/tx';
 import { useWallet } from '@/lib/wallet';
 import { OwnerGate, TxStatusLine } from './proposals';
-import { Addr, Button, Chip, ExtLink } from './ui';
+import { Icon, RolePlanet } from './glyphs';
+import { Addr, Button, Chip, cx, ExtLink } from './ui';
 
 function Field({ label, children, hint, id }: { label: string; children: ReactNode; hint?: string; id: string }) {
   return (
@@ -17,7 +18,7 @@ function Field({ label, children, hint, id }: { label: string; children: ReactNo
         {label}
       </label>
       {children}
-      {hint && <p className="mt-0.5 text-xs text-fg-faint">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-fg-faint">{hint}</p>}
     </div>
   );
 }
@@ -25,8 +26,9 @@ function Field({ label, children, hint, id }: { label: string; children: ReactNo
 function Err({ msg }: { msg: string | null }) {
   if (!msg) return null;
   return (
-    <p role="alert" className="text-sm text-danger" data-testid="form-error">
-      {msg}
+    <p role="alert" className="flex items-start gap-1.5 rounded-xl bg-danger-dim/70 px-3 py-2 text-sm text-danger" data-testid="form-error">
+      <Icon name="cross" size={15} strokeWidth={2.25} className="mt-0.5" />
+      <span>{msg}</span>
     </p>
   );
 }
@@ -85,7 +87,7 @@ function PolicyFields({ d, set, disabled }: { d: PolicyDraft; set: (d: PolicyDra
     </Field>
   );
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2">
       {num('maxPerTx', 'Max per transaction (USDC)')}
       {num('dailyLimit', 'Daily limit (USDC)', 'Resets each UTC day')}
       {num('threshold', 'Owner approval above (USDC)', 'Amounts above this wait for your approval')}
@@ -94,17 +96,23 @@ function PolicyFields({ d, set, disabled }: { d: PolicyDraft; set: (d: PolicyDra
       {num('ttl', 'Proposal TTL (seconds)')}
       <fieldset className="sm:col-span-2">
         <legend className="label">Allowed destination chains</legend>
-        <div className="flex flex-wrap gap-4 text-sm">
+        <div className="flex flex-wrap gap-2 text-sm">
           {[27, 6].map((dom) => (
-            <label key={dom} className="flex items-center gap-2">
+            <label
+              key={dom}
+              className={cx(
+                'flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 font-semibold transition-colors has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-70',
+                d.domains.includes(dom) ? (dom === 6 ? 'border-sky/40 bg-sky-soft text-sky-ink' : 'border-cobalt/30 bg-cobalt-soft text-cobalt') : 'border-edge bg-paper text-fg-muted',
+              )}
+            >
               <input
                 type="checkbox"
                 disabled={disabled}
                 checked={d.domains.includes(dom)}
                 onChange={(e) => set({ ...d, domains: e.target.checked ? [...d.domains, dom] : d.domains.filter((x) => x !== dom) })}
-                className="accent-[#cfae6a]"
+                className="size-4 accent-[#2b45e0]"
               />
-              {domainName(dom)} <span className="num text-xs text-fg-faint">domain {dom}</span>
+              {domainName(dom)} <span className="num text-xs font-medium opacity-70">domain {dom}</span>
             </label>
           ))}
         </div>
@@ -129,7 +137,7 @@ export function PolicyForm({ t, isOwner }: { t: TreasuryView; isOwner: boolean }
   };
   return (
     <form
-      className="space-y-3"
+      className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -142,7 +150,7 @@ export function PolicyForm({ t, isOwner }: { t: TreasuryView; isOwner: boolean }
       </p>
       <Err msg={err} />
       <OwnerNote isOwner={isOwner} blocker={tx.blocker} />
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 pt-1">
         <Button type="submit" variant="gold" disabled={!isOwner || tx.busy || !!tx.blocker}>
           Sign policy update
         </Button>
@@ -192,18 +200,23 @@ export function RecipientsPanel({ t, isOwner, evmAddress }: { t: TreasuryView; i
   return (
     <div className="space-y-4">
       {t.recipients.length === 0 ? (
-        <p className="text-sm text-fg-faint">No recipients on the allowlist. Proposals to any destination will be rejected by the Guardian.</p>
+        <p className="rounded-2xl bg-sunken/70 px-4 py-4 text-sm text-fg-faint">No recipients on the allowlist. Proposals to any destination will be rejected by the Guardian.</p>
       ) : (
         <ul className="divide-y divide-line">
           {t.recipients.map((r) => (
-            <li key={r.kind + r.address} className="flex items-start justify-between gap-3 py-2.5">
-              <div className="min-w-0">
+            <li key={r.kind + r.address} className="flex items-start justify-between gap-3 py-3">
+              <div className="flex min-w-0 gap-3">
+                <span aria-hidden className={cx('mt-0.5 grid size-8 shrink-0 place-items-center rounded-full', r.kind === 'remote' ? 'bg-sky-soft text-sky-ink' : 'bg-cobalt-soft text-cobalt')}>
+                  <Icon name={r.kind === 'remote' ? 'target' : 'vault'} size={16} />
+                </span>
+                <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-2 text-sm">
                   <Addr value={r.address} n={6} href={r.kind === 'remote' ? links.baseAddress(r.address) : links.stellarAddress(r.address)} />
                   <Chip tone={r.kind === 'remote' ? 'base' : 'neutral'}>{r.kind === 'remote' ? r.chain : 'Stellar'}</Chip>
                   {r.allowed ? <Chip tone="ok">allowed</Chip> : <Chip tone="muted">removed</Chip>}
                 </p>
                 {r.label && <p className="mt-0.5 text-xs text-fg-faint">{r.label}</p>}
+                </div>
               </div>
               <RecipientToggle t={t} r={r} isOwner={isOwner} />
             </li>
@@ -211,7 +224,7 @@ export function RecipientsPanel({ t, isOwner, evmAddress }: { t: TreasuryView; i
         </ul>
       )}
       <form
-        className="space-y-2 border-t border-line pt-4"
+        className="space-y-2.5 border-t border-line pt-5"
         onSubmit={(e) => {
           e.preventDefault();
           add();
@@ -221,13 +234,13 @@ export function RecipientsPanel({ t, isOwner, evmAddress }: { t: TreasuryView; i
           Add recipient (Stellar G…/C… or Base Sepolia 0x…)
         </label>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <input id={id} className="field num" value={input} onChange={(e) => setInput(e.target.value)} placeholder="G… / C… / 0x…" disabled={!isOwner} />
+          <input id={id} className="field mono" value={input} onChange={(e) => setInput(e.target.value)} placeholder="G… / C… / 0x…" disabled={!isOwner} />
           <Button type="submit" variant="gold" disabled={!isOwner || tx.busy || !!tx.blocker || !input.trim()}>
             Allow
           </Button>
         </div>
         {evmAddress && isOwner && (
-          <button type="button" className="text-xs text-silver underline" onClick={() => setInput(evmAddress)}>
+          <button type="button" className="link text-xs" onClick={() => setInput(evmAddress)}>
             Use connected EVM address {shortAddr(evmAddress)}
           </button>
         )}
@@ -267,12 +280,13 @@ export function AgentsPanel({ t, isOwner }: { t: TreasuryView; isOwner: boolean 
   return (
     <div className="space-y-3">
       {t.agents.length === 0 ? (
-        <p className="text-sm text-fg-faint">No agents authorised. Nobody can propose.</p>
+        <p className="rounded-2xl bg-sunken/70 px-4 py-4 text-sm text-fg-faint">No agents authorised. Nobody can propose.</p>
       ) : (
         <ul className="divide-y divide-line">
           {t.agents.map((a) => (
-            <li key={a.address} className="flex items-center justify-between gap-3 py-2">
-              <p className="flex items-center gap-2 text-sm">
+            <li key={a.address} className="flex items-center justify-between gap-3 py-3">
+              <p className="flex min-w-0 flex-wrap items-center gap-2.5 text-sm">
+                <RolePlanet id="strategist" size={30} />
                 <Addr value={a.address} href={links.stellarAccount(a.address)} n={6} />
                 {a.active ? <Chip tone="ok">active</Chip> : <Chip tone="muted">inactive</Chip>}
               </p>
@@ -282,7 +296,7 @@ export function AgentsPanel({ t, isOwner }: { t: TreasuryView; isOwner: boolean 
         </ul>
       )}
       <form
-        className="space-y-2 border-t border-line pt-3"
+        className="space-y-2.5 border-t border-line pt-5"
         onSubmit={(e) => {
           e.preventDefault();
           setErr(null);
@@ -294,7 +308,7 @@ export function AgentsPanel({ t, isOwner }: { t: TreasuryView; isOwner: boolean 
           Authorise an agent address
         </label>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <input id={id} className="field num" value={input} onChange={(e) => setInput(e.target.value)} placeholder="G…" disabled={!isOwner} />
+          <input id={id} className="field mono" value={input} onChange={(e) => setInput(e.target.value)} placeholder="G…" disabled={!isOwner} />
           <Button type="submit" variant="gold" disabled={!isOwner || tx.busy || !!tx.blocker || !input.trim()}>
             Authorise
           </Button>
@@ -335,7 +349,7 @@ export function WithdrawForm({ t, isOwner }: { t: TreasuryView; isOwner: boolean
       }}
     >
       <Field id={u + 'to'} label="Destination (defaults to your wallet)">
-        <input id={u + 'to'} className="field num" value={to} placeholder={address ?? 'G…'} onChange={(e) => setTo(e.target.value)} disabled={!isOwner} />
+        <input id={u + 'to'} className="field mono" value={to} placeholder={address ?? 'G…'} onChange={(e) => setTo(e.target.value)} disabled={!isOwner} />
       </Field>
       <Field id={u + 'a'} label={`Amount (USDC) · balance ${fmtUsdc(t.balance, 7)}`}>
         <input id={u + 'a'} className="field num" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} disabled={!isOwner} />
@@ -434,8 +448,8 @@ export function CreateTreasuryForm() {
       </Field>
       <PolicyFields d={d} set={setD} />
       <p className="text-xs text-fg-faint">
-        Deploys a new <span className="num">orbit_treasury</span> instance from the uploaded wasm{' '}
-        {config?.treasuryWasmHash && <span className="num">{shortAddr(config.treasuryWasmHash, 6)}</span>} with you as the owner. USDC is the only allowed asset. Add recipients and
+        Deploys a new <span className="mono">orbit_treasury</span> instance from the uploaded wasm{' '}
+        {config?.treasuryWasmHash && <span className="mono">{shortAddr(config.treasuryWasmHash, 6)}</span>} with you as the owner. USDC is the only allowed asset. Add recipients and
         agents afterwards.
       </p>
       <Err msg={err} />
@@ -461,7 +475,7 @@ export function AddExistingTreasury() {
   const u = useId();
   return (
     <form
-      className="space-y-2"
+      className="space-y-3"
       onSubmit={(e) => {
         e.preventDefault();
         setErr(null);
@@ -470,12 +484,12 @@ export function AddExistingTreasury() {
         setId('');
       }}
     >
-      <div className="grid gap-2 sm:grid-cols-[1fr_12rem_auto]">
-        <div>
+      <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+        <div className="sm:col-span-2">
           <label htmlFor={u + 'i'} className="label">
             Treasury contract id
           </label>
-          <input id={u + 'i'} className="field num" value={id} onChange={(e) => setId(e.target.value)} placeholder="C…" />
+          <input id={u + 'i'} className="field mono" value={id} onChange={(e) => setId(e.target.value)} placeholder="C…" />
         </div>
         <div>
           <label htmlFor={u + 'n'} className="label">

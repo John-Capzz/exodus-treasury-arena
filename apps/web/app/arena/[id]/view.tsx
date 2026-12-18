@@ -3,13 +3,14 @@
 import Link from 'next/link';
 import { use } from 'react';
 import type { AuditEvent, MarketView, OracleReading } from '@orbit/core/view-types';
-import { useApi } from '@/lib/use-api';
+import { useApi, useNow } from '@/lib/use-api';
 import { useWallet } from '@/lib/wallet';
-import { fmtDate, fmtNum, fmtUsd, links, shortAddr } from '@/lib/format';
-import { ClaimButton, MarketBars, PlayerPanel, PredictForm, SignalStrip } from '@/components/markets';
+import { fmtDate, fmtNum, links, shortAddr } from '@/lib/format';
+import { AssetCoin, ClaimButton, fmtPrice, MarketBars, PlayerPanel, PredictForm, SignalStrip, StrikeGauge, VirtualPointsNote } from '@/components/markets';
 import { AuditTimeline } from '@/components/feed';
 import { MARKET_STATUS_TEXT, MarketStatusChip } from '@/components/status';
-import { Card, Chip, DataState, EmptyState, ErrorState, ExtLink, KV, PageHeader, SkeletonRows, TxLink } from '@/components/ui';
+import { Icon } from '@/components/glyphs';
+import { Card, Chip, cx, DataState, EmptyState, ErrorState, ExtLink, KV, SkeletonRows, TxLink } from '@/components/ui';
 import { Ago, Countdown } from '@/components/time';
 
 export function MarketDetail({ params }: { params: Promise<{ id: string }> }) {
@@ -22,69 +23,122 @@ export function MarketDetail({ params }: { params: Promise<{ id: string }> }) {
   if (q.error && !q.data) return <ErrorState error={q.error} onRetry={q.refresh} what={`market #${id}`} />;
   if (!q.data) return <SkeletonRows rows={6} />;
   const { market: m, trail } = q.data;
+  const s = m.oracle.snapshot;
 
   return (
-    <div className="space-y-6">
-      <p className="text-xs">
-        <Link href="/arena" className="text-sm text-fg-muted transition-colors hover:text-fg">
-          ← Arena
-        </Link>
-      </p>
-      <PageHeader eyebrow={`Market #${m.id}${m.missionId ? ` · Mission #${m.missionId}` : ''}`} title={m.question}>
-        <span className="flex flex-wrap items-center gap-2">
-          <MarketStatusChip status={m.status} />
-          <Chip tone="neutral">{m.asset}</Chip>
-          <span>
-            Strike <span className="num text-fg">{fmtUsd(m.strikeUsd)}</span> · YES if {m.comparator === 'Above' ? 'above' : 'below'} at resolve time
-          </span>
-          {m.outcome !== null && (
-            <Chip tone={m.outcome ? 'ok' : 'danger'}>Outcome: {m.outcome ? 'YES' : 'NO'}</Chip>
-          )}
-        </span>
-      </PageHeader>
+    <div className="space-y-10">
+      <Link href="/arena" className="inline-flex items-center gap-1.5 rounded-full px-1 text-sm font-semibold text-fg-muted transition-colors hover:text-cobalt">
+        <span aria-hidden>←</span> Arena
+      </Link>
+
+      {/* Hero: the question and where the crowd stands */}
+      <section className="grid animate-enter gap-6 lg:grid-cols-[1.55fr_1fr] lg:items-start">
+        <div className="card relative overflow-hidden p-6 sm:p-9">
+          <svg aria-hidden viewBox="0 0 400 200" className="pointer-events-none absolute -top-10 -right-24 h-56 w-[28rem]">
+            <ellipse cx="220" cy="100" rx="180" ry="56" fill="none" stroke="#ff6b3d" strokeOpacity="0.16" strokeWidth="1.5" strokeDasharray="3 7" transform="rotate(-12 220 100)" />
+            <ellipse cx="220" cy="100" rx="118" ry="36" fill="none" stroke="#ff6b3d" strokeOpacity="0.12" strokeWidth="1.5" transform="rotate(-12 220 100)" />
+          </svg>
+          <div className="relative flex flex-wrap items-center gap-2">
+            <p className="inline-flex items-center gap-2 rounded-full bg-coral-soft px-3 py-1 text-xs font-semibold text-coral-ink">
+              <span aria-hidden className="size-2 rounded-full bg-coral" />
+              Market #{m.id}
+              {m.missionId ? ` · Mission #${m.missionId}` : ''}
+            </p>
+            <MarketStatusChip status={m.status} />
+            {m.outcome !== null && <Chip tone={m.outcome ? 'ok' : 'danger'}>Outcome: {m.outcome ? 'YES' : 'NO'}</Chip>}
+          </div>
+          <div className="relative mt-6 flex items-start gap-4">
+            <AssetCoin asset={m.asset} size={56} />
+            <div className="min-w-0">
+              <h1 className="text-[1.875rem] leading-[1.05] font-bold tracking-[-0.035em] text-navy sm:text-[2.75rem]">{m.question}</h1>
+              <p className="mt-3 text-base text-fg-muted">
+                YES if {m.asset} is {m.comparator === 'Above' ? 'above' : 'below'} <span className="num font-semibold text-navy">{fmtPrice(m.strikeUsd)}</span> at resolve time.
+              </p>
+            </div>
+          </div>
+          <div className="relative mt-8">
+            <MarketBars m={m} />
+          </div>
+          <div className="relative mt-8">
+            <StrikeGauge m={m} />
+          </div>
+          <div className="relative mt-8 border-t border-line pt-6">
+            <MarketTimeline m={m} />
+          </div>
+        </div>
+
+        <Card title={m.status === 'Open' ? 'Make your forecast' : 'Your forecast'} className="lg:sticky lg:top-24">
+          <div className="space-y-5">
+            <div className="inset p-3.5">
+              <PlayerPanel stacked />
+            </div>
+            {m.status === 'Open' ? (
+              <PredictForm m={m} />
+            ) : m.myPrediction ? (
+              <div className="space-y-3 text-sm">
+                <p className="rounded-2xl bg-coral-soft px-4 py-3 font-semibold text-coral-ink">
+                  You forecast {m.myPrediction.yes ? 'YES' : 'NO'} with {fmtNum(m.myPrediction.points)} points{m.myPrediction.claimed ? ' (claimed)' : ''}.
+                </p>
+                <ClaimButton m={m} />
+                {!m.myPrediction.claimed && (m.status === 'Closed' || m.status === 'Unresolved' || m.status === 'Disputed') && (
+                  <p className="text-xs text-fg-faint">Claiming opens once the market is Resolved or Void.</p>
+                )}
+                <VirtualPointsNote />
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-sm text-fg-faint">{address ? 'You did not forecast on this market.' : 'Predictions are closed.'}</p>
+                <VirtualPointsNote />
+              </div>
+            )}
+          </div>
+        </Card>
+      </section>
+
       {q.error && <p className="text-xs text-warn">Refresh failed, showing last data: {q.error}</p>}
 
       {MARKET_STATUS_TEXT[m.status] && (
-        <p role="status" className={`rounded-lg border px-4 py-3 text-sm ${m.status === 'Disputed' ? 'border-danger/40 bg-danger-dim/30' : 'border-warn/30 bg-warn-dim/20'} text-fg-muted`}>
-          <span className="font-semibold text-fg">{m.status === 'Closed' ? 'Awaiting resolution. ' : `${m.status}. `}</span>
-          {MARKET_STATUS_TEXT[m.status]}
-          {m.oracle.lastCheck && m.oracle.lastCheck !== 'NotAttempted' && <span className="ml-1 text-fg-faint">Last on-chain check: {m.oracle.lastCheck}.</span>}
+        <p
+          role="status"
+          className={cx('flex gap-3 rounded-2xl border px-5 py-4 text-sm text-fg-muted', m.status === 'Disputed' ? 'border-danger/25 bg-danger-dim/70' : 'border-warn/25 bg-warn-dim/70')}
+        >
+          <Icon name={m.status === 'Disputed' ? 'cross' : 'clock'} size={18} className={cx('mt-0.5', m.status === 'Disputed' ? 'text-danger' : 'text-warn')} />
+          <span>
+            <span className="font-semibold text-navy">{m.status === 'Closed' ? 'Awaiting resolution. ' : `${m.status}. `}</span>
+            {MARKET_STATUS_TEXT[m.status]}
+            {m.oracle.lastCheck && m.oracle.lastCheck !== 'NotAttempted' && <span className="ml-1 text-fg-faint">Last on-chain check: {m.oracle.lastCheck}.</span>}
+          </span>
         </p>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[1.55fr_1fr]">
         <div className="space-y-6">
-          <Card title="Timeline">
-            <ol className="grid gap-3 sm:grid-cols-3">
-              {(
-                [
-                  ['Opens', m.open],
-                  ['Closes', m.close],
-                  ['Resolves', m.resolveAt],
-                ] as const
-              ).map(([k, t]) => (
-                <li key={k} className="inset p-3.5">
-                  <p className="eyebrow">{k}</p>
-                  <p className="mt-1 text-sm text-fg">{fmtDate(t)}</p>
-                  <p className="text-xs text-fg-muted">
-                    <Countdown to={t} prefix="in" past="passed" />
-                  </p>
-                </li>
-              ))}
-            </ol>
-          </Card>
+          <Card title="Oracle evidence" eyebrow="On-chain, dual oracle" id="oracle-h">
+            {s ? (
+              <div className="rounded-2xl bg-mint-soft/60 p-4 ring-1 ring-mint/20 sm:p-5">
+                <p className="flex items-center gap-2 text-sm font-semibold text-ok">
+                  <Icon name="check" size={16} strokeWidth={2.2} />
+                  Resolution snapshot (on-chain)
+                </p>
+                <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+                  <Fig label="Reflector" value={s.reflectorPrice > 0 ? fmtPrice(s.reflectorPrice) : '—'} sub={s.reflectorTs ? fmtDate(s.reflectorTs) : 'no reading'} />
+                  <Fig label="RedStone" value={s.redstonePrice > 0 ? fmtPrice(s.redstonePrice) : '—'} sub={s.redstoneTs ? fmtDate(s.redstoneTs) : 'no reading'} />
+                  <Fig
+                    label="Deviation"
+                    value={`${(s.deviationBps / 100).toFixed(3)}%`}
+                    sub={`${fmtNum(s.deviationBps)} bps · limit ${(m.oracle.toleranceBps / 100).toFixed(2)}%`}
+                    tone={s.deviationBps > m.oracle.toleranceBps ? 'text-danger' : 'text-ok'}
+                  />
+                  <Fig label="Sources used" value={String(s.sources)} sub={m.oracle.requireTwoSources ? 'two required' : 'one or two'} />
+                </div>
+              </div>
+            ) : (
+              <p className="rounded-2xl bg-sunken px-4 py-3 text-sm text-fg-faint">No resolution snapshot yet. It is written on-chain when the market resolves.</p>
+            )}
 
-          <Card title="Crowd signal" eyebrow={`${m.stats.participants} participants · ${fmtNum(m.stats.yesPoints + m.stats.noPoints)} points committed`}>
-            <MarketBars m={m} />
-            <div className="mt-4">
-              <SignalStrip m={m} />
-            </div>
-          </Card>
-
-          <Card title="Resolution method" eyebrow="On-chain, dual oracle">
-            <p className="text-sm text-fg-muted">
-              At resolve time anyone may call <code className="num text-fg">resolve</code>. The arena contract reads <strong className="text-fg">Reflector Pulse</strong> (SEP-40) and{' '}
-              <strong className="text-fg">RedStone</strong> on Stellar testnet. It resolves only if {m.oracle.requireTwoSources ? 'both sources' : 'the sources'} are fresh and agree;
+            <p className="mt-5 text-sm leading-relaxed text-fg-muted">
+              At resolve time anyone may call <code className="mono text-navy">resolve</code>. The arena contract reads <strong className="text-navy">Reflector Pulse</strong> (SEP-40) and{' '}
+              <strong className="text-navy">RedStone</strong> on Stellar testnet. It resolves only if {m.oracle.requireTwoSources ? 'both sources' : 'the sources'} are fresh and agree;
               otherwise the market becomes Unresolved (stale or missing data) or Disputed (sources disagree).
             </p>
             <dl className="mt-3">
@@ -94,70 +148,26 @@ export function MarketDetail({ params }: { params: Promise<{ id: string }> }) {
               <KV k="Two sources required" v={m.oracle.requireTwoSources ? 'Yes' : 'No'} />
               <KV k="Last check" v={m.oracle.lastCheck || '—'} />
             </dl>
-            {m.oracle.snapshot ? (
-              <div className="inset mt-4 p-4">
-                <p className="eyebrow mb-2">Resolution snapshot (on-chain)</p>
-                <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-                  <div>
-                    <p className="text-xs text-fg-faint">Reflector</p>
-                    <p className="num">{fmtUsd(m.oracle.snapshot.reflectorPrice)}</p>
-                    <p className="text-xs text-fg-faint">{fmtDate(m.oracle.snapshot.reflectorTs)}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-fg-faint">RedStone</p>
-                    <p className="num">{fmtUsd(m.oracle.snapshot.redstonePrice)}</p>
-                    <p className="text-xs text-fg-faint">{fmtDate(m.oracle.snapshot.redstoneTs)}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-fg-faint">Deviation</p>
-                    <p className={`num ${m.oracle.snapshot.deviationBps > m.oracle.toleranceBps ? 'text-danger' : 'text-ok'}`}>{(m.oracle.snapshot.deviationBps / 100).toFixed(3)}%</p>
-                    <p className="text-xs text-fg-faint">limit {(m.oracle.toleranceBps / 100).toFixed(2)}%</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-fg-faint">Sources used</p>
-                    <p className="num">{m.oracle.snapshot.sources}</p>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <p className="mt-3 text-xs text-fg-faint">No resolution snapshot yet.</p>
-            )}
           </Card>
 
-          <Card title="Live oracle readings" eyebrow="Context only — resolution uses the on-chain snapshot">
-            {m.live.length === 0 ? <EmptyState title="No live readings available" /> : <OracleTable readings={m.live} strike={m.strikeUsd} />}
+          <Card title="Live oracle readings" eyebrow="Context only. Resolution uses the on-chain snapshot">
+            {m.live.length === 0 ? <EmptyState compact title="No live readings available" /> : <OracleTable readings={m.live} strike={m.strikeUsd} />}
+          </Card>
+
+          <Card title="Crowd signal" eyebrow={`${m.stats.participants} participants · ${fmtNum(m.stats.yesPoints + m.stats.noPoints)} points committed`}>
+            <SignalStrip m={m} />
           </Card>
         </div>
 
         <div className="space-y-6">
-          <Card title="Your forecast">
-            <div className="space-y-4">
-              <PlayerPanel />
-              {m.status === 'Open' ? (
-                <PredictForm m={m} />
-              ) : m.myPrediction ? (
-                <div className="space-y-2 text-sm">
-                  <p className="text-gold">
-                    You forecast {m.myPrediction.yes ? 'YES' : 'NO'} with {fmtNum(m.myPrediction.points)} points{m.myPrediction.claimed ? ' (claimed)' : ''}.
-                  </p>
-                  <ClaimButton m={m} />
-                  {!m.myPrediction.claimed && (m.status === 'Closed' || m.status === 'Unresolved' || m.status === 'Disputed') && (
-                    <p className="text-xs text-fg-faint">Claiming opens once the market is Resolved or Void.</p>
-                  )}
-                </div>
-              ) : (
-                <p className="text-sm text-fg-faint">{address ? 'You did not forecast on this market.' : 'Predictions are closed.'}</p>
-              )}
-            </div>
-          </Card>
-
-          <Card title="Evidence">
+          <Card title="Evidence" eyebrow="Stellar testnet transactions">
             {m.txs.length === 0 ? (
-              <EmptyState title="No transactions indexed yet" />
+              <EmptyState compact title="No transactions indexed yet" />
             ) : (
-              <ul className="space-y-1">
+              <ul className="space-y-2">
                 {m.txs.map((t) => (
-                  <li key={t.hash}>
+                  <li key={t.hash} className="flex items-center gap-2.5 rounded-xl bg-sunken/70 px-3 py-2">
+                    <Icon name="check" size={15} className="text-ok" />
                     <TxLink tx={t} />
                   </li>
                 ))}
@@ -165,8 +175,8 @@ export function MarketDetail({ params }: { params: Promise<{ id: string }> }) {
             )}
           </Card>
 
-          <Card title="Activity">
-            <DataState data={trail} loading={false} empty={(t) => (t.length === 0 ? <EmptyState title="No activity yet" /> : null)}>
+          <Card title="Trail">
+            <DataState data={trail} loading={false} empty={(t) => (t.length === 0 ? <EmptyState compact title="No activity yet" /> : null)}>
               {(t) => <AuditTimeline events={t} />}
             </DataState>
           </Card>
@@ -176,36 +186,78 @@ export function MarketDetail({ params }: { params: Promise<{ id: string }> }) {
   );
 }
 
+function Fig({ label, value, sub, tone }: { label: string; value: string; sub: string; tone?: string }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-xs text-fg-muted">{label}</p>
+      <p className={cx('figure mt-1 truncate text-[1.375rem]', tone ?? 'text-navy')}>{value}</p>
+      <p className="mt-1 text-xs text-fg-faint">{sub}</p>
+    </div>
+  );
+}
+
+/** Opens → Closes → Resolves, with a live countdown and a progress line. */
+function MarketTimeline({ m }: { m: MarketView }) {
+  const now = useNow(5000);
+  const steps = [
+    ['Opens', m.open],
+    ['Closes', m.close],
+    ['Resolves', m.resolveAt],
+  ] as const;
+  const reached = (t: number) => now !== null && now >= t;
+  const progress = now === null ? 0 : now <= m.open ? 0 : now >= m.resolveAt ? 1 : (now - m.open) / Math.max(1, m.resolveAt - m.open);
+  return (
+    <div>
+      <div className="relative mx-[calc(100%/6)] mb-4 h-1.5 rounded-full bg-ink-750">
+        <div className="h-full rounded-full bg-coral transition-[width] duration-700" style={{ width: `${progress * 100}%` }} />
+        {steps.map(([k, t], i) => (
+          <span
+            key={k}
+            aria-hidden
+            className={cx('absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white', reached(t) ? 'bg-coral' : 'bg-edge')}
+            style={{ left: `${i * 50}%` }}
+          />
+        ))}
+      </div>
+      <ol className="grid grid-cols-3 gap-2 text-center">
+        {steps.map(([k, t]) => (
+          <li key={k} className="min-w-0">
+            <p className="text-xs font-semibold text-fg-faint">{k}</p>
+            <p className="mt-0.5 text-[0.8125rem] leading-snug font-semibold text-navy sm:text-sm">{fmtDate(t)}</p>
+            <p className={cx('text-xs', reached(t) ? 'text-fg-faint' : 'font-semibold text-coral-ink')}>
+              <Countdown to={t} prefix="in" past="passed" />
+            </p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 function OracleTable({ readings, strike }: { readings: OracleReading[]; strike: number }) {
   return (
-    <div className="relative overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="text-left text-xs text-fg-faint">
-            <th className="py-1 font-normal">Source</th>
-            <th className="py-1 font-normal">Price</th>
-            <th className="py-1 font-normal">vs strike</th>
-            <th className="py-1 font-normal">Age</th>
-            <th className="py-1 font-normal">Fresh</th>
-          </tr>
-        </thead>
-        <tbody>
-          {readings.map((r) => (
-            <tr key={r.source + r.contract} className="border-t border-line">
-              <td className="py-2">
-                <ExtLink href={links.stellarContract(r.contract)}>{r.source}</ExtLink>
-                <span className="block text-xs text-fg-faint">{shortAddr(r.contract)}</span>
-              </td>
-              <td className="num py-2">{fmtUsd(r.price)}</td>
-              <td className={`num py-2 ${r.price >= strike ? 'text-ok' : 'text-danger'}`}>{r.price >= strike ? 'above' : 'below'}</td>
-              <td className="py-2 text-xs text-fg-muted">
+    <ul className="space-y-2.5">
+      {readings.map((r) => {
+        const above = r.price >= strike;
+        return (
+          <li key={r.source + r.contract} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-sunken/70 px-4 py-3">
+            <div className="min-w-0">
+              <ExtLink href={links.stellarContract(r.contract)} className="font-semibold">
+                {r.source}
+              </ExtLink>
+              <span className="mono block text-xs text-fg-faint">{shortAddr(r.contract)}</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span className="figure text-[1.25rem] text-navy">{fmtPrice(r.price)}</span>
+              <span className={cx('rounded-full px-2 py-0.5 text-xs font-semibold', above ? 'bg-mint-soft text-ok' : 'bg-coral-soft text-coral-ink')}>{above ? 'above' : 'below'} strike</span>
+              <span className="text-xs text-fg-muted">
                 <Ago at={r.timestamp} />
-              </td>
-              <td className="py-2">{r.fresh ? <Chip tone="ok">fresh</Chip> : <Chip tone="warn">stale</Chip>}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+              </span>
+              {r.fresh ? <Chip tone="ok">fresh</Chip> : <Chip tone="warn">stale</Chip>}
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

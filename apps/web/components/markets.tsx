@@ -12,118 +12,321 @@ import { useApi } from '@/lib/use-api';
 import { useWallet } from '@/lib/wallet';
 import { MarketStatusChip } from './status';
 import { TxStatusLine } from './proposals';
-import { Button, Callout, Chip, cx, ExtLink, FormField } from './ui';
+import { Button, Callout, cx, ExtLink, FormField } from './ui';
+import { Icon, Planet } from './glyphs';
 import { Countdown } from './time';
 
-/** Two separate bars: share of committed points vs share of participants. */
-export function MarketBars({ m }: { m: MarketView }) {
+/*
+ * Arena building blocks. YES is always mint, NO is always coral, so a market reads at a glance.
+ * Every figure here comes from the MarketView the API returns; nothing is decorative.
+ */
+
+/** USD price with enough precision for sub-dollar assets (XLM ~ $0.12 needs 4 decimals). */
+export function fmtPrice(n: number | null | undefined): string {
+  if (n === null || n === undefined || Number.isNaN(n)) return '—';
+  if (Math.abs(n) >= 10) return fmtUsd(n);
+  return '$' + n.toLocaleString('en-US', { maximumFractionDigits: 4, minimumFractionDigits: 2 });
+}
+
+const pct = (n: number) => `${Math.round(Math.max(0, Math.min(100, n)))}%`;
+
+// ---------------------------------------------------------------- identity
+
+const ASSET_COLORS: Record<string, [string, string]> = {
+  ETH: ['#b3a9ff', '#7c6cf2'],
+  BTC: ['#ffd27a', '#f0a020'],
+  XLM: ['#7d8ffa', '#2b45e0'],
+};
+
+/** The market's asset as a small planet carrying its ticker. */
+export function AssetCoin({ asset, size = 40 }: { asset: string; size?: number }) {
+  return (
+    <Planet colors={ASSET_COLORS[asset] ?? ['#8fd0ff', '#38a3ee']} size={size}>
+      <span className="font-display font-bold tracking-tight" style={{ fontSize: Math.round(size * (asset.length > 3 ? 0.24 : 0.3)) }}>
+        {asset}
+      </span>
+    </Planet>
+  );
+}
+
+/** Clear, always-visible note that Arena points are not money. */
+export function VirtualPointsNote({ className }: { className?: string }) {
+  return (
+    <p className={cx('flex items-start gap-2 rounded-xl bg-cobalt-soft px-3 py-2.5 text-xs leading-relaxed text-cobalt-deep', className)}>
+      <Icon name="lock" size={15} className="mt-px" />
+      <span>
+        <strong className="font-semibold">Virtual points, no real money.</strong> Points are non-redeemable. Correct forecasts earn XP; ORBIT is not a betting product.
+      </span>
+    </p>
+  );
+}
+
+// ---------------------------------------------------------------- YES / NO split
+
+/** The big YES/NO split by share of committed points. */
+export function YesNoSplit({ m, size = 'md' }: { m: MarketView; size?: 'md' | 'lg' }) {
   const s = m.stats;
   const none = s.participants === 0;
+  const y = Math.max(0, Math.min(100, s.pointsYesPct));
+  const n = 100 - y;
+  const big = size === 'lg';
+  const label = none
+    ? 'Points split: no forecasts yet'
+    : `Points split: YES ${y.toFixed(1)} percent (${fmtNum(s.yesPoints)} points), NO ${n.toFixed(1)} percent (${fmtNum(s.noPoints)} points)`;
   return (
-    <div className="space-y-2.5">
-      <Bar label="% of points" yes={s.pointsYesPct} none={none} detail={`${fmtNum(s.yesPoints)} YES · ${fmtNum(s.noPoints)} NO points`} />
-      <Bar label="% of participants" yes={s.participantsYesPct} none={none} detail={`${s.yesCount} YES · ${s.noCount} NO forecasters`} thin />
+    <div role="img" aria-label={label}>
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          <p className={cx('text-xs font-semibold', none ? 'text-fg-faint' : 'text-ok')}>YES</p>
+          <p className={cx('figure', big ? 'text-[2.75rem] sm:text-[3.5rem]' : 'text-[2rem]', none ? 'text-fg-faint/60' : 'text-ok')}>{none ? '—' : pct(y)}</p>
+        </div>
+        <p className="pb-1 text-center text-xs text-fg-faint">{none ? 'No forecasts yet' : 'share of points'}</p>
+        <div className="text-right">
+          <p className={cx('text-xs font-semibold', none ? 'text-fg-faint' : 'text-coral-ink')}>NO</p>
+          <p className={cx('figure', big ? 'text-[2.75rem] sm:text-[3.5rem]' : 'text-[2rem]', none ? 'text-fg-faint/60' : 'text-coral-ink')}>{none ? '—' : pct(n)}</p>
+        </div>
+      </div>
+      <div className={cx('mt-2.5 flex w-full gap-1', big ? 'h-4' : 'h-3')}>
+        {none ? (
+          <div className="h-full w-full rounded-full border-2 border-dashed border-edge" />
+        ) : (
+          <>
+            {y > 0 && <div className="h-full rounded-full bg-mint transition-[width] duration-700 ease-[var(--ease-out-expo)]" style={{ width: `${y}%` }} />}
+            {n > 0 && <div className="h-full rounded-full bg-coral transition-[width] duration-700 ease-[var(--ease-out-expo)]" style={{ width: `${n}%` }} />}
+          </>
+        )}
+      </div>
+      {!none && (
+        <p className="num mt-1.5 flex justify-between text-xs text-fg-faint">
+          <span>{fmtNum(s.yesPoints)} pts</span>
+          <span>{fmtNum(s.noPoints)} pts</span>
+        </p>
+      )}
     </div>
   );
 }
 
-function Bar({ label, yes, none, detail, thin }: { label: string; yes: number; none: boolean; detail: string; thin?: boolean }) {
-  const y = Math.max(0, Math.min(100, yes));
+/** Points split (big) plus the head-count split (thin). Kept for the market detail page. */
+export function MarketBars({ m }: { m: MarketView }) {
+  const s = m.stats;
+  const none = s.participants === 0;
+  const y = Math.max(0, Math.min(100, s.participantsYesPct));
   return (
-    <div>
-      <div className="mb-1 flex justify-between text-xs">
-        <span className="text-fg-muted">{label}</span>
-        <span className="num text-fg-faint">{none ? 'no forecasts yet' : `YES ${y.toFixed(1)}% · NO ${(100 - y).toFixed(1)}%`}</span>
+    <div className="space-y-5">
+      <YesNoSplit m={m} />
+      <div>
+        <div className="mb-1.5 flex justify-between text-xs">
+          <span className="font-medium text-fg-muted">Share of forecasters</span>
+          <span className="num text-fg-faint">{none ? 'no forecasts yet' : `${s.yesCount} YES · ${s.noCount} NO`}</span>
+        </div>
+        <div
+          className="flex h-1.5 w-full gap-0.5"
+          role="img"
+          aria-label={none ? 'Share of forecasters: no forecasts yet' : `Share of forecasters: YES ${y.toFixed(1)} percent, NO ${(100 - y).toFixed(1)} percent`}
+        >
+          {none ? (
+            <div className="h-full w-full rounded-full bg-ink-750" />
+          ) : (
+            <>
+              {y > 0 && <div className="h-full rounded-full bg-mint/70" style={{ width: `${y}%` }} />}
+              {y < 100 && <div className="h-full rounded-full bg-coral/70" style={{ width: `${100 - y}%` }} />}
+            </>
+          )}
+        </div>
       </div>
-      <div
-        className={cx('flex w-full overflow-hidden rounded-sm bg-ink-700', thin ? 'h-1.5' : 'h-2.5')}
-        role="img"
-        aria-label={none ? `${label}: no forecasts yet` : `${label}: YES ${y.toFixed(1)} percent, NO ${(100 - y).toFixed(1)} percent. ${detail}`}
-      >
-        {!none && (
-          <>
-            <div className="h-full bg-ok/80" style={{ width: `${y}%` }} />
-            <div className="h-full bg-danger/70" style={{ width: `${100 - y}%` }} />
-          </>
-        )}
-      </div>
-      <p className="mt-0.5 text-xs text-fg-faint">{detail}</p>
     </div>
   );
 }
 
 export function SignalStrip({ m }: { m: MarketView }) {
   const s = m.stats;
+  const cell = 'rounded-xl bg-sunken px-3 py-2.5';
   return (
-    <dl className="grid grid-cols-3 gap-2 text-xs">
-      <div>
-        <dt className="text-fg-faint">Consensus</dt>
-        <dd className={cx('font-semibold', s.consensus === 'YES' ? 'text-ok' : s.consensus === 'NO' ? 'text-danger' : 'text-silver')}>{s.participants ? s.consensus : '—'}</dd>
-      </div>
-      <div>
-        <dt className="text-fg-faint" title="How strongly committed points agree. Not a probability.">
-          Confidence
-        </dt>
-        <dd className="num text-fg">{s.participants ? `${s.confidence.toFixed(0)}/100` : '—'}</dd>
-      </div>
-      <div>
-        <dt className="text-fg-faint">Disagreement</dt>
-        <dd className="num text-fg">{s.participants ? `${s.disagreement.toFixed(0)}/100` : '—'}</dd>
-      </div>
-      <p className="col-span-3 -mt-1 text-xs text-fg-faint">Confidence = agreement strength among committed points, not a probability.</p>
-    </dl>
+    <div>
+      <dl className="grid grid-cols-3 gap-2">
+        <div className={cell}>
+          <dt className="text-xs text-fg-faint">Consensus</dt>
+          <dd className={cx('figure mt-1 text-[1.25rem]', s.consensus === 'YES' ? 'text-ok' : s.consensus === 'NO' ? 'text-coral-ink' : 'text-silver')}>{s.participants ? s.consensus : '—'}</dd>
+        </div>
+        <div className={cell}>
+          <dt className="text-xs text-fg-faint" title="How strongly committed points agree. Not a probability.">
+            Confidence
+          </dt>
+          <dd className="figure mt-1 text-[1.25rem] text-navy">
+            {s.participants ? s.confidence.toFixed(0) : '—'}
+            {s.participants > 0 && <span className="text-xs font-medium text-fg-faint">/100</span>}
+          </dd>
+        </div>
+        <div className={cell}>
+          <dt className="text-xs text-fg-faint">Disagreement</dt>
+          <dd className="figure mt-1 text-[1.25rem] text-navy">
+            {s.participants ? s.disagreement.toFixed(0) : '—'}
+            {s.participants > 0 && <span className="text-xs font-medium text-fg-faint">/100</span>}
+          </dd>
+        </div>
+      </dl>
+      <p className="mt-2 text-xs text-fg-faint">Confidence = agreement strength among committed points, not a probability.</p>
+    </div>
   );
+}
+
+// ---------------------------------------------------------------- strike vs price gauge
+
+type GaugePoint = { source: string; price: number; fresh: boolean };
+
+const settled = (m: MarketView) => m.status === 'Resolved' || m.status === 'Void' || m.status === 'Disputed' || m.status === 'Unresolved';
+
+/** Prices the gauge shows: the on-chain snapshot once a market has one, otherwise the live oracle readings. */
+function gaugeData(m: MarketView): { points: GaugePoint[]; snapshot: boolean } {
+  const snap = m.oracle.snapshot;
+  if (snap && settled(m)) {
+    const points: GaugePoint[] = [];
+    if (snap.reflectorPrice > 0) points.push({ source: 'Reflector', price: snap.reflectorPrice, fresh: true });
+    if (snap.redstonePrice > 0) points.push({ source: 'RedStone', price: snap.redstonePrice, fresh: true });
+    if (points.length) return { points, snapshot: true };
+  }
+  return { points: m.live.filter((r) => r.price > 0).map((r) => ({ source: r.source, price: r.price, fresh: r.fresh })), snapshot: false };
+}
+
+/**
+ * Where the oracle price sits relative to the strike. The shaded half is the YES side.
+ * Uses real Reflector / RedStone readings only; renders nothing without them.
+ */
+export function StrikeGauge({ m, compact }: { m: MarketView; compact?: boolean }) {
+  const { points, snapshot } = gaugeData(m);
+  if (points.length === 0 || !(m.strikeUsd > 0)) {
+    return <p className="text-xs text-fg-faint">No oracle price available yet to compare with the {fmtPrice(m.strikeUsd)} strike.</p>;
+  }
+  const strike = m.strikeUsd;
+  const maxDelta = Math.max(...points.map((p) => Math.abs(p.price - strike)), strike * 0.005);
+  const span = maxDelta * 1.6;
+  const pos = (p: number) => Math.max(4, Math.min(96, 50 + ((p - strike) / span) * 50));
+  const ref = points[0]!;
+  const delta = ((ref.price - strike) / strike) * 100;
+  const above = ref.price >= strike;
+  const yesSide = m.comparator === 'Above' ? above : !above;
+  const yesRight = m.comparator === 'Above';
+  const describe = points.map((p) => `${p.source} ${fmtPrice(p.price)}`).join(', ');
+  return (
+    <div>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
+        <span className="font-medium text-fg-muted">{snapshot ? 'Price at resolution vs strike' : 'Live price vs strike'}</span>
+        <span className={cx('num font-semibold', yesSide ? 'text-ok' : 'text-coral-ink')}>
+          {delta >= 0 ? '+' : '−'}
+          {Math.abs(delta).toFixed(2)}% · {yesSide ? 'YES side' : 'NO side'}
+        </span>
+      </div>
+      <div
+        className={cx('relative mt-2 rounded-full', compact ? 'h-7' : 'h-9')}
+        role="img"
+        aria-label={`Strike ${fmtPrice(strike)}. ${describe}. ${snapshot ? 'At resolution' : 'Currently'} ${Math.abs(delta).toFixed(2)} percent ${above ? 'above' : 'below'} the strike, on the ${yesSide ? 'YES' : 'NO'} side.`}
+      >
+        <div className="absolute inset-0 flex overflow-hidden rounded-full">
+          <div className={cx('h-full w-1/2', yesRight ? 'bg-coral-soft' : 'bg-mint-soft')} />
+          <div className={cx('h-full w-1/2', yesRight ? 'bg-mint-soft' : 'bg-coral-soft')} />
+        </div>
+        <span className={cx('absolute top-1/2 -translate-y-1/2 text-[0.6875rem] font-bold', yesRight ? 'left-3 text-coral-ink/70' : 'left-3 text-ok/70')}>{yesRight ? 'NO' : 'YES'}</span>
+        <span className={cx('absolute top-1/2 right-3 -translate-y-1/2 text-[0.6875rem] font-bold', yesRight ? 'text-ok/70' : 'text-coral-ink/70')}>{yesRight ? 'YES' : 'NO'}</span>
+        {/* strike line */}
+        <span aria-hidden className="absolute inset-y-[-4px] left-1/2 w-[3px] -translate-x-1/2 rounded-full bg-navy" />
+        {points.map((p, i) => (
+          <span
+            key={p.source}
+            aria-hidden
+            title={`${p.source} ${fmtPrice(p.price)}`}
+            className={cx(
+              'absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white shadow-[0_2px_6px_rgb(19_26_58/0.3)] transition-[left] duration-700 ease-[var(--ease-out-expo)]',
+              compact ? 'size-4' : 'size-5',
+              i === 0 ? 'bg-cobalt' : 'bg-sky',
+              !p.fresh && 'opacity-50',
+            )}
+            style={{ left: `${pos(p.price)}%` }}
+          />
+        ))}
+      </div>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-fg-muted">
+        <span className="flex flex-wrap gap-x-3 gap-y-1">
+          {points.map((p, i) => (
+            <span key={p.source} className="inline-flex items-center gap-1.5">
+              <span aria-hidden className={cx('size-2 rounded-full', i === 0 ? 'bg-cobalt' : 'bg-sky')} />
+              {p.source} <span className="num font-semibold text-navy">{fmtPrice(p.price)}</span>
+              {!p.fresh && <span className="text-warn">stale</span>}
+            </span>
+          ))}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden className="h-3 w-[3px] rounded-full bg-navy" />
+          Strike <span className="num font-semibold text-navy">{fmtPrice(strike)}</span>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------- market card
+
+/** One line telling you where the market is in its life. */
+export function MarketWhen({ m }: { m: MarketView }) {
+  if (m.status === 'Open')
+    return (
+      <span className="inline-flex items-center gap-1.5">
+        <Icon name="clock" size={15} className="text-coral-ink" />
+        closes <Countdown to={m.close} prefix="in" past="now" />
+      </span>
+    );
+  if (m.status === 'Closed')
+    return (
+      <span className="inline-flex items-center gap-1.5">
+        <Icon name="clock" size={15} className="text-warn" />
+        resolves <Countdown to={m.resolveAt} prefix="in" past="now (pending oracles)" />
+      </span>
+    );
+  if (m.outcome !== null)
+    return (
+      <span className="inline-flex items-center gap-1.5">
+        <Icon name="flag" size={15} className="text-fg-faint" />
+        outcome{' '}
+        <span className={cx('rounded-full px-2 py-px text-xs font-bold', m.outcome ? 'bg-mint-soft text-ok' : 'bg-coral-soft text-coral-ink')}>{m.outcome ? 'YES' : 'NO'}</span>
+      </span>
+    );
+  return <span>{m.status}</span>;
 }
 
 export function MarketCard({ m, mission }: { m: MarketView; mission?: MissionView }) {
   return (
-    <article className="card card-interactive flex flex-col p-5">
-      <header className="mb-3 flex items-start justify-between gap-2">
-        <div className="flex flex-wrap gap-1.5">
-          <MarketStatusChip status={m.status} />
-          <Chip tone="neutral">{m.asset}</Chip>
-          {mission && <Chip tone="gold">{mission.title}</Chip>}
+    <article className="card card-interactive group relative flex flex-col p-5 sm:p-6">
+      <header className="flex items-start gap-3">
+        <AssetCoin asset={m.asset} size={40} />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <MarketStatusChip status={m.status} />
+            <span className="num text-xs text-fg-faint">#{m.id}</span>
+          </div>
+          {mission && <p className="mt-1 truncate text-xs font-semibold text-coral-ink">{mission.title}</p>}
         </div>
-        <span className="num shrink-0 text-xs text-fg-faint">#{m.id}</span>
       </header>
-      <h3 className="text-[15px] font-semibold leading-snug text-fg">
-        <Link href={`/arena/${m.id}`} className="transition-colors hover:text-champagne">
+      <h3 className="mt-4 text-[1.1875rem] leading-snug font-bold tracking-[-0.02em]">
+        <Link href={`/arena/${m.id}`} className="transition-colors after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] hover:text-cobalt">
           {m.question}
         </Link>
       </h3>
-      <p className="mt-1 text-xs text-fg-muted">
-        Strike {fmtUsd(m.strikeUsd)} · {m.comparator === 'Above' ? 'YES if above' : 'YES if below'}
+      <p className="mt-1 text-sm text-fg-muted">
+        YES if {m.comparator === 'Above' ? 'above' : 'below'} <span className="num font-semibold text-navy">{fmtPrice(m.strikeUsd)}</span>
       </p>
-      <div className="mt-4">
-        <MarketBars m={m} />
+      <div className="mt-5">
+        <YesNoSplit m={m} />
       </div>
-      <div className="mt-4">
-        <SignalStrip m={m} />
+      <div className="mt-5 mb-5">
+        <StrikeGauge m={m} compact />
       </div>
-      <footer className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-xs text-fg-muted">
-        <span>
-          {m.stats.participants} participant{m.stats.participants === 1 ? '' : 's'} · {fmtNum(m.stats.yesPoints + m.stats.noPoints)} pts
+      <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-[0.8125rem] text-fg-muted">
+        <span className="num">
+          {m.stats.participants} forecaster{m.stats.participants === 1 ? '' : 's'} · {fmtNum(m.stats.yesPoints + m.stats.noPoints)} pts
         </span>
-        <span>
-          {m.status === 'Open' ? (
-            <>
-              closes in <Countdown to={m.close} past="closing" />
-            </>
-          ) : m.status === 'Closed' ? (
-            <>
-              resolves <Countdown to={m.resolveAt} prefix="in" past="now (pending oracles)" />
-            </>
-          ) : m.outcome !== null ? (
-            <>
-              outcome <span className={m.outcome ? 'text-ok' : 'text-danger'}>{m.outcome ? 'YES' : 'NO'}</span>
-            </>
-          ) : (
-            m.status
-          )}
-        </span>
+        <MarketWhen m={m} />
       </footer>
       {m.myPrediction && (
-        <p className="mt-2 text-xs text-gold">
+        <p className="mt-3 rounded-xl bg-coral-soft px-3 py-2 text-xs font-semibold text-coral-ink">
           Your forecast: {m.myPrediction.yes ? 'YES' : 'NO'} · {fmtNum(m.myPrediction.points)} pts{m.myPrediction.claimed ? ' · claimed' : ''}
         </p>
       )}
@@ -140,15 +343,18 @@ export function usePlayer() {
 }
 
 /** Wallet + registration status for players. */
-export function PlayerPanel() {
+export function PlayerPanel({ stacked }: { stacked?: boolean } = {}) {
   const { address, me } = usePlayer();
   const wallet = useWallet();
   const tx = useTxRunner();
   if (!address) {
     return (
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-fg-muted">Connect a Stellar testnet wallet to register and forecast. Browsing needs no wallet.</p>
-        <Button variant="gold" size="sm" onClick={() => void wallet.connect()} disabled={wallet.connecting}>
+      <div className={cx('flex flex-col gap-3', !stacked && 'sm:flex-row sm:items-center sm:justify-between')}>
+        <div className="flex items-center gap-3">
+          <Planet colors={['#ffa07f', '#ff6b3d']} icon="forecast" size={40} />
+          <p className="text-sm text-fg-muted">Connect a Stellar testnet wallet to register and forecast. Browsing needs no wallet.</p>
+        </div>
+        <Button variant="gold" size="sm" onClick={() => void wallet.connect()} disabled={wallet.connecting} className={cx('self-start', !stacked && 'sm:self-auto')}>
           Connect wallet
         </Button>
       </div>
@@ -156,28 +362,37 @@ export function PlayerPanel() {
   }
   const registered = me.data !== undefined && me.data !== null;
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="text-sm">
-        {wallet.accountStatus === 'unfunded' ? (
-          <p className="text-warn">
-            Your account is not funded on testnet. <ExtLink href={links.friendbot(address)}>Fund with Friendbot ↗</ExtLink> then{' '}
-            <button className="underline" onClick={wallet.recheckAccount}>
-              re-check
-            </button>
-            .
-          </p>
-        ) : me.loading ? (
-          <p className="text-fg-faint">Loading your forecaster profile…</p>
-        ) : me.error ? (
-          <p className="text-fg-faint">Profile unavailable ({me.error}). You can still register on-chain.</p>
-        ) : registered ? (
-          <p className="text-fg-muted">
-            <span className="num text-gold">{fmtNum(me.data!.points)}</span> virtual points available · <span className="num">{fmtNum(me.data!.xp)}</span> XP · {me.data!.rank}
-          </p>
-        ) : (
-          <p className="text-fg-muted">Register once to receive 1,000 virtual, non-redeemable points.</p>
-        )}
-        <TxStatusLine tx={tx} />
+    <div className={cx('flex flex-col gap-3', !stacked && 'sm:flex-row sm:items-center sm:justify-between')}>
+      <div className="flex min-w-0 items-center gap-3 text-sm">
+        <Planet colors={['#ffa07f', '#ff6b3d']} icon="forecast" size={40} />
+        <div className="min-w-0">
+          {wallet.accountStatus === 'unfunded' ? (
+            <p className="text-warn">
+              Your account is not funded on testnet. <ExtLink href={links.friendbot(address)}>Fund with Friendbot ↗</ExtLink> then{' '}
+              <button className="underline" onClick={wallet.recheckAccount}>
+                re-check
+              </button>
+              .
+            </p>
+          ) : me.loading ? (
+            <p className="text-fg-faint">Loading your forecaster profile…</p>
+          ) : me.error ? (
+            <p className="text-fg-faint">Profile unavailable ({me.error}). You can still register on-chain.</p>
+          ) : registered ? (
+            <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-fg-muted">
+              <span>
+                <span className="figure text-[1.375rem] text-coral-ink">{fmtNum(me.data!.points)}</span> virtual points
+              </span>
+              <span>
+                <span className="figure text-[1.375rem] text-navy">{fmtNum(me.data!.xp)}</span> XP
+              </span>
+              <span className="font-semibold text-navy">{me.data!.rank}</span>
+            </p>
+          ) : (
+            <p className="text-fg-muted">Register once to receive 1,000 virtual, non-redeemable points.</p>
+          )}
+          <TxStatusLine tx={tx} />
+        </div>
       </div>
       {!registered && (
         <Button
@@ -186,6 +401,7 @@ export function PlayerPanel() {
           disabled={tx.busy || !!tx.blocker}
           title={tx.blocker ?? undefined}
           onClick={() => void tx.run('Register for the Arena', (ctx, p) => arena.register(ctx, p))}
+          className={cx('self-start', !stacked && 'sm:self-auto')}
         >
           Register (1,000 pts)
         </Button>
@@ -206,9 +422,12 @@ export function PredictForm({ m }: { m: MarketView }) {
   if (m.status !== 'Open') return null;
   if (m.myPrediction) {
     return (
-      <p className="text-sm text-gold">
-        You forecast {m.myPrediction.yes ? 'YES' : 'NO'} with {fmtNum(m.myPrediction.points)} points.
-      </p>
+      <div className="space-y-3">
+        <p className="rounded-2xl bg-coral-soft px-4 py-3 text-sm font-semibold text-coral-ink">
+          You forecast {m.myPrediction.yes ? 'YES' : 'NO'} with {fmtNum(m.myPrediction.points)} points.
+        </p>
+        <VirtualPointsNote />
+      </div>
     );
   }
   const available = me.data?.points;
@@ -219,9 +438,10 @@ export function PredictForm({ m }: { m: MarketView }) {
     if (available !== undefined && Number(points) > available) return setErr(`You have ${fmtNum(available)} points available.`);
     void tx.run(`Forecast ${side ? 'YES' : 'NO'} on market #${m.id}`, (ctx, p) => arena.predict(ctx, m.id, side, BigInt(points.trim()), p));
   };
+  const word = m.comparator === 'Above' ? 'above' : 'below';
   return (
     <form
-      className="space-y-3"
+      className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -229,28 +449,38 @@ export function PredictForm({ m }: { m: MarketView }) {
     >
       <fieldset>
         <legend className="label">Your forecast</legend>
-        <div className="grid grid-cols-2 gap-2">
-          {[true, false].map((v) => (
-            <button
-              key={String(v)}
-              type="button"
-              aria-pressed={side === v}
-              onClick={() => setSide(v)}
-              className={cx(
-                'rounded-lg border px-3 py-2 text-sm font-semibold transition-colors',
-                side === v ? (v ? 'border-ok bg-ok-dim text-ok' : 'border-danger bg-danger-dim text-danger') : 'border-edge bg-ink-900 text-fg-muted hover:text-fg',
-              )}
-            >
-              {v ? 'YES' : 'NO'}
-            </button>
-          ))}
+        <div className="grid grid-cols-2 gap-3">
+          {[true, false].map((v) => {
+            const on = side === v;
+            return (
+              <button
+                key={String(v)}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setSide(v)}
+                className={cx(
+                  'flex min-h-[5.5rem] flex-col items-center justify-center gap-0.5 rounded-2xl border-2 px-3 py-3 transition-[background-color,border-color,color,transform,box-shadow] duration-200 ease-[var(--ease-out-expo)] active:scale-[0.97]',
+                  v
+                    ? on
+                      ? 'border-mint bg-mint text-white shadow-[0_10px_24px_-12px_rgb(34_180_110/0.9)]'
+                      : 'border-mint/30 bg-mint-soft text-ok hover:-translate-y-px hover:border-mint'
+                    : on
+                      ? 'border-coral bg-coral text-white shadow-[0_10px_24px_-12px_rgb(255_107_61/0.9)]'
+                      : 'border-coral/30 bg-coral-soft text-coral-ink hover:-translate-y-px hover:border-coral',
+                )}
+              >
+                <span className="font-display text-[1.75rem] leading-none font-extrabold tracking-[-0.03em]">{v ? 'YES' : 'NO'}</span>
+                <span className={cx('text-xs font-medium', on ? 'text-white/90' : 'opacity-80')}>{v ? `ends ${word} strike` : `not ${word} strike`}</span>
+              </button>
+            );
+          })}
         </div>
       </fieldset>
       <div>
         <label htmlFor={id} className="label">
-          Points to commit {available !== undefined && <span className="text-fg-faint">(available: {fmtNum(available)})</span>}
+          Points to commit {available !== undefined && <span className="font-normal text-fg-faint">(available: {fmtNum(available)})</span>}
         </label>
-        <input id={id} className="field num" inputMode="numeric" value={points} onChange={(e) => setPoints(e.target.value)} aria-invalid={err ? true : undefined} />
+        <input id={id} className="field num text-base font-semibold" inputMode="numeric" value={points} onChange={(e) => setPoints(e.target.value)} aria-invalid={err ? true : undefined} />
       </div>
       {err && (
         <p role="alert" className="text-xs text-danger">
@@ -262,19 +492,19 @@ export function PredictForm({ m }: { m: MarketView }) {
       ) : (
         tx.blocker && <p className="text-xs text-warn">{tx.blocker}</p>
       )}
-      <Button type="submit" variant="gold" disabled={!address || tx.busy || !!tx.blocker} className="w-full">
+      <Button type="submit" variant="gold" size="lg" disabled={!address || tx.busy || !!tx.blocker} className="w-full">
         {tx.busy ? 'Submitting…' : 'Sign forecast'}
       </Button>
       <TxStatusLine tx={tx} />
-      <p className="text-xs text-fg-faint">Points are virtual and non-redeemable. Correct forecasts earn XP and points; ORBIT is not a betting product.</p>
+      <VirtualPointsNote />
     </form>
   );
 }
 
 export function ClaimButton({ m }: { m: MarketView }) {
   const tx = useTxRunner();
-  const settled = m.status === 'Resolved' || m.status === 'Void';
-  if (!m.myPrediction || m.myPrediction.claimed || !settled) return null;
+  const isSettled = m.status === 'Resolved' || m.status === 'Void';
+  if (!m.myPrediction || m.myPrediction.claimed || !isSettled) return null;
   return (
     <div className="space-y-1">
       <Button variant="gold" disabled={tx.busy || !!tx.blocker} onClick={() => void tx.run(`Claim market #${m.id}`, (ctx, p) => arena.claim(ctx, m.id, p))}>
@@ -340,7 +570,7 @@ export function CreateMarketForm({ missions }: { missions: MissionView[] }) {
 
   return (
     <form
-      className="grid gap-4 sm:grid-cols-2"
+      className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
@@ -379,11 +609,16 @@ export function CreateMarketForm({ missions }: { missions: MissionView[] }) {
       <FormField id={`${uid}resolve`} label="Resolves in (minutes)" error={errors.resolve}>
         <input id={`${uid}resolve`} name="resolve" className="field num" inputMode="numeric" value={resolveIn} onChange={(e) => setResolveIn(e.target.value)} {...field('resolve')} />
       </FormField>
-      <div className="space-y-3 sm:col-span-2">
-        <p className="text-xs text-fg-faint">
-          Preview: <span className="text-fg-muted">“Will {asset} be {comparator.toLowerCase()} ${strike.trim() || 'X'} at resolve time?”</span> Resolved on-chain only when Reflector Pulse and RedStone agree.
-          The server creates it with the arena admin key (operator only) and validates the inputs again.
-        </p>
+      <div className="space-y-3 sm:col-span-2 lg:col-span-3">
+        <div className="inset px-4 py-3 text-sm">
+          <p className="text-xs font-semibold text-fg-faint">Preview</p>
+          <p className="mt-0.5 font-display text-[1.0625rem] font-semibold text-navy">
+            “Will {asset} be {comparator.toLowerCase()} ${strike.trim() || 'X'} at resolve time?”
+          </p>
+          <p className="mt-1 text-xs text-fg-faint">
+            Resolved on-chain only when Reflector Pulse and RedStone agree. The server creates it with the arena admin key (operator only) and validates the inputs again.
+          </p>
+        </div>
         <Button type="submit" variant="secondary" loading={state.busy}>
           {state.busy ? 'Creating on testnet…' : 'Create market'}
         </Button>

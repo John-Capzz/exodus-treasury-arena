@@ -174,6 +174,27 @@ async function tourFlow(page, issues, vpName) {
   expectTrue(issues, (await tourStep(page)) === 'welcome', 'tour did not auto-start on first visit at "welcome"');
   if (vpName === 'desktop') await shot(page, 'tour-welcome-desktop', false);
 
+  // Order: welcome → arena → agents → treasury → approval → cctp (the ORBIT loop).
+  await page.getByTestId('tour-next').click();
+  await waitStep(page, 'arena');
+  await page.waitForURL('**/arena', { timeout: 30000 });
+  expectTrue(issues, await spotlightFound(page), 'arena step: spotlight target [data-tour=arena-markets] not found');
+
+  await page.getByTestId('tour-back').click();
+  await waitStep(page, 'welcome');
+
+  await page.keyboard.press('ArrowRight');
+  await waitStep(page, 'arena');
+
+  await page.getByTestId('tour-next').click();
+  await waitStep(page, 'agents');
+  await page.waitForURL('**/agents', { timeout: 30000 });
+  expectTrue(issues, await spotlightFound(page), 'agents step: spotlight not found');
+  if (vpName === 'desktop') {
+    await page.waitForTimeout(700);
+    await shot(page, 'tour-agents-desktop', false);
+  }
+
   await page.getByTestId('tour-next').click();
   await waitStep(page, 'treasury');
   await page.waitForURL('**/command', { timeout: 30000 });
@@ -181,24 +202,7 @@ async function tourFlow(page, issues, vpName) {
   await page.waitForTimeout(700);
   await shot(page, `tour-treasury-${vpName}`, false);
 
-  await page.getByTestId('tour-back').click();
-  await waitStep(page, 'welcome');
-
-  await page.keyboard.press('ArrowRight');
-  await waitStep(page, 'treasury');
-
-  await page.getByTestId('tour-next').click();
-  await waitStep(page, 'arena');
-  await page.waitForURL('**/arena', { timeout: 30000 });
-  expectTrue(issues, await spotlightFound(page), 'arena step: spotlight not found');
-
   if (vpName === 'desktop') {
-    await page.getByTestId('tour-next').click();
-    await waitStep(page, 'agents');
-    await page.waitForURL('**/agents', { timeout: 30000 });
-    expectTrue(issues, await spotlightFound(page), 'agents step: spotlight not found');
-    await page.waitForTimeout(700);
-    await shot(page, 'tour-agents-desktop', false);
     await page.getByTestId('tour-next').click();
     await waitStep(page, 'approval');
     expectTrue(issues, await spotlightFound(page), 'approval step: spotlight not found');

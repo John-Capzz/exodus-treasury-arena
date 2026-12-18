@@ -41,7 +41,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, className
     refs.current[n]?.focus();
   };
   return (
-    <div role="tablist" aria-label={label} className={cx('inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-line bg-ink-850 p-1', className)}>
+    <div role="tablist" aria-label={label} className={cx('inline-flex max-w-full flex-nowrap gap-1 overflow-x-auto rounded-full bg-ink-750 p-1 [scrollbar-width:none]', className)}>
       {tabs.map((t, i) => (
         <button
           key={t.id}
@@ -55,12 +55,12 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, className
           onKeyDown={(e) => onKey(e, i)}
           onClick={() => onChange(t.id)}
           className={cx(
-            'inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-[0.8125rem] font-medium transition-colors',
-            value === t.id ? 'bg-ink-700 text-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.04)]' : 'text-fg-muted hover:text-fg',
+            'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[0.8125rem] font-semibold whitespace-nowrap transition-[background-color,color,box-shadow] duration-200',
+            value === t.id ? 'bg-paper text-navy shadow-[0_1px_3px_rgb(19_26_58/0.12)]' : 'text-fg-muted hover:text-navy',
           )}
         >
           {t.label}
-          {t.count !== undefined && <span className={cx('num text-xs', value === t.id ? 'text-silver' : 'text-fg-faint')}>{t.count}</span>}
+          {t.count !== undefined && <span className={cx('num rounded-full px-1.5 text-xs', value === t.id ? 'bg-cobalt-soft text-cobalt' : 'text-fg-faint')}>{t.count}</span>}
         </button>
       ))}
     </div>
@@ -112,18 +112,18 @@ export function Modal({
     >
       {open && (
         <div className="flex max-h-[calc(100dvh-2rem)] flex-col">
-          <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
-            <h2 id={hid} className={cx('text-lg font-semibold', tone === 'danger' ? 'text-danger' : tone === 'gold' ? 'text-champagne' : 'text-fg')}>
+          <div className="flex items-start justify-between gap-3 px-6 pt-6 pb-3">
+            <h2 id={hid} className={cx('font-display text-[1.375rem] leading-tight font-bold', tone === 'danger' ? 'text-danger' : tone === 'gold' ? 'text-cobalt' : 'text-navy')}>
               {title}
             </h2>
-            <button type="button" onClick={onClose} className="-mr-1 grid size-8 place-items-center rounded-lg text-fg-faint transition-colors hover:bg-ink-750 hover:text-fg" aria-label="Close dialog">
+            <button type="button" onClick={onClose} className="-mt-1 -mr-2 grid size-9 place-items-center rounded-full text-fg-faint transition-colors hover:bg-ink-750 hover:text-fg" aria-label="Close dialog">
               <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden>
                 <path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
               </svg>
             </button>
           </div>
-          <div className="overflow-y-auto px-5 py-4 text-sm text-fg-muted">{children}</div>
-          {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3.5">{footer}</div>}
+          <div className="overflow-y-auto px-6 py-3 text-sm text-fg-muted">{children}</div>
+          {footer && <div className="flex flex-wrap justify-end gap-2 bg-ivory px-6 py-4">{footer}</div>}
         </div>
       )}
     </dialog>

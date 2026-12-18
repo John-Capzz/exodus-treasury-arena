@@ -1,125 +1,170 @@
+import Link from 'next/link';
 import { ButtonLink } from '@/components/ui';
-import { ConnectCta } from '@/components/connect-cta';
-import { OrbitHero } from '@/components/orbit-hero';
+import { Icon, Planet, STAGES, StagePlanet } from '@/components/glyphs';
+import { LiveStats, OrbitHero, StartTourButton } from '@/components/orbit-hero';
 
-const LOOP = [
-  { k: 'People predict', d: 'Players forecast objective, oracle-resolved YES/NO questions with virtual, non-redeemable points.' },
-  { k: 'Agents strategise', d: 'Deterministic agents read consensus, confidence and live oracle prices and propose treasury actions.' },
-  { k: 'Humans govern', d: 'The treasury owner sets the policy: per-tx cap, daily limit, approval threshold, chains, recipients, pause.' },
-  { k: 'Contracts enforce', d: 'The Soroban treasury is the Guardian of record. Every rejection is written on-chain with its reason.' },
-  { k: 'Blockchains execute', d: 'Approved USDC moves Stellar → Base Sepolia through Circle CCTP: burn, attestation, mint, verified.' },
-];
-
-const STEPS = [
-  ['01', 'Forecast', 'Join a mission, register once for 1,000 virtual points and predict YES or NO on markets like “Will ETH be above $X at T?”'],
-  ['02', 'Signal', 'The signal engine measures points-weighted consensus, agreement strength, disagreement and two independent oracle prices.'],
-  ['03', 'Propose', 'An agent runs Scout → Strategist → Guardian pre-check and submits a proposal linked to the mission and market that motivated it.'],
-  ['04', 'Guard', 'The contract checks the owner’s policy. Small, compliant actions auto-approve; larger ones wait for the human; violations are rejected on-chain.'],
-  ['05', 'Execute', 'The Executor calls the contract, which re-checks policy, then burns USDC via CCTP. Circle attests; the relayer mints on Base Sepolia.'],
-  ['06', 'Audit', 'The Auditor verifies the destination mint independently. Only then is a transfer “Completed”, and reputation and XP update.'],
-];
-
-const FEATURES = [
-  ['Traceable reasons', 'Every treasury action carries a mission, a market, a signal set and a sha256 reason hash stored on-chain.'],
-  ['On-chain Guardian', 'Policy lives in the contract, not the UI. Agents can only propose; they can never bypass the owner’s limits.'],
-  ['Explicit CCTP lifecycle', 'Created → Burned → Attestation pending → Attested → Minting → Completed, with Failed and Awaiting gas shown honestly.'],
-  ['Dual-oracle resolution', 'Markets resolve only when Reflector Pulse and RedStone are both fresh and agree within tolerance. Otherwise: Disputed or Unresolved.'],
-  ['Reputation from evidence', 'Agent reputation is computed from compliance, verified executions and signal alignment — never from volume.'],
-  ['Evidence levels everywhere', 'Each event is labelled on-chain, off-chain computed, or SIMULATED, with explorer links you can check yourself.'],
+const DIFFERENT = [
+  {
+    title: 'Your rules live on-chain',
+    body: 'Agents can only propose. The treasury contract checks your per-transaction cap, daily limit, recipients and chains, and refuses anything outside them. A UI bug can’t get around it.',
+    icon: 'shield' as const,
+    colors: ['#6fdca4', '#22b46e'] as [string, string],
+  },
+  {
+    title: 'Every move explains itself',
+    body: 'Each proposal publishes its reasoning: the signals, the factors and the risks. Its sha256 is stored on-chain, so you can check in your own browser that nothing was rewritten.',
+    icon: 'strategy' as const,
+    colors: ['#b3a9ff', '#7c6cf2'] as [string, string],
+  },
+  {
+    title: '“Done” means verified',
+    body: 'A transfer is only marked Completed once ORBIT has independently confirmed the USDC mint on Base Sepolia. Until then you see exactly which step it is on.',
+    icon: 'target' as const,
+    colors: ['#8fd0ff', '#38a3ee'] as [string, string],
+  },
 ];
 
 export default function Landing() {
   return (
-    <div className="space-y-20 pb-10">
-      <section className="grid items-center gap-10 pt-2 lg:grid-cols-[1fr_1.15fr] lg:pt-8">
+    <div className="space-y-24 pb-6 sm:space-y-32">
+      {/* Hero */}
+      <section className="grid items-center gap-10 lg:grid-cols-[1fr_1.12fr] lg:gap-12">
         <div className="animate-enter">
-          <p className="eyebrow mb-4">The Treasury Strategy Arena · Stellar testnet · Circle CCTP</p>
-          <h1 className="text-[2.5rem] leading-[1.04] font-semibold tracking-[-0.03em] text-fg sm:text-[3.5rem] lg:text-[4rem]">
-            Predict the move.
-            <br />
-            <span className="text-champagne">Govern the money.</span>
-          </h1>
-          <p className="mt-5 max-w-xl text-base text-fg-muted sm:text-lg">
-            ORBIT is a cross-chain treasury command centre. Forecasts become signals, agents turn signals into proposals, and an on-chain Guardian
-            enforces the human owner’s policy before any USDC moves. Not an agent wallet: every action has a reason, a policy decision and evidence you
-            can verify.
+          <p className="mb-6 inline-flex items-center gap-2 rounded-full bg-paper px-3.5 py-1.5 text-[0.8125rem] font-semibold text-navy shadow-[var(--shadow-soft)] ring-1 ring-line">
+            <span aria-hidden className="size-2 rounded-full bg-coral" />
+            The treasury strategy arena on Stellar
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <ButtonLink href="/arena" variant="gold" size="lg">
-              Enter the Arena
+          <h1 className="text-[3rem] leading-[0.98] font-extrabold tracking-[-0.045em] text-navy sm:text-[4.25rem] lg:text-[5rem]">
+            Agents propose.
+            <br />
+            <span className="relative inline-block text-cobalt">
+              You approve.
+              <svg aria-hidden viewBox="0 0 300 18" preserveAspectRatio="none" className="absolute -bottom-2 left-0 h-3 w-full sm:-bottom-3 sm:h-4">
+                <path d="M3 13 C 70 3, 160 3, 297 9" fill="none" stroke="#ff6b3d" strokeWidth="5" strokeLinecap="round" />
+              </svg>
+            </span>
+            <br />
+            Money moves.
+          </h1>
+          <p className="mt-8 max-w-xl text-lg leading-relaxed text-fg-muted">
+            ORBIT turns crowd forecasts into treasury strategy. Agents suggest where your USDC should go, an on-chain Guardian enforces your rules, and anything above your limit waits for
+            your signature. Then Circle CCTP moves it across chains.
+          </p>
+          <div className="mt-9 flex flex-wrap items-center gap-3">
+            <ButtonLink href="/command" variant="gold" size="lg">
+              Explore the live treasury
+              <Icon name="arrow" size={18} />
             </ButtonLink>
-            <ButtonLink href="/command" variant="secondary" size="lg">
-              Open Command Centre
-            </ButtonLink>
-            <ConnectCta />
+            <StartTourButton />
           </div>
-          <p className="mt-4 text-xs text-fg-faint">Explore everything read-only without a wallet. Connect only to sign testnet transactions.</p>
+          <p className="mt-5 flex items-center gap-2 text-sm text-fg-faint">
+            <Icon name="lock" size={16} />
+            No wallet needed to look around. Testnet only, with no real money.
+          </p>
         </div>
         <div className="animate-enter [animation-delay:120ms]">
           <OrbitHero />
         </div>
       </section>
 
-      <section aria-labelledby="loop">
-        <h2 id="loop" className="eyebrow mb-4">
-          The loop
-        </h2>
-        <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {LOOP.map((l, i) => (
-            <li key={l.k} className="card card-interactive relative p-5">
-              <span className="num text-xs text-champagne">0{i + 1}</span>
-              <p className="mt-2 font-display text-base font-semibold text-fg">{l.k}</p>
-              <p className="mt-2 text-sm text-fg-muted">{l.d}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      <section aria-labelledby="how" className="grid gap-8 lg:grid-cols-[18rem_1fr]">
-        <div>
-          <h2 id="how" className="text-2xl font-semibold">
-            How it works
+      {/* Live numbers */}
+      <section aria-labelledby="live-h">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+          <h2 id="live-h" className="text-[1.75rem] font-bold tracking-[-0.03em] sm:text-[2.25rem]">
+            Running right now
           </h2>
-          <p className="mt-2 text-sm text-fg-muted">One connected pipeline from a forecast to a verified cross-chain transfer. Each step feeds the next.</p>
+          <p className="text-sm text-fg-faint">Read live from Stellar testnet and Base Sepolia.</p>
         </div>
-        <ol className="relative max-w-3xl space-y-0 border-l border-line pl-6">
-          {STEPS.map(([n, t, d]) => (
-            <li key={n} className="relative pb-6 last:pb-0">
-              <span aria-hidden className="absolute top-1.5 -left-[29px] size-2.5 rounded-full border border-champagne bg-ink-900" />
-              <p className="text-sm">
-                <span className="num mr-2 text-fg-faint">{n}</span>
-                <span className="font-semibold text-fg">{t}</span>
-              </p>
-              <p className="mt-1 max-w-2xl text-sm text-fg-muted">{d}</p>
+        <LiveStats />
+      </section>
+
+      {/* How it works */}
+      <section aria-labelledby="how-h">
+        <div className="max-w-2xl">
+          <p className="mb-3 text-sm font-semibold text-coral-ink">How ORBIT works</p>
+          <h2 id="how-h" className="text-[2rem] leading-[1.05] font-bold tracking-[-0.03em] sm:text-[2.75rem]">
+            One loop, six stops, from a forecast to verified money
+          </h2>
+          <p className="mt-4 text-lg text-fg-muted">Each stop feeds the next. You can open any of them and see the real evidence behind it.</p>
+        </div>
+        <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {STAGES.map((s) => (
+            <li key={s.id}>
+              <Link href={s.href} className="card card-interactive group flex h-full gap-4 p-6">
+                <StagePlanet id={s.id} size={52} />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-fg-faint">
+                    Step {s.n} · {s.name}
+                  </p>
+                  <h3 className="mt-1 text-[1.375rem] font-bold tracking-[-0.02em]">{s.verb}</h3>
+                  <p className="mt-1.5 text-[0.9375rem] leading-relaxed text-fg-muted">{s.line}</p>
+                </div>
+              </Link>
             </li>
           ))}
         </ol>
       </section>
 
-      <section aria-labelledby="features">
-        <h2 id="features" className="mb-4 text-2xl font-semibold">
-          Key features
-        </h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map(([t, d]) => (
-            <div key={t} className="card card-interactive p-6">
-              <p className="font-display font-semibold text-fg">{t}</p>
-              <p className="mt-2 text-sm text-fg-muted">{d}</p>
+      {/* What makes it different */}
+      <section aria-labelledby="diff-h" className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
+        <div>
+          <p className="mb-3 text-sm font-semibold text-cobalt">Why it’s different</p>
+          <h2 id="diff-h" className="text-[2rem] leading-[1.05] font-bold tracking-[-0.03em] sm:text-[2.75rem]">
+            Autonomous strategy, without handing over the keys
+          </h2>
+          <p className="mt-4 text-lg text-fg-muted">
+            Most agent wallets ask you to trust the agent. ORBIT asks you to trust a contract you control, and shows you the evidence for every step.
+          </p>
+        </div>
+        <div className="space-y-4">
+          {DIFFERENT.map((d) => (
+            <div key={d.title} className="card flex gap-5 p-6">
+              <Planet colors={d.colors} icon={d.icon} size={48} />
+              <div>
+                <h3 className="text-[1.25rem] font-bold tracking-[-0.02em]">{d.title}</h3>
+                <p className="mt-1.5 leading-relaxed text-fg-muted">{d.body}</p>
+              </div>
             </div>
           ))}
         </div>
       </section>
 
-      <section aria-labelledby="status" className="card border-warn/25 p-6">
-        <h2 id="status" className="text-base font-semibold text-warn">
-          Honest status
-        </h2>
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-fg-muted">
-          <li>Runs on Stellar testnet and Base Sepolia only. No real funds; arena points are virtual and cannot be redeemed.</li>
-          <li>Circle CCTP is the only cross-chain rail integrated. LayerZero and Axelar are possible future adapters — planned, not integrated.</li>
-          <li>Agents are deterministic programs, not LLMs. Their reasoning is published and its hash is stored on-chain.</li>
-          <li>Anything not backed by a real transaction is labelled SIMULATED. A transfer is only “Completed” once the Base mint is independently verified.</li>
-        </ul>
+      {/* Honest status + final call */}
+      <section className="panel-cobalt relative overflow-hidden px-6 py-12 sm:px-12 sm:py-16">
+        <svg aria-hidden viewBox="0 0 400 400" className="pointer-events-none absolute -bottom-40 -left-28 size-[28rem] opacity-20">
+          <ellipse cx="200" cy="200" rx="190" ry="70" fill="none" stroke="#fff" strokeWidth="1.5" transform="rotate(-20 200 200)" />
+          <ellipse cx="200" cy="200" rx="130" ry="48" fill="none" stroke="#fff" strokeWidth="1.5" strokeDasharray="3 8" transform="rotate(-20 200 200)" />
+          <circle cx="200" cy="200" r="44" fill="#fff" fillOpacity="0.5" />
+          <circle cx="372" cy="138" r="12" fill="#ff6b3d" fillOpacity="1" />
+        </svg>
+        <div className="relative grid gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+          <div>
+            <h2 className="text-[2rem] leading-[1.05] font-bold tracking-[-0.03em] sm:text-[2.75rem]">See the whole loop running on testnet</h2>
+            <p className="mt-4 max-w-lg text-lg text-white/80">Real contracts, real oracle prices, real CCTP transfers with explorer links. Nothing on the dashboard is a mock-up.</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/command" className="inline-flex h-[3.25rem] items-center gap-2 rounded-full bg-white px-7 font-semibold text-cobalt transition-transform duration-200 hover:-translate-y-px">
+                Open the dashboard
+                <Icon name="arrow" size={18} />
+              </Link>
+              <Link href="/arena" className="inline-flex h-[3.25rem] items-center rounded-full px-7 font-semibold text-white ring-1 ring-white/40 transition-colors hover:bg-white/10 hover:ring-white">
+                Visit the Arena
+              </Link>
+            </div>
+          </div>
+          <ul className="space-y-3 text-[0.9375rem]">
+            {[
+              'Stellar testnet and Base Sepolia only. No real funds.',
+              'Arena points are virtual and can’t be redeemed. ORBIT is not a betting product.',
+              'Agents are deterministic programs, not LLMs. Their reasoning is published and hashed on-chain.',
+              'Circle CCTP is the only cross-chain rail. Other bridges are future ideas, not features.',
+            ].map((t) => (
+              <li key={t} className="flex gap-3 rounded-2xl bg-white/10 px-4 py-3 text-white/90">
+                <Icon name="check" size={18} className="mt-0.5 text-[#8ff0c0]" />
+                {t}
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
     </div>
   );

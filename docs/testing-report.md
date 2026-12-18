@@ -18,12 +18,12 @@ This report is not a security audit. See `security-review.md`; ORBIT has not bee
 
 | Command | Outcome |
 |---|---|
-| `npm test` (vitest in `packages/core`, then `cargo test` in `contracts/`) | 53/53 vitest passed. Cargo: 72 passed, 3 ignored, 0 failed. |
+| `npm test` (vitest in `packages/core`, then `cargo test` in `contracts/`) | 57/57 vitest passed (incl. 4 strike-encoding tests added with the redesign). Cargo: 72 passed, 3 ignored, 0 failed. |
 | `npm run typecheck` (core + web `tsc --noEmit`) | Clean. |
 | `npx eslint .` in `apps/web` | Clean. |
 | `npm run build` (`next build`) | Passed; every `/api/*` route is dynamic. |
 | `ORBIT_AGENT_MINUTES=0 npm run demo` | Production server + worker up on `127.0.0.1:3100`; agent loop paused. |
-| `SMOKE_SHOTS=0 node apps/web/e2e/smoke.mjs` (against the production build) | **33/33 passed.** |
+| `node apps/web/e2e/smoke.mjs` (against the production build, after the "Daylight Orbit" redesign) | **33/33 passed**, with fresh screenshots written to `docs/screenshots/`. The tour check follows the new step order (welcome → Arena → agents → treasury → approvals → cross-chain); the mobile run now covers four steps instead of two. |
 | `curl` checks on the API (see below) | All as expected. |
 
 During this regression, `npm test` failed in its cargo half. From the repo root, rustup ignored `contracts/rust-toolchain.toml` and picked rustc 1.88. The script now runs `cd contracts && cargo test`, so the pinned 1.92.0 is used. No test was changed.

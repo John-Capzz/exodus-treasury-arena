@@ -60,6 +60,7 @@ See [`docs/architecture.md`](docs/architecture.md) (with a diagram).
 
 ```
 apps/web          Next.js 16 UI (11 screens) + API route handlers (/api/*)
+apps/web/DESIGN.md  design system ("Daylight Orbit"); screenshots in docs/screenshots/
 packages/core     chain clients, oracles, indexer, agents, scoring, resolver, CCTP relayer, worker
 contracts/        Soroban contracts: treasury (Guardian + CCTP), arena (markets); probes from Phase 1
 scripts/          demo launcher, worker, deploy, seed, smoke/verification scripts

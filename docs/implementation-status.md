@@ -39,9 +39,10 @@ Legend:
 
 | Feature | Status | Evidence |
 |---|---|---|
-| 11 screens + 404, desktop and mobile | **Verified** (render) | `apps/web/e2e/smoke.mjs`: 25/25 route checks; 35 screenshots in `docs/screenshots/` |
-| Design system, dashboard, live orbital flow | **Verified** (render, real data) | Screenshots; the flow uses overview data only |
-| Guided tour (first visit, next/back/skip, persisted, restartable) | **Verified** | Smoke interaction checks (desktop and mobile) |
+| 11 screens + 404, desktop and mobile ("Daylight Orbit" redesign, 2026-12-18) | **Verified** (render) | `apps/web/e2e/smoke.mjs` against the production build: 33/33 (24 route checks + 404 + 8 interactions); fresh screenshots in `docs/screenshots/` |
+| Design system (`apps/web/DESIGN.md`), Overview dashboard, live planetary orbit | **Verified** (render, real data) | Screenshots. The orbit, dashboard pulses and agent statuses use API data only |
+| Guided tour (six stops in loop order: welcome, Arena, agents, treasury, approvals, cross-chain; next/back/skip/close; persisted; restartable) | **Verified** | Smoke tour checks (desktop: all six steps; mobile: four steps then skip) |
+| Proposal decision room (what, why, policy, what happens next, owner-gated decision panel) | **Verified** (render) | Smoke: `/proposals/6`; Approve disabled without the owner wallet |
 | In-browser reason-hash verification | **Verified** | Smoke check: proposal #6 matches |
 | Create-market form validation, owner gating, wallet picker | **Verified** (up to signing) | Smoke checks |
 | Wallet-signed actions: approve, reject, pause, policy, recipients, agents, deposit, withdraw, deploy treasury, register, predict, claim | **Untested in a browser** | Needs the user's testnet wallet: see `testing-report.md` |

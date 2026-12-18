@@ -55,9 +55,16 @@ Each module consumes the previous module's output. If you remove one, the loop b
 
 ## 4. Visual direction
 
-- Deep navy and charcoal surfaces, with restrained green (healthy or approved), warm gold (rank, achievement) and silver (neutral).
-- Orbital map: Stellar at the centre, Base on an orbit, and transfers animated along the arcs. Planned adapters are shown as greyed orbits labelled "planned".
-- Mission cards and agent identity cards. Clean timelines. No neon, no gradient glow, nothing childish.
+*Superseded on 2026-12-18 by the "Daylight Orbit" redesign. The full system is in `apps/web/DESIGN.md`.*
+- Light-first: a warm ivory canvas, white surfaces and navy ink.
+- Colour roles:
+  - cobalt for brand and action;
+  - coral for the Arena and energy;
+  - lavender for agents;
+  - sky for Base;
+  - green, amber and red for status.
+- Signature element: an illustrated planetary orbit. The treasury is a cobalt planet, and each step of the loop (Forecast, Strategise, Guard, Approve, Execute, Verify) is its own coloured world. Live proposals and transfers travel along it.
+- Mission cards, agent crew identities and clean timelines. No neon, no glassmorphism, no generic dashboard tiles.
 - Every simulated or unverified element carries a `SIMULATED` or `UNVERIFIED` badge.
 
 ## 5. Honest-status principle

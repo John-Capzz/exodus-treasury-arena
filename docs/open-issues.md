@@ -18,6 +18,7 @@ Severity follows `security-review.md`. "Owner" means who must act.
 | 12 | Info | **Name collision:** an "OrbitEscrow" submission exists in the same hackathon | User choice | **User** |
 | 13 | Info | **Contract style warnings:** 4 clippy warnings (`clone_on_copy` ×3, `manual_abs_diff`) in contract code | Changing contract code would change the Wasm | Fix with the next redeploy |
 | 14 | Info | **Reason-hash duplication:** the browser hash check duplicates `canonicalJson` (`apps/web/components/reason-verify.tsx`) | Kept separate so the browser bundle does not import server code | If `packages/core/src/views.ts#canonicalJson` changes, update both |
+| 16 | Low | **Market #5 strike rounding:** the question text says "$0.1181", but the on-chain strike is **$0.12**. Market creation used to round strikes to cents. The market resolved NO against the on-chain $0.12. It is immutable, and the UI shows both values honestly | Fixed for new markets (`strikeToFixed14`, 7 decimals, unit-tested in `admin.test.ts`) | Mention it if a judge asks; do not reuse market #5 as evidence of precise strikes |
 | 15 | Info | **Public RPC keeps ~7 days of events** | Infrastructure limit | The local `data/orbit.sqlite` preserves everything seen; back it up before the demo |
 
 ## Resolved in this round

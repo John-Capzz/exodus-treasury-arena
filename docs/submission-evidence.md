@@ -31,3 +31,36 @@ Network: **Stellar Testnet** (`Test SDF Network ; September 2015`) and **Base Se
 
 ### Test USDC source ($0)
 The owner account obtained Circle testnet USDC (issuer `GBBD47…LFLA5`) by swapping 200 Friendbot XLM on the testnet DEX: tx [`54d47867…0ec7`](https://stellar.expert/explorer/testnet/tx/54d47867a40132a0b9dc0250808413d6283c1baae57606120d13c31df9e30ec7).
+
+## Deployed system (2026-12-18)
+
+| Item | Value |
+|---|---|
+| Arena contract (`orbit_arena`) | [`CAORTYKMSYBV7UT6VO6T57IDEQMSRKPFHD3B4L6KR6LIX3HNA6NVZ32U`](https://stellar.expert/explorer/testnet/contract/CAORTYKMSYBV7UT6VO6T57IDEQMSRKPFHD3B4L6KR6LIX3HNA6NVZ32U) (deploy tx [`e1d6f62b…8fb1`](https://stellar.expert/explorer/testnet/tx/e1d6f62b196a5e863b0effa8fff0b542cba0661e2c3ae2bf7cff440391748fb1)) |
+| Demo treasury (`orbit_treasury`) | [`CDDCFWW6TAVQN6DHHCMISBQG2YTWIIOEA5UW2C64SNSQV6DRVK4FCOPR`](https://stellar.expert/explorer/testnet/contract/CDDCFWW6TAVQN6DHHCMISBQG2YTWIIOEA5UW2C64SNSQV6DRVK4FCOPR) (deploy tx [`ac7ddb59…7af6`](https://stellar.expert/explorer/testnet/tx/ac7ddb59c5783fc63828cff31f4f91c4f04e914b9d095990a06021b0f4c77af6)) |
+| Treasury Wasm hash | `cf82ffea2d23fe0809c6eb34a2c5525ad8d415f9232b746c4ad5811f29e21630` |
+| Arena Wasm hash | `b39750cc28b7b651a5c45e07ad51bb6aef2cc827591ef616280b39c06335ce3a` |
+| All configuration txs | `config/testnet.json` → `deployTxs` |
+
+## End-to-end: agent proposal → Guardian → owner approval → treasury CCTP burn (2026-12-18)
+
+Proposal #2 on the demo treasury, by the careful agent **Vega**:
+
+| Step | Evidence |
+|---|---|
+| Strategy | "Risk-on (0.50): move 6 USDC to the Base operations wallet via CCTP." The explanation's sha256 `49684a08…fce` equals the on-chain `reason_hash` (`explanationVerified: true`) |
+| Proposed: the Guardian passes it but requires owner approval (6 > 5 USDC threshold) | [`1f298a4d73eee5f379bda141d80b0c0d471c42385145a4712f1b1825889ea917`](https://stellar.expert/explorer/testnet/tx/1f298a4d73eee5f379bda141d80b0c0d471c42385145a4712f1b1825889ea917) |
+| Approved by the owner | [`3ba62fa59502a80a4536c24b564cf326b8ad8458fb4d422d0790f966b73d2b25`](https://stellar.expert/explorer/testnet/tx/3ba62fa59502a80a4536c24b564cf326b8ad8458fb4d422d0790f966b73d2b25) |
+| Executed: **the treasury contract burns 6 USDC via CCTP** to Base Sepolia (domain 6) | [`d79464a956419e38c58bcd8cce6b99a0b466f202272b3e9eeef103444ede76cb`](https://stellar.expert/explorer/testnet/tx/d79464a956419e38c58bcd8cce6b99a0b466f202272b3e9eeef103444ede76cb) |
+| Circle attestation | `complete` about 13 s after the burn; nonce `0x952d7abee34facd980cf07dc3af9f41a7c78ca6a16611e82a6b262ddbe2cf6fd` |
+| Base Sepolia mint | **Pending: AwaitingGas.** The relayer has no Base Sepolia ETH yet. This transfer is NOT reported as completed |
+
+Approval was signed with the local testnet owner identity (`scripts/owner.ts`); the UI path signs the same call from the owner's wallet.
+
+## Guardian rejection on-chain (2026-12-18)
+
+The aggressive agent **Rigel** proposed 11 USDC (above the 10 USDC per-transaction cap). The contract stored it as `Rejected / CapPerTx`: tx [`8eb6dd41dd5245d89f1bb13552e9a177b6483b7c07c0db9c56090064c10db4a5`](https://stellar.expert/explorer/testnet/tx/8eb6dd41dd5245d89f1bb13552e9a177b6483b7c07c0db9c56090064c10db4a5).
+
+## Arena (2026-12-18)
+
+Three missions and five oracle-resolved markets were created by `scripts/seed-missions.ts`, with strikes taken from live Reflector prices. First market tx: [`a114c8be…9dda`](https://stellar.expert/explorer/testnet/tx/a114c8be99a05bc9f69b00fe6685982200ef226c4648c6c416f60023daab9dda). Forecasts were placed from two test identities, for example [`586d2527…4ec8`](https://stellar.expert/explorer/testnet/tx/586d2527ad7632396ecb04a22f92140fe30e2e9f7f48bcb9aee8968df5fd4ec8).

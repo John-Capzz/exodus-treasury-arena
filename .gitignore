@@ -1,0 +1,45 @@
+# --- Secrets: never commit ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.secret
+secrets/
+.stellar/
+identity/
+*keypair*.json
+*wallet*.json
+key_store.json
+
+# --- Node / Next.js ---
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.vercel/
+
+# --- Rust / Soroban ---
+target/
+**/test_snapshots/
+*.wasm
+!fixtures/**/*.wasm
+
+# --- Local data ---
+*.sqlite
+*.sqlite3
+*.db
+data/local/
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

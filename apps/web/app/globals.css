@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+/*
+ * ORBIT design tokens.
+ * Surfaces: deep charcoal/navy. Signal colours are restrained and carry meaning:
+ *   ok (green)    approved / healthy / verified
+ *   warn (amber)  awaiting / pending / stale
+ *   danger (red)  rejected / failed / paused
+ *   gold          ranks, achievements, the human owner's authority
+ *   silver        neutral information
+ *   base (steel)  Base Sepolia / remote chain
+ */
+@theme {
+  --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-heading), var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-code), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-ink-950: #07090d;
+  --color-ink-900: #0b0e14;
+  --color-ink-850: #0f131b;
+  --color-ink-800: #131824;
+  --color-ink-750: #182030;
+  --color-ink-700: #1f2838;
+  --color-line: #232c3b;
+  --color-edge: #2c374a;
+
+  --color-fg: #e7e9ee;
+  --color-fg-muted: #a0a8b6;
+  --color-fg-faint: #6d7686;
+
+  --color-silver: #c4cad4;
+  --color-silver-dim: #8f98a7;
+
+  --color-ok: #5fb98a;
+  --color-ok-dim: #1d3a2d;
+  --color-warn: #d8a648;
+  --color-warn-dim: #3a2f17;
+  --color-danger: #df6b60;
+  --color-danger-dim: #3d1f1d;
+  --color-gold: #cfae6a;
+  --color-gold-dim: #3a3121;
+  --color-remote: #7f9fd0;
+  --color-remote-dim: #1c2840;
+  --color-stellar: #e7e9ee;
+
+  --radius-card: 0.875rem;
+
+  --animate-orbit: orbit-dash 2.4s linear infinite;
+
+  @keyframes orbit-dash {
+    to {
+      stroke-dashoffset: -40;
+    }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-ink-900);
+  }
+
+  body {
+    background:
+      radial-gradient(1200px 600px at 85% -10%, #142033 0%, transparent 60%),
+      var(--color-ink-900);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  ::selection {
+    background: #cfae6a55;
+  }
+
+  input,
+  select,
+  textarea {
+    color-scheme: dark;
+  }
+}
+
+@layer components {
+  .card {
+    background: var(--color-ink-850);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+  }
+
+  .field {
+    width: 100%;
+    background: var(--color-ink-950);
+    border: 1px solid var(--color-edge);
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    color: var(--color-fg);
+  }
+
+  .field:focus {
+    outline: none;
+    border-color: var(--color-gold);
+  }
+
+  .field:disabled {
+    opacity: 0.55;
+  }
+
+  .label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--color-fg-muted);
+    margin-bottom: 0.25rem;
+  }
+
+  .eyebrow {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-fg-faint);
+  }
+
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,20 @@
+import { ensureTreasury, proposalDetail } from '@orbit/core/api';
+import { executeProposal } from '@orbit/core/agents';
+import { indexOnce } from '@orbit/core/indexer';
+import { body, handle, intParam } from '../../../_lib/respond';
+
+/**
+ * Executor: executes an Approved proposal with the proposing agent's key. The contract
+ * re-runs the Guardian at execution time and refuses double execution, so this endpoint
+ * cannot move funds that the owner's on-chain policy has not allowed.
+ */
+export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  return handle(async () => {
+    const b = await body<{ treasury?: string }>(req);
+    const treasury = await ensureTreasury(b.treasury);
+    const id = intParam((await ctx.params).id, 'id');
+    const r = await executeProposal(treasury, id);
+    await indexOnce().catch(() => 0);
+    return { ...r, proposal: (await proposalDetail(treasury, id)).proposal };
+  });
+}

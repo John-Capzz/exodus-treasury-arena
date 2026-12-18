@@ -1,0 +1,27 @@
+import { ensureTreasury, HttpError, proposalDetail } from '@orbit/core/api';
+import { runCycle } from '@orbit/core/agents';
+import { kv } from '@orbit/core/db';
+import { indexOnce } from '@orbit/core/indexer';
+import { handle } from '../../../_lib/respond';
+
+/** Runs Scout → Strategist → Guardian dry-run → on-chain propose for one ORBIT agent. Rate-limited per agent. */
+export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  return handle(async () => {
+    const { id } = await ctx.params;
+    const b = (await req.json().catch(() => ({}))) as { treasury?: string };
+    const treasury = await ensureTreasury(b.treasury);
+    const key = `cycle_at_${id}`;
+    const now = Math.floor(Date.now() / 1000);
+    const last = Number(kv.get(key) ?? 0);
+    if (now - last < 60) throw new HttpError(429, `agent ran ${now - last}s ago; wait a minute`);
+    kv.set(key, String(now));
+    const r = await runCycle(id, treasury);
+    await indexOnce().catch(() => 0);
+    const proposal = r.proposal ? ((await proposalDetail(treasury, r.proposal.id).catch(() => null))?.proposal ?? null) : null;
+    return {
+      decision: r.explanation, proposal,
+      preCheck: r.precheck ?? (r.decision.strategy === 'HOLD' ? 'not needed (HOLD)' : 'skipped: this persona does not dry-run the Guardian'),
+      reasonHash: r.reasonHash ?? null, tx: r.proposal?.hash ?? null,
+    };
+  });
+}

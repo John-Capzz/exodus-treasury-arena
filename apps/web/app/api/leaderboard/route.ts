@@ -1,0 +1,6 @@
+import { leaderboard } from '@orbit/core/api';
+import { handle } from '../_lib/respond';
+
+export async function GET() {
+  return handle(async () => leaderboard());
+}

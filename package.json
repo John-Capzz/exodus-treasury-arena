@@ -1,0 +1,22 @@
+{
+  "name": "orbit",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {},
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0",
+    "viem": "^2.58.14"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "network": "testnet",
+  "deployedAt": "2026-12-18T02:53:51.025Z",
+  "wasmHashes": {
+    "treasury": "cf82ffea2d23fe0809c6eb34a2c5525ad8d415f9232b746c4ad5811f29e21630",
+    "arena": "b39750cc28b7b651a5c45e07ad51bb6aef2cc827591ef616280b39c06335ce3a"
+  },
+  "arena": "CAORTYKMSYBV7UT6VO6T57IDEQMSRKPFHD3B4L6KR6LIX3HNA6NVZ32U",
+  "arenaAdmin": "GA4VUR4KJQJU6EFMXJWVAULO5ZYFXI7DNOCM7NN3DYIXHNUGZ3XIZBWJ",
+  "treasuries": [
+    {
+      "id": "CDDCFWW6TAVQN6DHHCMISBQG2YTWIIOEA5UW2C64SNSQV6DRVK4FCOPR",
+      "name": "ORBIT Demo Treasury",
+      "owner": "GA7YM3Y3ML4C22NKCD3KCRDO6NYS4STZSJQUDPVIJYZ4Q4Q44KXELFAG"
+    }
+  ],
+  "agents": [
+    {
+      "id": "careful",
+      "name": "Vega",
+      "address": "GC6F2CFDSLJT6EE5BLHVZSRRH6RRQY63Y63TW4NO6UBPTVSUAJQZBJXT",
+      "identity": "orbit-agent",
+      "style": "careful"
+    },
+    {
+      "id": "aggressive",
+      "name": "Rigel",
+      "address": "GCIEAM5T73FRY445XD2C42HTWLGMVPKPWJ2BVBKG4YY4VIOBNBUHXYMY",
+      "identity": "orbit-agent-b",
+      "style": "aggressive"
+    }
+  ],
+  "baseRecipient": "0x04D9e253D821DF2329aF690790c108eF003b58DF",
+  "deployTxs": {
+    "upload_treasury_wasm": "801e673a33bd3b18e4b14eab3d6f35a87ef9f31edd11401ae159dd1157d37485",
+    "upload_arena_wasm": "c089b07c4eddaab034f0c7fbffff86e7aacd9597ff0340609888a4fc0045c450",
+    "deploy_arena": "e1d6f62b196a5e863b0effa8fff0b542cba0661e2c3ae2bf7cff440391748fb1",
+    "arena_set_redstone_ETH": "9b7ba35f07440196b9c67db7d3201a4035c97626113fce8364f044365671932c",
+    "arena_set_redstone_BTC": "95dad69717d62a64e6340d8145250abbccef8c3c3900ae16aca7b7828663a59b",
+    "deploy_treasury": "ac7ddb59c5783fc63828cff31f4f91c4f04e914b9d095990a06021b0f4c77af6",
+    "set_agent_scout_strategist": "c66825384130a11e19341d85bb52a80e43dc547ad331bf43aca577163e0750ad",
+    "set_agent_aggressive": "c6bdb19953a06f2e1d57777b260b667a8d7edb3684e8faa7903a3cd569bfda2a",
+    "set_recipient_base": "7bbf382661e1c4f33b31324e62882975bd9370cbf0890892ae138c8bf4429429",
+    "set_recipient_local_owner": "cf43aebdf446c0d7e4a9444114351733b544819256a82df4b0c02ebf6c620da7",
+    "fund_treasury_60_usdc": "b4bd9e46c51725e76db3a98f4583c726c61468b4dc8d9c86a1d1cc2481120b6a"
+  }
+}

@@ -22,6 +22,16 @@ export type NewMarket = {
   maxStalenessSecs?: number; maxSkewSecs?: number; rewardPoints?: number;
 };
 
+/**
+ * USD strike → the contract's 14-decimal fixed point (Reflector precision).
+ * Keeps 7 significant decimals so sub-dollar assets (XLM ≈ $0.12) keep the strike shown in the question.
+ * (Earlier versions rounded to cents, which turned $0.1181 into $0.12 for market #5.)
+ */
+export function strikeToFixed14(usd: number): bigint {
+  if (!(usd > 0) || !Number.isFinite(usd)) throw new Error('strike must be a positive number');
+  return BigInt(Math.round(usd * 1e7)) * 10n ** 7n;
+}
+
 export async function createMarket(m: NewMarket) {
   const asset = m.asset.toUpperCase();
   if (!/^[A-Z]{2,9}$/.test(asset)) throw new Error('asset must be a Reflector symbol such as ETH');
@@ -30,8 +40,7 @@ export async function createMarket(m: NewMarket) {
   if (!(m.strikeUsd > 0) || !Number.isFinite(m.strikeUsd)) throw new Error('strike must be a positive number');
   if (!(m.open < m.close && m.close <= m.resolveAt)) throw new Error('need open < close <= resolveAt');
   if (!m.question.trim() || m.question.length > 140) throw new Error('question must be 1–140 characters');
-  // Strike: 14 decimals (Reflector). Use 2-decimal cents to avoid float noise.
-  const strike = BigInt(Math.round(m.strikeUsd * 100)) * 10n ** 12n;
+  const strike = strikeToFixed14(m.strikeUsd);
   const spec = {
     mission_id: BigInt(m.missionId), question: m.question.trim(), asset, strike, comparator: m.comparator === 'Above' ? 0 : 1,
     open: BigInt(m.open), close: BigInt(m.close), resolve_at: BigInt(m.resolveAt),

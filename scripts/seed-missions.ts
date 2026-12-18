@@ -34,7 +34,7 @@ console.log('market', await createMarket({ missionId: m2.id, question: `Will BTC
 
 const m3 = await createMission({ title: 'Stellar watch: XLM (single oracle)', kind: 'RiskManagement', start: now, end: now + 12 * H });
 console.log('mission', m3);
-console.log('market', await createMarket({ missionId: m3.id, question: `Will XLM be above $${xlm.toFixed(4)} in 4 hours? (Reflector only)`, asset: 'XLM', strikeUsd: Math.round(xlm * 100) / 100 || 0.01, comparator: 'Above', open: now, close: now + 3 * H, resolveAt: now + 4 * H, requireTwoSources: false }));
+console.log('market', await createMarket({ missionId: m3.id, question: `Will XLM be above $${xlm.toFixed(4)} in 4 hours? (Reflector only)`, asset: 'XLM', strikeUsd: Number(xlm.toFixed(4)), comparator: 'Above', open: now, close: now + 3 * H, resolveAt: now + 4 * H, requireTwoSources: false }));
 
 // Make the Phase 1 probe burn visible in the cross-chain centre (it was made by the probe contract, not a treasury).
 if (!getDb().prepare('SELECT 1 FROM transfers WHERE id = ?').get('93584e39e9013dc849d7f220142aec48c0c840e4ae273cc7017a02615ab5655c')) {

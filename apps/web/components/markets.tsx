@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useId, useState } from 'react';
 import type { ForecasterView, MarketView, MissionView } from '@orbit/core/view-types';
-import { apiPost, errorMessage, syncAndRefresh } from '@/lib/api';
+import { actionErrorMessage, ApiError, apiPost, syncAndRefresh } from '@/lib/api';
+import { toast } from '@/lib/toast';
 import { arena } from '@/lib/contracts';
 import { fmtNum, fmtUsd, links } from '@/lib/format';
 import { useTxRunner } from '@/lib/tx';
@@ -11,7 +12,7 @@ import { useApi } from '@/lib/use-api';
 import { useWallet } from '@/lib/wallet';
 import { MarketStatusChip } from './status';
 import { TxStatusLine } from './proposals';
-import { Button, Chip, cx, ExtLink } from './ui';
+import { Button, Callout, Chip, cx, ExtLink, FormField } from './ui';
 import { Countdown } from './time';
 
 /** Two separate bars: share of committed points vs share of participants. */
@@ -30,7 +31,7 @@ function Bar({ label, yes, none, detail, thin }: { label: string; yes: number; n
   const y = Math.max(0, Math.min(100, yes));
   return (
     <div>
-      <div className="mb-1 flex justify-between text-[11px]">
+      <div className="mb-1 flex justify-between text-xs">
         <span className="text-fg-muted">{label}</span>
         <span className="num text-fg-faint">{none ? 'no forecasts yet' : `YES ${y.toFixed(1)}% · NO ${(100 - y).toFixed(1)}%`}</span>
       </div>
@@ -46,7 +47,7 @@ function Bar({ label, yes, none, detail, thin }: { label: string; yes: number; n
           </>
         )}
       </div>
-      <p className="mt-0.5 text-[10px] text-fg-faint">{detail}</p>
+      <p className="mt-0.5 text-xs text-fg-faint">{detail}</p>
     </div>
   );
 }
@@ -69,24 +70,24 @@ export function SignalStrip({ m }: { m: MarketView }) {
         <dt className="text-fg-faint">Disagreement</dt>
         <dd className="num text-fg">{s.participants ? `${s.disagreement.toFixed(0)}/100` : '—'}</dd>
       </div>
-      <p className="col-span-3 -mt-1 text-[10px] text-fg-faint">Confidence = agreement strength among committed points, not a probability.</p>
+      <p className="col-span-3 -mt-1 text-xs text-fg-faint">Confidence = agreement strength among committed points, not a probability.</p>
     </dl>
   );
 }
 
 export function MarketCard({ m, mission }: { m: MarketView; mission?: MissionView }) {
   return (
-    <article className="card flex flex-col p-4">
+    <article className="card card-interactive flex flex-col p-5">
       <header className="mb-3 flex items-start justify-between gap-2">
         <div className="flex flex-wrap gap-1.5">
           <MarketStatusChip status={m.status} />
           <Chip tone="neutral">{m.asset}</Chip>
           {mission && <Chip tone="gold">{mission.title}</Chip>}
         </div>
-        <span className="num shrink-0 text-[11px] text-fg-faint">#{m.id}</span>
+        <span className="num shrink-0 text-xs text-fg-faint">#{m.id}</span>
       </header>
       <h3 className="text-[15px] font-semibold leading-snug text-fg">
-        <Link href={`/arena/${m.id}`} className="hover:underline">
+        <Link href={`/arena/${m.id}`} className="transition-colors hover:text-champagne">
           {m.question}
         </Link>
       </h3>
@@ -249,7 +250,7 @@ export function PredictForm({ m }: { m: MarketView }) {
         <label htmlFor={id} className="label">
           Points to commit {available !== undefined && <span className="text-fg-faint">(available: {fmtNum(available)})</span>}
         </label>
-        <input id={id} className="field num" inputMode="numeric" value={points} onChange={(e) => setPoints(e.target.value)} />
+        <input id={id} className="field num" inputMode="numeric" value={points} onChange={(e) => setPoints(e.target.value)} aria-invalid={err ? true : undefined} />
       </div>
       {err && (
         <p role="alert" className="text-xs text-danger">
@@ -265,7 +266,7 @@ export function PredictForm({ m }: { m: MarketView }) {
         {tx.busy ? 'Submitting…' : 'Sign forecast'}
       </Button>
       <TxStatusLine tx={tx} />
-      <p className="text-[10px] text-fg-faint">Points are virtual and non-redeemable. Correct forecasts earn XP and points; ORBIT is not a betting product.</p>
+      <p className="text-xs text-fg-faint">Points are virtual and non-redeemable. Correct forecasts earn XP and points; ORBIT is not a betting product.</p>
     </form>
   );
 }
@@ -286,6 +287,21 @@ export function ClaimButton({ m }: { m: MarketView }) {
 
 // ---------------------------------------------------------------- create market
 
+type MarketErrors = Partial<Record<'strike' | 'close' | 'resolve', string>>;
+
+export function validateMarket(strike: string, closeIn: string, resolveIn: string): MarketErrors {
+  const e: MarketErrors = {};
+  const strikeUsd = Number(strike);
+  const c = Number(closeIn);
+  const r = Number(resolveIn);
+  if (!strike.trim()) e.strike = 'Enter a strike price in USD.';
+  else if (!(strikeUsd > 0) || !Number.isFinite(strikeUsd)) e.strike = 'Strike must be a number above zero.';
+  if (!/^\d+$/.test(closeIn.trim()) || c < 1) e.close = 'Whole minutes, at least 1.';
+  if (!/^\d+$/.test(resolveIn.trim())) e.resolve = 'Whole minutes.';
+  else if (!e.close && r <= c) e.resolve = 'Must be after the close time.';
+  return e;
+}
+
 export function CreateMarketForm({ missions }: { missions: MissionView[] }) {
   const [asset, setAsset] = useState<'ETH' | 'BTC'>('ETH');
   const [comparator, setComparator] = useState<'Above' | 'Below'>('Above');
@@ -293,69 +309,61 @@ export function CreateMarketForm({ missions }: { missions: MissionView[] }) {
   const [closeIn, setCloseIn] = useState('30');
   const [resolveIn, setResolveIn] = useState('35');
   const [missionId, setMissionId] = useState('');
-  const [state, setState] = useState<{ busy: boolean; error?: string; ok?: { marketId: number; tx?: string } }>({ busy: false });
+  const [errors, setErrors] = useState<MarketErrors>({});
+  const [state, setState] = useState<{ busy: boolean; error?: string; forbidden?: boolean; ok?: { marketId: number; tx?: string } }>({ busy: false });
   const uid = useId();
 
   const submit = async () => {
-    const strikeUsd = Number(strike);
-    const c = Number(closeIn);
-    const r = Number(resolveIn);
-    if (!(strikeUsd > 0)) return setState({ busy: false, error: 'Enter a strike price in USD above zero.' });
-    if (!Number.isInteger(c) || c < 1) return setState({ busy: false, error: 'Close time must be a whole number of minutes ≥ 1.' });
-    if (!Number.isInteger(r) || r <= c) return setState({ busy: false, error: 'Resolve time must be after the close time.' });
+    if (state.busy) return;
+    const errs = validateMarket(strike, closeIn, resolveIn);
+    setErrors(errs);
+    if (Object.keys(errs).length) return setState({ busy: false });
     setState({ busy: true });
     try {
       const res = await apiPost<{ marketId: number; tx: string }>('/api/markets', {
         asset,
         comparator,
-        strikeUsd,
-        closeInMinutes: c,
-        resolveInMinutes: r,
+        strikeUsd: Number(strike),
+        closeInMinutes: Number(closeIn),
+        resolveInMinutes: Number(resolveIn),
         ...(missionId ? { missionId: Number(missionId) } : {}),
       });
       setState({ busy: false, ok: { marketId: res.marketId, tx: typeof res.tx === 'string' ? res.tx : undefined } });
+      toast({ tone: 'ok', title: `Market #${res.marketId} created`, body: 'Confirmed on Stellar testnet.', href: { url: `/arena/${res.marketId}`, label: 'Open market' } });
       await syncAndRefresh();
     } catch (e) {
-      setState({ busy: false, error: errorMessage(e) });
+      setState({ busy: false, error: actionErrorMessage(e), forbidden: e instanceof ApiError && e.status === 403 });
     }
   };
 
+  const field = (k: keyof MarketErrors) => ({ 'aria-invalid': errors[k] ? true : undefined, 'aria-describedby': errors[k] ? `${uid}${k}-err` : undefined });
+
   return (
     <form
-      className="grid gap-3 sm:grid-cols-2"
+      className="grid gap-4 sm:grid-cols-2"
+      noValidate
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
       }}
+      data-testid="create-market-form"
     >
-      <div>
-        <label className="label" htmlFor={`${uid}a`}>
-          Asset
-        </label>
+      <FormField id={`${uid}a`} label="Asset">
         <select id={`${uid}a`} className="field" value={asset} onChange={(e) => setAsset(e.target.value as 'ETH' | 'BTC')}>
           <option value="ETH">ETH</option>
           <option value="BTC">BTC</option>
         </select>
-      </div>
-      <div>
-        <label className="label" htmlFor={`${uid}c`}>
-          YES if price is
-        </label>
+      </FormField>
+      <FormField id={`${uid}c`} label="YES if price is">
         <select id={`${uid}c`} className="field" value={comparator} onChange={(e) => setComparator(e.target.value as 'Above' | 'Below')}>
           <option value="Above">Above strike</option>
           <option value="Below">Below strike</option>
         </select>
-      </div>
-      <div>
-        <label className="label" htmlFor={`${uid}s`}>
-          Strike (USD)
-        </label>
-        <input id={`${uid}s`} className="field num" inputMode="decimal" placeholder="e.g. 3500" value={strike} onChange={(e) => setStrike(e.target.value)} />
-      </div>
-      <div>
-        <label className="label" htmlFor={`${uid}m`}>
-          Mission (optional)
-        </label>
+      </FormField>
+      <FormField id={`${uid}strike`} label="Strike (USD)" error={errors.strike}>
+        <input id={`${uid}strike`} name="strike" className="field num" inputMode="decimal" placeholder="e.g. 3500" value={strike} onChange={(e) => setStrike(e.target.value)} {...field('strike')} />
+      </FormField>
+      <FormField id={`${uid}m`} label="Mission (optional)">
         <select id={`${uid}m`} className="field" value={missionId} onChange={(e) => setMissionId(e.target.value)}>
           <option value="">No mission</option>
           {missions.map((mi) => (
@@ -364,36 +372,30 @@ export function CreateMarketForm({ missions }: { missions: MissionView[] }) {
             </option>
           ))}
         </select>
-      </div>
-      <div>
-        <label className="label" htmlFor={`${uid}cl`}>
-          Closes in (minutes)
-        </label>
-        <input id={`${uid}cl`} className="field num" inputMode="numeric" value={closeIn} onChange={(e) => setCloseIn(e.target.value)} />
-      </div>
-      <div>
-        <label className="label" htmlFor={`${uid}r`}>
-          Resolves in (minutes)
-        </label>
-        <input id={`${uid}r`} className="field num" inputMode="numeric" value={resolveIn} onChange={(e) => setResolveIn(e.target.value)} />
-      </div>
-      <div className="sm:col-span-2">
-        <p className="mb-2 text-[11px] text-fg-faint">
-          Questions use a fixed objective template (“Will {asset} be {comparator.toLowerCase()} ${strike || 'X'} at resolve time?”), resolved on-chain only when Reflector Pulse and
-          RedStone agree. The server creates the market with the arena admin key and validates the inputs.
+      </FormField>
+      <FormField id={`${uid}close`} label="Closes in (minutes)" error={errors.close}>
+        <input id={`${uid}close`} name="close" className="field num" inputMode="numeric" value={closeIn} onChange={(e) => setCloseIn(e.target.value)} {...field('close')} />
+      </FormField>
+      <FormField id={`${uid}resolve`} label="Resolves in (minutes)" error={errors.resolve}>
+        <input id={`${uid}resolve`} name="resolve" className="field num" inputMode="numeric" value={resolveIn} onChange={(e) => setResolveIn(e.target.value)} {...field('resolve')} />
+      </FormField>
+      <div className="space-y-3 sm:col-span-2">
+        <p className="text-xs text-fg-faint">
+          Preview: <span className="text-fg-muted">“Will {asset} be {comparator.toLowerCase()} ${strike.trim() || 'X'} at resolve time?”</span> Resolved on-chain only when Reflector Pulse and RedStone agree.
+          The server creates it with the arena admin key (operator only) and validates the inputs again.
         </p>
-        <Button type="submit" variant="primary" disabled={state.busy}>
-          {state.busy ? 'Creating…' : 'Create market'}
+        <Button type="submit" variant="secondary" loading={state.busy}>
+          {state.busy ? 'Creating on testnet…' : 'Create market'}
         </Button>
         {state.error && (
-          <p role="alert" className="mt-2 text-xs text-danger">
+          <Callout tone={state.forbidden ? 'warn' : 'danger'} role="alert" title={state.forbidden ? 'Restricted action' : 'Could not create the market'}>
             {state.error}
-          </p>
+          </Callout>
         )}
         {state.ok && (
-          <p role="status" className="mt-2 text-xs text-ok">
+          <p role="status" className="text-sm text-ok">
             Market #{state.ok.marketId} created.{' '}
-            <Link className="underline" href={`/arena/${state.ok.marketId}`}>
+            <Link className="link" href={`/arena/${state.ok.marketId}`}>
               Open it
             </Link>
             {state.ok.tx && (

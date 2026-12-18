@@ -3,12 +3,13 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import type { AgentView, ProposalView, StrategyExplanation } from '@orbit/core/view-types';
-import { apiPost, errorMessage, syncAndRefresh } from '@/lib/api';
+import { actionErrorMessage, ApiError, apiPost, syncAndRefresh } from '@/lib/api';
+import { toast } from '@/lib/toast';
 import { links } from '@/lib/format';
 import { useOrbit } from '@/lib/config';
 import { RankBadge } from './status';
 import { ProposalStatusChip } from './status';
-import { Addr, Button, Chip, cx, ExtLink, Meter } from './ui';
+import { Addr, Button, Callout, Chip, cx, ExtLink, Meter, Spinner } from './ui';
 import { Ago } from './time';
 
 const WEIGHTS: { key: keyof AgentView['components']; label: string; w: number; def: string }[] = [
@@ -41,18 +42,18 @@ export function ReputationBreakdown({ a }: { a: AgentView }) {
     <div>
       <ul className="space-y-1.5">
         {weighted.map((c) => (
-          <li key={c.key} className="grid grid-cols-[7.5rem_1fr_2.5rem] items-center gap-2 text-[11px]">
+          <li key={c.key} className="grid grid-cols-[7.5rem_1fr_2.5rem] items-center gap-2 text-xs">
             <span className="text-fg-muted">{c.label}</span>
             <Meter value={c.v * 100} label={`${c.label} ${(c.v * 100).toFixed(0)} percent`} tone={c.v >= 0.8 ? 'ok' : c.v >= 0.5 ? 'neutral' : 'warn'} />
             <span className="num text-right text-fg">{(c.v * 100).toFixed(0)}%</span>
           </li>
         ))}
       </ul>
-      <button className="mt-2 text-[11px] text-silver underline decoration-edge underline-offset-2 hover:text-fg" aria-expanded={show} onClick={() => setShow((s) => !s)}>
+      <button className="mt-2 text-xs text-silver underline decoration-edge underline-offset-2 hover:text-fg" aria-expanded={show} onClick={() => setShow((s) => !s)}>
         {show ? 'Hide calculation' : 'Show calculation'}
       </button>
       {show && (
-        <div className="mt-2 rounded-md border border-line bg-ink-900 p-3 text-[11px]">
+        <div className="inset mt-3 p-3.5 text-xs">
           <p className="num text-fg-muted">rep = 1000 × (0.35·C + 0.25·E + 0.20·S + 0.10·F + 0.10·H) − penalties</p>
           <table className="mt-2 w-full">
             <caption className="sr-only">Reputation calculation</caption>
@@ -102,7 +103,7 @@ export function ReputationBreakdown({ a }: { a: AgentView }) {
 
 export function AgentCard({ a, children }: { a: AgentView; children?: React.ReactNode }) {
   return (
-    <article className="card flex flex-col p-5">
+    <article className="card flex flex-col p-5 sm:p-6">
       <header className="flex items-start gap-3">
         <AgentMonogram name={a.name} style={a.style} />
         <div className="min-w-0 flex-1">
@@ -112,7 +113,7 @@ export function AgentCard({ a, children }: { a: AgentView; children?: React.Reac
             {!a.active && <Chip tone="danger">Inactive</Chip>}
           </div>
           <p className="mt-0.5 text-xs text-fg-muted">{a.role}</p>
-          <p className="mt-1 text-[11px] text-fg-faint">
+          <p className="mt-1 text-xs text-fg-faint">
             {a.style === 'careful' ? 'Careful' : 'Aggressive'} style · <Addr value={a.address} href={links.stellarAccount(a.address)} />
           </p>
         </div>
@@ -120,7 +121,7 @@ export function AgentCard({ a, children }: { a: AgentView; children?: React.Reac
           <p className="eyebrow">Reputation</p>
           <p className="num text-2xl text-gold">{a.reputation.toFixed(0)}</p>
           {a.provisional && (
-            <p className="text-[10px] text-fg-faint" title="Fewer than 5 proposals">
+            <p className="text-xs text-fg-faint" title="Fewer than 5 proposals">
               provisional
             </p>
           )}
@@ -129,7 +130,7 @@ export function AgentCard({ a, children }: { a: AgentView; children?: React.Reac
       <div className="mt-4">
         <ReputationBreakdown a={a} />
       </div>
-      <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-3 text-center text-[11px]">
+      <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-line pt-3 text-center text-xs">
         {(
           [
             ['Proposals', a.stats.proposals],
@@ -230,65 +231,121 @@ export function DecisionView({ d }: { d: StrategyExplanation }) {
   );
 }
 
-type CycleResult = { decision: StrategyExplanation; proposal: ProposalView | null; preCheck: string };
+type CycleResult = {
+  decision: StrategyExplanation;
+  proposal: ProposalView | null;
+  preCheck: string;
+  reasonHash?: string;
+  tx?: unknown;
+  duplicateOf?: number | null;
+};
 
-/** Runs Scout → Strategist → Guardian pre-check → on-chain propose for one agent. */
+type CycleState =
+  | { phase: 'idle' }
+  | { phase: 'running' }
+  | { phase: 'done'; res: CycleResult }
+  | { phase: 'duplicate'; duplicateOf: number | null; message: string; decision?: StrategyExplanation }
+  | { phase: 'error'; message: string; forbidden: boolean };
+
+const CYCLE_STEPS = ['Scout', 'Strategist', 'Guardian pre-check', 'Propose on-chain'];
+
+function bodyDecision(e: unknown): StrategyExplanation | undefined {
+  if (e instanceof ApiError && e.body && typeof e.body === 'object' && 'decision' in e.body) {
+    const d = (e.body as { decision: unknown }).decision;
+    if (d && typeof d === 'object' && 'strategy' in d) return d as StrategyExplanation;
+  }
+  return undefined;
+}
+
+/** Runs Scout → Strategist → Guardian pre-check → on-chain propose for one agent. Never auto-retried. */
 export function CycleRunner({ agent }: { agent: AgentView }) {
   const { treasuryId } = useOrbit();
-  const [state, setState] = useState<{ busy: boolean; error?: string; res?: CycleResult }>({ busy: false });
+  const [state, setState] = useState<CycleState>({ phase: 'idle' });
   const run = async () => {
-    if (!treasuryId) return setState({ busy: false, error: 'Select a treasury first.' });
-    setState({ busy: true });
+    if (state.phase === 'running') return;
+    if (!treasuryId) return setState({ phase: 'error', message: 'Select a treasury first.', forbidden: false });
+    setState({ phase: 'running' });
     try {
       const res = await apiPost<CycleResult>(`/api/agents/${encodeURIComponent(agent.id)}/cycle`, { treasury: treasuryId });
-      setState({ busy: false, res });
+      setState({ phase: 'done', res });
+      if (res.proposal) {
+        toast({
+          tone: res.proposal.status === 'Rejected' ? 'danger' : res.proposal.status === 'AwaitingApproval' ? 'warn' : 'ok',
+          title: `${agent.name} proposed #${res.proposal.id}`,
+          body: res.proposal.status === 'Rejected' ? `Stopped by the Guardian: ${res.proposal.rejectText || res.proposal.reject}` : `On-chain status: ${res.proposal.status}.`,
+          href: { url: `/proposals/${res.proposal.id}`, label: 'Open proposal' },
+        });
+      } else {
+        toast({ tone: 'neutral', title: `${agent.name} decided ${res.decision.strategy}`, body: 'No proposal was submitted.' });
+      }
       await syncAndRefresh();
     } catch (e) {
-      setState({ busy: false, error: errorMessage(e) });
+      if (e instanceof ApiError && e.status === 409) {
+        setState({ phase: 'duplicate', duplicateOf: e.duplicateOf, message: e.message, decision: bodyDecision(e) });
+        return;
+      }
+      setState({ phase: 'error', message: actionErrorMessage(e), forbidden: e instanceof ApiError && e.status === 403 });
     }
   };
+  const busy = state.phase === 'running';
   return (
-    <div className="mt-4 border-t border-line pt-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-fg-faint">Runs on the server with this agent’s key. The contract decides; the agent can only propose.</p>
-        <Button variant="gold" size="sm" onClick={() => void run()} disabled={state.busy || !agent.active}>
-          {state.busy ? 'Running cycle…' : 'Run strategy cycle'}
+    <div className="mt-5 border-t border-line pt-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-sm text-xs text-fg-faint">Runs on the server with this agent’s key. The contract decides; the agent can only propose.</p>
+        <Button variant="gold" size="sm" onClick={() => void run()} loading={busy} disabled={!agent.active} data-testid={`cycle-${agent.id}`}>
+          {busy ? 'Running cycle…' : 'Run strategy cycle'}
         </Button>
       </div>
-      {state.busy && (
-        <ol className="mt-3 grid grid-cols-4 gap-2 text-[11px] text-fg-faint" aria-live="polite">
-          {['Scout', 'Strategist', 'Guardian pre-check', 'Propose'].map((s) => (
-            <li key={s} className="animate-pulse rounded border border-line px-2 py-1 text-center">
+      {!agent.active && <p className="mt-2 text-xs text-warn">This agent is deactivated on the treasury, so it cannot propose.</p>}
+      {busy && (
+        <ol className="mt-4 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4" aria-live="polite" aria-label="Cycle in progress">
+          {CYCLE_STEPS.map((s, i) => (
+            <li key={s} className="inset flex items-center gap-2 px-2.5 py-2 text-fg-muted" style={{ animationDelay: `${i * 120}ms` }}>
+              <Spinner className="size-3 text-champagne" />
               {s}
             </li>
           ))}
         </ol>
       )}
-      {state.error && (
-        <p role="alert" className="mt-3 text-xs text-danger">
-          Cycle failed: {state.error}
-        </p>
+      {state.phase === 'error' && (
+        <Callout tone={state.forbidden ? 'warn' : 'danger'} role="alert" className="mt-4" title={state.forbidden ? 'Restricted action' : 'Cycle failed'}>
+          {state.message}
+        </Callout>
       )}
-      {state.res && (
-        <div className="mt-3 space-y-3 rounded-lg border border-line bg-ink-900 p-3" role="status">
+      {state.phase === 'duplicate' && (
+        <Callout tone="warn" role="status" className="mt-4" title="Equivalent proposal already pending">
+          <p>
+            {state.message}{' '}
+            {state.duplicateOf !== null && (
+              <Link className="link" href={`/proposals/${state.duplicateOf}`}>
+                Open proposal #{state.duplicateOf}
+              </Link>
+            )}
+          </p>
+          <p className="mt-1 text-xs text-fg-faint">Nothing new was submitted. Approve or reject the pending one first.</p>
+        </Callout>
+      )}
+      {state.phase === 'done' && (
+        <div className="inset mt-4 space-y-3 p-4" role="status">
           <DecisionView d={state.res.decision} />
-          <div className="border-t border-line pt-2 text-xs">
+          <div className="border-t border-line pt-3 text-sm">
             <p>
               <span className="text-fg-faint">Guardian pre-check (advisory dry-run): </span>
               <span className={state.res.preCheck === 'None' || /pass/i.test(state.res.preCheck) ? 'text-ok' : 'text-warn'}>{state.res.preCheck}</span>
             </p>
             {state.res.proposal ? (
-              <p className="mt-1 flex flex-wrap items-center gap-2">
+              <p className="mt-1.5 flex flex-wrap items-center gap-2">
                 <span className="text-fg-faint">On-chain verdict:</span>
                 <ProposalStatusChip status={state.res.proposal.status} reject={state.res.proposal.reject} />
-                <Link className="underline" href={`/proposals/${state.res.proposal.id}`}>
+                <Link className="link" href={`/proposals/${state.res.proposal.id}`}>
                   Open proposal #{state.res.proposal.id}
                 </Link>
                 {state.res.proposal.txs[0] && <ExtLink href={state.res.proposal.txs[0].url}>tx ↗</ExtLink>}
               </p>
             ) : (
-              <p className="mt-1 text-fg-faint">No proposal submitted (the strategy was HOLD).</p>
+              <p className="mt-1.5 text-fg-faint">No proposal submitted (the strategy was {state.res.decision.strategy}).</p>
             )}
+            {state.res.reasonHash && <p className="num mt-1.5 text-xs break-all text-fg-faint">reason_hash {state.res.reasonHash}</p>}
           </div>
         </div>
       )}

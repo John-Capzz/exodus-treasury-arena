@@ -9,7 +9,7 @@ import { EvmConnect, useEvmAddress } from '@/components/evm-connect';
 import { TreasuryStats } from '@/components/treasury-summary';
 import { AddExistingTreasury, AgentsPanel, CreateTreasuryForm, DepositForm, PolicyForm, RecipientsPanel, WithdrawForm } from '@/components/treasury-forms';
 import { TreasurySelector } from '@/components/shell';
-import { Addr, Card, Chip, EmptyState, ErrorState, ExtLink, KV, PageHeader, SkeletonRows } from '@/components/ui';
+import { Addr, Callout, Card, Chip, EmptyState, ErrorState, ExtLink, KV, PageHeader, SkeletonRows } from '@/components/ui';
 
 export function TreasuryPageView() {
   const { treasuryId } = useOrbit();
@@ -20,24 +20,24 @@ export function TreasuryPageView() {
   const isOwner = !!t && !!address && address === t.owner;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <PageHeader eyebrow="Treasury" title={t?.name ?? 'Treasury'} actions={<TreasurySelector />}>
         The owner’s policy lives in the Soroban contract. Every change here is a transaction you sign; the contract validates it again.
       </PageHeader>
 
       {t && (
-        <p role="status" className={`rounded-lg border px-4 py-2.5 text-sm ${isOwner ? 'border-gold/40 bg-gold-dim/30 text-gold' : 'border-line bg-ink-850 text-fg-muted'}`}>
+        <Callout role="status" tone={isOwner ? 'gold' : 'neutral'} title={isOwner ? 'You own this treasury' : 'Read-only view'}>
           {isOwner ? (
-            'You are the owner of this treasury. Owner controls are enabled.'
+            'Owner controls are enabled. Every change is a transaction you sign; the contract validates it again.'
           ) : address ? (
             <>
-              Read-only. The connected wallet <span className="num">{shortAddr(address)}</span> is not the owner (<span className="num">{shortAddr(t.owner)}</span>). Switch to the owner
-              wallet to change policy, recipients or agents — or create your own treasury below.
+              The connected wallet <span className="num">{shortAddr(address)}</span> is not the owner (<span className="num">{shortAddr(t.owner)}</span>). Switch to the owner wallet to change
+              policy, recipients or agents — or deploy your own treasury below. Anyone may deposit.
             </>
           ) : (
-            'Read-only. Connect the owner wallet to manage this treasury, or connect any wallet to create your own.'
+            'Connect the owner wallet to manage this treasury, or connect any wallet to deploy your own. Browsing needs no wallet.'
           )}
-        </p>
+        </Callout>
       )}
 
       {!treasuryId && <EmptyState title="No treasury selected">Create a treasury below or add an existing contract id.</EmptyState>}
@@ -77,7 +77,7 @@ export function TreasuryPageView() {
                 <KV k="Min interval" v={<span className="num">{t.policy.minIntervalSecs}s</span>} />
                 <KV k="Proposal TTL" v={<span className="num">{t.policy.proposalTtlSecs}s</span>} />
               </dl>
-              <p className="mt-3 text-[11px] text-fg-faint">
+              <p className="mt-3 text-xs text-fg-faint">
                 Planned, not integrated: LayerZero and Axelar adapters. Only CCTP (Stellar ↔ Base Sepolia) is live.{' '}
                 <ExtLink href={links.stellarContract(t.id)}>View contract ↗</ExtLink>
               </p>
@@ -110,7 +110,7 @@ export function TreasuryPageView() {
         </>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_1fr]">
         <Card title="Create a new treasury" eyebrow="Deploy your own Guardian">
           <CreateTreasuryForm />
         </Card>

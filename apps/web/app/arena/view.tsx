@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
 import type { ForecasterView, AgentView, MarketView, MissionView } from '@orbit/core/view-types';
 import { useApi, useNow } from '@/lib/use-api';
@@ -9,7 +8,7 @@ import { fmtNum, shortAddr } from '@/lib/format';
 import { CreateMarketForm, MarketCard, PlayerPanel } from '@/components/markets';
 import { MissionCard } from '@/components/feed';
 import { RankBadge } from '@/components/status';
-import { Card, cx, DataState, EmptyState, PageHeader } from '@/components/ui';
+import { Card, DataState, EmptyState, PageHeader, SectionLink, Tabs } from '@/components/ui';
 
 type Tab = 'active' | 'upcoming' | 'awaiting' | 'completed';
 
@@ -49,7 +48,7 @@ export function ArenaView() {
       </Card>
 
       <section aria-labelledby="missions-h">
-        <h2 id="missions-h" className="mb-3 text-lg font-semibold">
+        <h2 id="missions-h" className="mb-4 text-xl font-semibold">
           Missions
         </h2>
         <DataState
@@ -72,24 +71,12 @@ export function ArenaView() {
         </DataState>
       </section>
 
-      <section aria-labelledby="markets-h">
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-          <h2 id="markets-h" className="text-lg font-semibold">
+      <section aria-labelledby="markets-h" data-tour="arena-markets">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <h2 id="markets-h" className="text-xl font-semibold">
             Markets
           </h2>
-          <div role="tablist" aria-label="Market status" className="flex flex-wrap gap-1 rounded-lg border border-line bg-ink-850 p-1">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                role="tab"
-                aria-selected={tab === t.id}
-                onClick={() => setTab(t.id)}
-                className={cx('rounded-md px-2.5 py-1 text-xs', tab === t.id ? 'bg-ink-700 text-fg' : 'text-fg-muted hover:text-fg')}
-              >
-                {t.label} <span className="num text-fg-faint">{counts[t.id]}</span>
-              </button>
-            ))}
-          </div>
+          <Tabs label="Market status" value={tab} onChange={setTab} tabs={TABS.map((t) => ({ ...t, count: counts[t.id] }))} />
         </div>
         <DataState data={markets.data} error={markets.error} loading={markets.loading} onRetry={markets.refresh} what="markets" rows={4}>
           {(d) => {
@@ -110,7 +97,7 @@ export function ArenaView() {
         <Card title="Create a market" eyebrow="Objective template">
           <CreateMarketForm missions={(missions.data ?? []).filter((m) => m.status !== 'Completed')} />
         </Card>
-        <Card title="Top forecasters" eyebrow="Leaderboard" actions={<Link href="/leaderboard" className="text-xs text-silver underline">Full leaderboard</Link>}>
+        <Card title="Top forecasters" eyebrow="Leaderboard" actions={<SectionLink href="/leaderboard">Full leaderboard</SectionLink>}>
           <DataState
             data={board.data?.forecasters}
             error={board.error}

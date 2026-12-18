@@ -63,14 +63,14 @@ export function EvmConnect() {
         </Button>
       )}
       {state.chainId !== undefined && state.chainId !== BASE_SEPOLIA_CHAIN_ID && (
-        <p className="text-[11px] text-warn">Wallet is on chain {state.chainId}, not Base Sepolia ({BASE_SEPOLIA_CHAIN_ID}). The address is still valid on Base Sepolia.</p>
+        <p className="text-xs text-warn">Wallet is on chain {state.chainId}, not Base Sepolia ({BASE_SEPOLIA_CHAIN_ID}). The address is still valid on Base Sepolia.</p>
       )}
       {state.error && (
-        <p role="alert" className="text-[11px] text-danger">
+        <p role="alert" className="text-xs text-danger">
           {state.error}
         </p>
       )}
-      <p className="text-[10px] text-fg-faint">Optional. Used only to fill a Base Sepolia recipient address; ORBIT never asks the EVM wallet to sign.</p>
+      <p className="text-xs text-fg-faint">Optional. Used only to fill a Base Sepolia recipient address; ORBIT never asks the EVM wallet to sign.</p>
     </div>
   );
 }

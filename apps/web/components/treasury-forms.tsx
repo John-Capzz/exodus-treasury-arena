@@ -7,7 +7,7 @@ import { deployTreasury, depositUsdc, isStellarAddress, parseRecipient, recipien
 import { domainName, fmtUsdc, links, parseUsdc, shortAddr, stroopsToInput } from '@/lib/format';
 import { useTxRunner } from '@/lib/tx';
 import { useWallet } from '@/lib/wallet';
-import { TxStatusLine } from './proposals';
+import { OwnerGate, TxStatusLine } from './proposals';
 import { Addr, Button, Chip, ExtLink } from './ui';
 
 function Field({ label, children, hint, id }: { label: string; children: ReactNode; hint?: string; id: string }) {
@@ -17,7 +17,7 @@ function Field({ label, children, hint, id }: { label: string; children: ReactNo
         {label}
       </label>
       {children}
-      {hint && <p className="mt-0.5 text-[10px] text-fg-faint">{hint}</p>}
+      {hint && <p className="mt-0.5 text-xs text-fg-faint">{hint}</p>}
     </div>
   );
 }
@@ -25,16 +25,14 @@ function Field({ label, children, hint, id }: { label: string; children: ReactNo
 function Err({ msg }: { msg: string | null }) {
   if (!msg) return null;
   return (
-    <p role="alert" className="text-xs text-danger">
+    <p role="alert" className="text-sm text-danger" data-testid="form-error">
       {msg}
     </p>
   );
 }
 
 function OwnerNote({ isOwner, blocker }: { isOwner: boolean; blocker: string | null }) {
-  if (!isOwner) return <p className="text-[11px] text-fg-faint">Read-only: only the treasury owner’s wallet can sign this.</p>;
-  if (blocker) return <p className="text-[11px] text-warn">{blocker}</p>;
-  return null;
+  return <OwnerGate isOwner={isOwner} blocker={blocker} action="sign this change" />;
 }
 
 // ---------------------------------------------------------------- policy
@@ -106,7 +104,7 @@ function PolicyFields({ d, set, disabled }: { d: PolicyDraft; set: (d: PolicyDra
                 onChange={(e) => set({ ...d, domains: e.target.checked ? [...d.domains, dom] : d.domains.filter((x) => x !== dom) })}
                 className="accent-[#cfae6a]"
               />
-              {domainName(dom)} <span className="num text-[10px] text-fg-faint">domain {dom}</span>
+              {domainName(dom)} <span className="num text-xs text-fg-faint">domain {dom}</span>
             </label>
           ))}
         </div>
@@ -138,7 +136,7 @@ export function PolicyForm({ t, isOwner }: { t: TreasuryView; isOwner: boolean }
       }}
     >
       <PolicyFields d={d} set={setD} disabled={!isOwner} />
-      <p className="text-[11px] text-fg-faint">
+      <p className="text-xs text-fg-faint">
         Allowed asset: {t.policy.allowedAssets.map((a) => (a === t.usdc ? 'USDC' : shortAddr(a))).join(', ') || 'USDC'} (unchanged). The contract validates again and bumps the
         policy version.
       </p>
@@ -205,7 +203,7 @@ export function RecipientsPanel({ t, isOwner, evmAddress }: { t: TreasuryView; i
                   <Chip tone={r.kind === 'remote' ? 'base' : 'neutral'}>{r.kind === 'remote' ? r.chain : 'Stellar'}</Chip>
                   {r.allowed ? <Chip tone="ok">allowed</Chip> : <Chip tone="muted">removed</Chip>}
                 </p>
-                {r.label && <p className="mt-0.5 text-[11px] text-fg-faint">{r.label}</p>}
+                {r.label && <p className="mt-0.5 text-xs text-fg-faint">{r.label}</p>}
               </div>
               <RecipientToggle t={t} r={r} isOwner={isOwner} />
             </li>
@@ -229,11 +227,11 @@ export function RecipientsPanel({ t, isOwner, evmAddress }: { t: TreasuryView; i
           </Button>
         </div>
         {evmAddress && isOwner && (
-          <button type="button" className="text-[11px] text-silver underline" onClick={() => setInput(evmAddress)}>
+          <button type="button" className="text-xs text-silver underline" onClick={() => setInput(evmAddress)}>
             Use connected EVM address {shortAddr(evmAddress)}
           </button>
         )}
-        <p className="text-[10px] text-fg-faint">A 0x address is stored as CCTP domain 6 with the address left-padded to 32 bytes.</p>
+        <p className="text-xs text-fg-faint">A 0x address is stored as CCTP domain 6 with the address left-padded to 32 bytes.</p>
         <Err msg={err} />
         <OwnerNote isOwner={isOwner} blocker={tx.blocker} />
         <TxStatusLine tx={tx} />
@@ -342,7 +340,7 @@ export function WithdrawForm({ t, isOwner }: { t: TreasuryView; isOwner: boolean
       <Field id={u + 'a'} label={`Amount (USDC) · balance ${fmtUsdc(t.balance, 7)}`}>
         <input id={u + 'a'} className="field num" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} disabled={!isOwner} />
       </Field>
-      <p className="text-[10px] text-fg-faint">Withdrawal works even while paused, so the owner never loses control of funds.</p>
+      <p className="text-xs text-fg-faint">Withdrawal works even while paused, so the owner never loses control of funds.</p>
       <Err msg={err} />
       <OwnerNote isOwner={isOwner} blocker={tx.blocker} />
       <Button type="submit" variant="primary" disabled={!isOwner || tx.busy || !!tx.blocker}>
@@ -378,11 +376,11 @@ export function DepositForm({ t }: { t: TreasuryView }) {
       <Field id={u} label="Amount (USDC)" hint="A SEP-41 transfer from your wallet to the treasury contract. Anyone may deposit.">
         <input id={u} className="field num" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
       </Field>
-      <p className="text-[10px] text-fg-faint">
+      <p className="text-xs text-fg-faint">
         Need test USDC? Get it free from <ExtLink href="https://faucet.circle.com">faucet.circle.com</ExtLink> (Stellar testnet; requires a USDC trustline).
       </p>
       <Err msg={err} />
-      {tx.blocker && <p className="text-[11px] text-warn">{tx.blocker}</p>}
+      {tx.blocker && <p className="text-xs text-warn">{tx.blocker}</p>}
       <Button type="submit" variant="primary" disabled={!address || tx.busy || !!tx.blocker}>
         Sign deposit
       </Button>
@@ -435,13 +433,13 @@ export function CreateTreasuryForm() {
         <input id={u} className="field" value={name} onChange={(e) => setName(e.target.value)} />
       </Field>
       <PolicyFields d={d} set={setD} />
-      <p className="text-[11px] text-fg-faint">
+      <p className="text-xs text-fg-faint">
         Deploys a new <span className="num">orbit_treasury</span> instance from the uploaded wasm{' '}
         {config?.treasuryWasmHash && <span className="num">{shortAddr(config.treasuryWasmHash, 6)}</span>} with you as the owner. USDC is the only allowed asset. Add recipients and
         agents afterwards.
       </p>
       <Err msg={err} />
-      {tx.blocker && <p className="text-[11px] text-warn">{tx.blocker}</p>}
+      {tx.blocker && <p className="text-xs text-warn">{tx.blocker}</p>}
       <Button type="submit" variant="gold" disabled={!address || tx.busy || !!tx.blocker}>
         Deploy treasury
       </Button>

@@ -5,6 +5,11 @@ import { TRANSFER_LABEL, TRANSFER_STEPS, TransferStateChip } from './status';
 import { Addr, Chip, cx, ExtLink, TxLink } from './ui';
 import { Ago } from './time';
 
+/** 6-decimal CCTP amount (string) → display. */
+function fmtUsdc6(v: string): string {
+  return /^\d+$/.test(v) ? fmtUsdcExact((BigInt(v) * BigInt(10)).toString()) : v;
+}
+
 const STEP_HELP: Partial<Record<TransferState, string>> = {
   Created: 'Proposal created and checked by the Guardian.',
   Approved: 'Approved (automatically under the threshold, or by the owner).',
@@ -43,7 +48,7 @@ export function TransferStepper({ t }: { t: TransferView }) {
               <div className="flex w-full items-center">
                 <span
                   className={cx(
-                    'grid size-5 shrink-0 place-items-center rounded-full border text-[10px]',
+                    'grid size-5 shrink-0 place-items-center rounded-full border text-xs',
                     done && 'border-ok bg-ok-dim text-ok',
                     current && !halted && 'border-remote bg-remote-dim text-remote',
                     current && halted && 'border-danger bg-danger-dim text-danger',
@@ -55,11 +60,11 @@ export function TransferStepper({ t }: { t: TransferView }) {
                 </span>
                 {i < TRANSFER_STEPS.length - 1 && <span aria-hidden className={cx('mx-1 h-px flex-1', i < idx ? 'bg-ok/60' : 'bg-edge')} />}
               </div>
-              <span className={cx('mt-1 text-[11px] leading-tight', done ? 'text-silver' : current ? 'text-fg' : 'text-fg-faint')}>
+              <span className={cx('mt-1 text-xs leading-tight', done ? 'text-silver' : current ? 'text-fg' : 'text-fg-faint')}>
                 {TRANSFER_LABEL[s]}
                 <span className="sr-only">{done ? ' (done)' : current ? ' (current)' : ' (not reached)'}</span>
               </span>
-              {at ? <span className="num text-[10px] text-fg-faint">{fmtDate(at).replace(' UTC', '')}</span> : null}
+              {at ? <span className="num text-xs text-fg-faint">{fmtDate(at).replace(' UTC', '')}</span> : null}
             </li>
           );
         })}
@@ -88,7 +93,7 @@ export function TransferStepper({ t }: { t: TransferView }) {
 export function TransferCard({ t }: { t: TransferView }) {
   const dust = toBigInt(t.amount) - toBigInt(t.burned);
   return (
-    <article className="card p-4">
+    <article className="card p-5 sm:p-6">
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="text-sm font-semibold text-fg">
@@ -100,9 +105,13 @@ export function TransferCard({ t }: { t: TransferView }) {
             <span className="text-remote">{t.destChain}</span>
           </p>
           <p className="mt-0.5 text-xs text-fg-faint">
-            <Link href={`/proposals/${t.proposalId}`} className="underline decoration-edge underline-offset-2 hover:text-fg">
-              Proposal #{t.proposalId}
-            </Link>{' '}
+            {t.proposalId > 0 ? (
+              <Link href={`/proposals/${t.proposalId}`} className="link">
+                Proposal #{t.proposalId}
+              </Link>
+            ) : (
+              <span title="Direct CCTP transfer made before the treasury flow existed">Phase-1 probe (no proposal)</span>
+            )}{' '}
             · updated <Ago at={t.updatedAt} />
           </p>
         </div>
@@ -114,7 +123,7 @@ export function TransferCard({ t }: { t: TransferView }) {
       <div className="mt-4">
         <TransferStepper t={t} />
       </div>
-      <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-4">
+      <dl className="mt-5 grid grid-cols-2 gap-x-5 gap-y-3 border-t border-line pt-4 text-sm sm:grid-cols-3 lg:grid-cols-5">
         <div>
           <dt className="text-fg-faint">Requested</dt>
           <dd className="num text-fg">{fmtUsdcExact(t.amount)} USDC</dd>
@@ -122,7 +131,7 @@ export function TransferCard({ t }: { t: TransferView }) {
         <div>
           <dt className="text-fg-faint">Burned</dt>
           <dd className="num text-fg">{t.burned && t.burned !== '0' ? `${fmtUsdcExact(t.burned)} USDC` : '—'}</dd>
-          {dust > BigInt(0) && t.burned !== '0' && <dd className="text-[10px] text-fg-faint">{fmtUsdcExact(dust)} dust stays (CCTP burns 6-decimal units)</dd>}
+          {dust > BigInt(0) && t.burned !== '0' && <dd className="text-xs text-fg-faint">{fmtUsdcExact(dust)} dust stays (CCTP burns 6-decimal units)</dd>}
         </div>
         <div>
           <dt className="text-fg-faint">Recipient</dt>
@@ -153,6 +162,10 @@ export function TransferCard({ t }: { t: TransferView }) {
           </dd>
         </div>
         <div>
+          <dt className="text-fg-faint">CCTP fee charged</dt>
+          <dd className="num text-fg">{t.feeExecuted !== undefined ? `${fmtUsdc6(t.feeExecuted)} USDC` : '—'}</dd>
+        </div>
+        <div>
           <dt className="text-fg-faint">Attestation</dt>
           <dd className="text-fg">{t.attestationStatus ?? '—'}</dd>
         </div>
@@ -175,7 +188,7 @@ export function TransferRow({ t }: { t: TransferView }) {
           <span className="num">{fmtUsdc(t.burned && t.burned !== '0' ? t.burned : t.amount, 7)}</span> USDC → <span className="text-remote">{t.destChain}</span>
         </p>
         <p className="text-xs text-fg-faint">
-          #{t.proposalId} · step {Math.min(idx + 1, 8)}/8 · <Ago at={t.updatedAt} />
+          {t.proposalId > 0 ? `#${t.proposalId}` : 'probe'} · step {Math.min(idx + 1, 8)}/8 · <Ago at={t.updatedAt} />
         </p>
       </div>
       <TransferStateChip t={t} />

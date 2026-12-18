@@ -97,7 +97,7 @@ const RANK_ORDER: Rank[] = ['Recruit', 'Operator', 'Specialist', 'Strategist', '
 export function RankBadge({ rank }: { rank: Rank }) {
   const lvl = RANK_ORDER.indexOf(rank);
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-md border border-gold/30 bg-gold-dim/50 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-gold">
+    <span className="inline-flex items-center gap-1.5 rounded-md border border-gold/30 bg-gold-dim/50 px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wider text-gold">
       <span aria-hidden className="flex gap-0.5">
         {RANK_ORDER.slice(0, 5).map((_, i) => (
           <span key={i} className={i <= lvl ? 'h-2 w-0.5 rounded-sm bg-gold' : 'h-2 w-0.5 rounded-sm bg-gold/20'} />

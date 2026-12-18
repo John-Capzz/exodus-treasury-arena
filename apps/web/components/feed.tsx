@@ -34,7 +34,7 @@ export function AuditTimeline({ events, compact }: { events: AuditEvent[]; compa
               <EvidenceBadge evidence={e.evidence} />
             </div>
             {!compact && e.detail && <p className="mt-0.5 text-xs text-fg-muted">{e.detail}</p>}
-            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-fg-faint">
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-fg-faint">
               <span title={fmtDate(e.at)}>
                 <Ago at={e.at} />
               </span>
@@ -69,7 +69,7 @@ export function SignalsList({ signals }: { signals: SignalView[] }) {
               <span className="text-fg-faint">{s.asset} · </span>
               <span className="num">{s.value}</span>
             </p>
-            <p className="text-[11px] text-fg-faint">
+            <p className="text-xs text-fg-faint">
               {s.kind} · {s.source} · {s.reliability}
             </p>
           </div>
@@ -93,8 +93,8 @@ const KIND_LABEL: Record<MissionView['kind'], string> = {
 
 export function MissionCard({ m }: { m: MissionView }) {
   return (
-    <article className="card relative overflow-hidden p-4">
-      <span aria-hidden className={`absolute inset-y-0 left-0 w-0.5 ${m.status === 'Active' ? 'bg-gold' : m.status === 'Upcoming' ? 'bg-silver-dim' : 'bg-edge'}`} />
+    <article className="card card-interactive relative overflow-hidden p-5">
+      <span aria-hidden className={`absolute inset-y-4 left-0 w-0.5 rounded-r ${m.status === 'Active' ? 'bg-gold' : m.status === 'Upcoming' ? 'bg-silver-dim' : 'bg-edge'}`} />
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="eyebrow">
@@ -108,7 +108,7 @@ export function MissionCard({ m }: { m: MissionView }) {
         {m.marketIds.length} market{m.marketIds.length === 1 ? '' : 's'} · {m.proposalIds.length} linked proposal{m.proposalIds.length === 1 ? '' : 's'} ·{' '}
         <span className="text-gold">{m.rewardXp} XP</span>
       </p>
-      <p className="mt-1 text-[11px] text-fg-faint">
+      <p className="mt-1 text-xs text-fg-faint">
         {m.status === 'Upcoming' ? (
           <>
             starts in <Countdown to={m.start} past="now" />
@@ -122,7 +122,7 @@ export function MissionCard({ m }: { m: MissionView }) {
         )}
       </p>
       {m.marketIds.length > 0 && (
-        <p className="mt-2 flex flex-wrap gap-1.5 text-[11px]">
+        <p className="mt-2 flex flex-wrap gap-1.5 text-xs">
           {m.marketIds.slice(0, 6).map((id) => (
             <Link key={id} href={`/arena/${id}`} className="rounded border border-line px-1.5 py-0.5 text-fg-muted hover:border-silver-dim hover:text-fg">
               market #{id}

@@ -7,7 +7,20 @@ import type { TxContext, TxProgress, TxResult } from './contracts';
 import { ContractCallError } from './contracts';
 import { useWallet } from './wallet';
 
-export type TxPhase = 'idle' | 'simulating' | 'signing' | 'submitted' | 'confirmed' | 'error';
+/**
+ * Wallet-signed transaction lifecycle (Stellar):
+ *   simulating (preparing) → signing (awaiting signature) → submitted (processing on the ledger) → confirmed
+ *   'rejected' = the user declined in the wallet: nothing was submitted.
+ *   'error'    = simulation or on-chain failure.
+ * 'confirmed' is only set after the RPC reports the transaction as successful on-ledger.
+ */
+export type TxPhase = 'idle' | 'simulating' | 'signing' | 'submitted' | 'confirmed' | 'rejected' | 'error';
+
+export const WALLET_REJECTED = 'Request was rejected in the wallet.';
+export function isWalletRejection(msg: string): boolean {
+  // wallet.tsx normalises every wallet-side decline to this exact sentence.
+  return msg === WALLET_REJECTED;
+}
 export type TxRecord = { id: number; label: string; phase: TxPhase; hash?: string; error?: string; at: number };
 
 type Ctx = {
@@ -89,10 +102,14 @@ export function useTxRunner() {
       } catch (e) {
         const msg = errorMessage(e);
         const h = e instanceof ContractCallError ? e.hash : undefined;
-        setError(msg);
-        setPhase('error');
+        // A signature declined in the wallet happens before submission: nothing reached the network.
+        const declined = !h && isWalletRejection(msg);
+        const ph: TxPhase = declined ? 'rejected' : 'error';
+        const text = declined ? 'Signature declined in the wallet. Nothing was submitted.' : msg;
+        setError(text);
+        setPhase(ph);
         if (h) setHash(h);
-        log.update(id, { phase: 'error', error: msg, ...(h ? { hash: h } : {}) });
+        log.update(id, { phase: ph, error: text, ...(h ? { hash: h } : {}) });
         return null;
       }
     },

@@ -67,11 +67,11 @@ export function ActivityView() {
             const list = d.filter((e) => (group === 'all' || g.types.includes(e.type)) && (evidence === 'all' || e.evidence === evidence)).sort((a, b) => b.at - a.at);
             if (list.length === 0) return <EmptyState title="No matching events" />;
             return (
-              <div className="overflow-x-auto">
+              <div className="relative overflow-x-auto">
                 <table className="w-full text-sm">
                   <caption className="sr-only">Audit events</caption>
                   <thead>
-                    <tr className="text-left text-[11px] text-fg-faint">
+                    <tr className="text-left text-xs text-fg-faint">
                       <th className="py-1.5 pr-3 font-normal">When</th>
                       <th className="py-1.5 pr-3 font-normal">Event</th>
                       <th className="py-1.5 pr-3 font-normal">Evidence</th>
@@ -87,7 +87,7 @@ export function ActivityView() {
                         <td className="py-2.5 pr-3">
                           <p className="text-fg">{e.title}</p>
                           {e.detail && <p className="text-xs text-fg-muted">{e.detail}</p>}
-                          <p className="mt-0.5 flex flex-wrap gap-x-2 text-[11px] text-fg-faint">
+                          <p className="mt-0.5 flex flex-wrap gap-x-2 text-xs text-fg-faint">
                             <span className="num">{e.type}</span>
                             {e.proposalId !== undefined && (
                               <Link className="underline" href={`/proposals/${e.proposalId}`}>

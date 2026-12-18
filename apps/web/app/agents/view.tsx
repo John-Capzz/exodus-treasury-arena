@@ -23,21 +23,21 @@ export function AgentsView() {
         Agents are deterministic programs, not LLMs. They can only propose: the on-chain Guardian decides, and the human owner approves anything above the threshold.
       </PageHeader>
 
-      <section aria-labelledby="pipeline-h">
+      <section aria-labelledby="pipeline-h" data-tour="agents-pipeline">
         <h2 id="pipeline-h" className="sr-only">
           Pipeline
         </h2>
         <ol className="grid gap-3 md:grid-cols-5">
           {ROLES.map((r, i) => (
-            <li key={r.n} className="card relative p-4">
+            <li key={r.n} className={`card relative p-5 ${r.where === 'on-chain' ? 'border-ok/25' : ''}`}>
               <div className="flex items-center justify-between">
-                <span className="num text-xs text-gold">0{i + 1}</span>
-                <span className={`text-[10px] uppercase tracking-wider ${r.where === 'on-chain' ? 'text-ok' : 'text-fg-faint'}`}>{r.where}</span>
+                <span className="num text-xs text-champagne">0{i + 1}</span>
+                <span className={`text-xs font-medium tracking-wider uppercase ${r.where === 'on-chain' ? 'text-ok' : 'text-fg-faint'}`}>{r.where}</span>
               </div>
-              <p className="mt-1 font-display text-base font-semibold">{r.n}</p>
-              <p className="mt-1.5 text-xs text-fg-muted">{r.d}</p>
+              <p className="mt-2 font-display text-lg font-semibold">{r.n}</p>
+              <p className="mt-1.5 text-sm text-fg-muted">{r.d}</p>
               {i < ROLES.length - 1 && (
-                <span aria-hidden className="absolute top-1/2 -right-2.5 hidden text-fg-faint md:block">
+                <span aria-hidden className="absolute top-1/2 -right-3 z-10 hidden -translate-y-1/2 text-fg-faint md:block">
                   ›
                 </span>
               )}

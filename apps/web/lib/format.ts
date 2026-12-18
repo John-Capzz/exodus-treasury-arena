@@ -121,3 +121,12 @@ export const DOMAIN_NAMES: Record<number, string> = { 27: 'Stellar Testnet', 6: 
 export function domainName(d: number): string {
   return DOMAIN_NAMES[d] ?? `Domain ${d}`;
 }
+
+/** Format a wei amount (decimal string) as ETH with bigint math. */
+export function fmtEth(wei: string | null | undefined, decimals = 4): string {
+  const v = toBigInt(wei);
+  const unit = BigInt('1000000000000000000');
+  const whole = v / unit;
+  const frac = (v % unit).toString().padStart(18, '0').slice(0, decimals);
+  return `${group(whole.toString())}.${frac}`;
+}

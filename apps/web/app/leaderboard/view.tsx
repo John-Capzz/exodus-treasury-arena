@@ -6,7 +6,7 @@ import { useWallet } from '@/lib/wallet';
 import { fmtDate, fmtNum, links, shortAddr } from '@/lib/format';
 import { RankBadge } from '@/components/status';
 import { AgentMonogram } from '@/components/agents';
-import { Card, Chip, cx, DataState, EmptyState, ExtLink, PageHeader, TxLink } from '@/components/ui';
+import { Card, Chip, cx, DataState, EmptyState, ErrorState, ExtLink, PageHeader, SkeletonRows, TxLink } from '@/components/ui';
 
 type Board = { forecasters: ForecasterView[]; agents: AgentView[] };
 
@@ -33,10 +33,10 @@ export function LeaderboardView() {
             empty={(d) => (d.length === 0 ? <EmptyState title="No forecasters yet">Register in the Arena to appear here.</EmptyState> : null)}
           >
             {(d) => (
-              <div className="overflow-x-auto">
+              <div className="relative overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-left text-[11px] text-fg-faint">
+                    <tr className="text-left text-xs text-fg-faint">
                       <th className="py-1.5 font-normal">#</th>
                       <th className="py-1.5 font-normal">Forecaster</th>
                       <th className="py-1.5 font-normal">Rank</th>
@@ -53,7 +53,12 @@ export function LeaderboardView() {
                           <ExtLink href={links.stellarAccount(f.address)} className="num text-xs">
                             {shortAddr(f.address)}
                           </ExtLink>
-                          {f.address === address && <span className="ml-1 text-[10px] text-gold">you</span>}
+                          {f.address === address && <span className="ml-1 text-xs text-gold">you</span>}
+                          {f.provisional && (
+                            <Chip tone="muted" className="ml-1.5" title="Fewer than 5 resolved forecasts">
+                              provisional
+                            </Chip>
+                          )}
                         </td>
                         <td className="py-2">
                           <RankBadge rank={f.rank} />
@@ -61,7 +66,7 @@ export function LeaderboardView() {
                         <td className="num py-2 text-right text-gold">{fmtNum(f.xp)}</td>
                         <td className="num py-2 text-right">
                           {f.accuracy === null ? <span className="text-fg-faint" title={`${f.resolved}/5 resolved`}>—</span> : `${(f.accuracy * 100).toFixed(0)}%`}
-                          <span className="block text-[10px] text-fg-faint">
+                          <span className="block text-xs text-fg-faint">
                             {f.correct}/{f.resolved}
                           </span>
                         </td>
@@ -90,7 +95,7 @@ export function LeaderboardView() {
                 {[...d]
                   .sort((a, b) => b.reputation - a.reputation)
                   .map((a, i) => (
-                    <li key={a.id} className="flex items-center gap-3 rounded-lg border border-line bg-ink-900 p-3">
+                    <li key={a.id} className="inset flex items-center gap-3 p-3.5">
                       <span className="num w-5 text-fg-faint">{i + 1}</span>
                       <AgentMonogram name={a.name} style={a.style} />
                       <div className="min-w-0 flex-1">
@@ -117,18 +122,18 @@ export function LeaderboardView() {
         {!address ? (
           <EmptyState title="Connect a wallet to see your achievements" />
         ) : !q.data ? (
-          <p className="text-sm text-fg-faint">Loading…</p>
+          q.error ? <ErrorState error={q.error} onRetry={q.refresh} what="achievements" /> : <SkeletonRows rows={2} />
         ) : !me || me.achievements.length === 0 ? (
           <EmptyState title="No achievements yet">Achievements are earned from real, indexed events — forecast, claim, and keep a streak.</EmptyState>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {me.achievements.map((a) => (
-              <li key={a.id} className="rounded-lg border border-gold/30 bg-gold-dim/20 p-3">
+              <li key={a.id} className="rounded-xl border border-gold/25 bg-gold-dim p-4">
                 <p className="font-display font-semibold text-gold">{a.name}</p>
                 <p className="mt-0.5 text-xs text-fg-muted">{a.description}</p>
-                <p className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-fg-faint">
+                <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-fg-faint">
                   {fmtDate(a.earnedAt)}
-                  {a.evidence && <TxLink tx={a.evidence} />}
+                  {a.evidence ? <TxLink tx={a.evidence} /> : <span>no tx evidence</span>}
                 </p>
               </li>
             ))}

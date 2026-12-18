@@ -11,7 +11,8 @@ import { AuditTimeline } from '@/components/feed';
 import { DustNote, KindChip, ProposalActions } from '@/components/proposals';
 import { ProposalStatusChip, REJECT_TEXT } from '@/components/status';
 import { TransferCard } from '@/components/transfers';
-import { Addr, Card, Chip, EmptyState, ErrorState, KV, PageHeader, SkeletonRows, TxLink } from '@/components/ui';
+import { ReasonHashVerifier } from '@/components/reason-verify';
+import { Addr, ButtonLink, Card, Chip, EmptyState, ErrorState, KV, PageHeader, SkeletonRows, TxLink } from '@/components/ui';
 
 export function ProposalDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -19,7 +20,7 @@ export function ProposalDetail({ params }: { params: Promise<{ id: string }> }) 
   const valid = /^\d+$/.test(id);
   const q = useApi<{ proposal: ProposalView; trail: AuditEvent[] }>(valid && treasuryId ? `/api/proposals/${id}?treasury=${treasuryId}` : null, { interval: 6000 });
 
-  if (!valid) return <EmptyState title="Invalid proposal id" />;
+  if (!valid) return <EmptyState title="Invalid proposal id" action={<ButtonLink href="/proposals" variant="ghost" size="sm">All proposals</ButtonLink>} />;
   if (!treasuryId) return <EmptyState title="No treasury selected" />;
   if (q.error && !q.data) return <ErrorState error={q.error} onRetry={q.refresh} what={`proposal #${id}`} />;
   if (!q.data) return <SkeletonRows rows={6} />;
@@ -29,7 +30,7 @@ export function ProposalDetail({ params }: { params: Promise<{ id: string }> }) 
   return (
     <div className="space-y-6">
       <p className="text-xs">
-        <Link href="/proposals" className="text-fg-muted hover:text-fg">
+        <Link href="/proposals" className="text-sm text-fg-muted transition-colors hover:text-fg">
           ← Proposals
         </Link>
       </p>
@@ -68,10 +69,10 @@ export function ProposalDetail({ params }: { params: Promise<{ id: string }> }) 
               <KV k="Expires" v={fmtDate(p.expiresAt)} />
               {p.executedAt > 0 && <KV k="Executed" v={fmtDate(p.executedAt)} />}
             </dl>
-            <p className="mt-2 text-[11px] text-fg-faint">At execution the contract re-runs every rule against the current policy, pause flag, balance and limits.</p>
+            <p className="mt-2 text-xs text-fg-faint">At execution the contract re-runs every rule against the current policy, pause flag, balance and limits.</p>
           </Card>
 
-          <Card title="Agent explanation" eyebrow="Why this action">
+          <Card title="Agent explanation" eyebrow="Why this action" actions={<ReasonHashVerifier p={p} />}>
             <p className="mb-3">
               {p.explanationVerified ? (
                 <Chip tone="ok">Reason hash verified on-chain ✓</Chip>
@@ -82,7 +83,7 @@ export function ProposalDetail({ params }: { params: Promise<{ id: string }> }) 
               )}
             </p>
             {p.explanation ? <DecisionView d={p.explanation} /> : <p className="text-sm text-fg-faint">Only the on-chain reason hash is known for this proposal.</p>}
-            <p className="num mt-3 break-all text-[10px] text-fg-faint">reason_hash {p.reasonHash}</p>
+            <p className="num mt-3 break-all text-xs text-fg-faint">reason_hash {p.reasonHash}</p>
           </Card>
 
           {p.transfer && (

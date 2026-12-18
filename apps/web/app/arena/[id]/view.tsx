@@ -26,7 +26,7 @@ export function MarketDetail({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="space-y-6">
       <p className="text-xs">
-        <Link href="/arena" className="text-fg-muted hover:text-fg">
+        <Link href="/arena" className="text-sm text-fg-muted transition-colors hover:text-fg">
           ← Arena
         </Link>
       </p>
@@ -63,7 +63,7 @@ export function MarketDetail({ params }: { params: Promise<{ id: string }> }) {
                   ['Resolves', m.resolveAt],
                 ] as const
               ).map(([k, t]) => (
-                <li key={k} className="rounded-lg border border-line bg-ink-900 p-3">
+                <li key={k} className="inset p-3.5">
                   <p className="eyebrow">{k}</p>
                   <p className="mt-1 text-sm text-fg">{fmtDate(t)}</p>
                   <p className="text-xs text-fg-muted">
@@ -95,26 +95,26 @@ export function MarketDetail({ params }: { params: Promise<{ id: string }> }) {
               <KV k="Last check" v={m.oracle.lastCheck || '—'} />
             </dl>
             {m.oracle.snapshot ? (
-              <div className="mt-4 rounded-lg border border-line bg-ink-900 p-3">
+              <div className="inset mt-4 p-4">
                 <p className="eyebrow mb-2">Resolution snapshot (on-chain)</p>
                 <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
                   <div>
-                    <p className="text-[11px] text-fg-faint">Reflector</p>
+                    <p className="text-xs text-fg-faint">Reflector</p>
                     <p className="num">{fmtUsd(m.oracle.snapshot.reflectorPrice)}</p>
-                    <p className="text-[10px] text-fg-faint">{fmtDate(m.oracle.snapshot.reflectorTs)}</p>
+                    <p className="text-xs text-fg-faint">{fmtDate(m.oracle.snapshot.reflectorTs)}</p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-fg-faint">RedStone</p>
+                    <p className="text-xs text-fg-faint">RedStone</p>
                     <p className="num">{fmtUsd(m.oracle.snapshot.redstonePrice)}</p>
-                    <p className="text-[10px] text-fg-faint">{fmtDate(m.oracle.snapshot.redstoneTs)}</p>
+                    <p className="text-xs text-fg-faint">{fmtDate(m.oracle.snapshot.redstoneTs)}</p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-fg-faint">Deviation</p>
+                    <p className="text-xs text-fg-faint">Deviation</p>
                     <p className={`num ${m.oracle.snapshot.deviationBps > m.oracle.toleranceBps ? 'text-danger' : 'text-ok'}`}>{(m.oracle.snapshot.deviationBps / 100).toFixed(3)}%</p>
-                    <p className="text-[10px] text-fg-faint">limit {(m.oracle.toleranceBps / 100).toFixed(2)}%</p>
+                    <p className="text-xs text-fg-faint">limit {(m.oracle.toleranceBps / 100).toFixed(2)}%</p>
                   </div>
                   <div>
-                    <p className="text-[11px] text-fg-faint">Sources used</p>
+                    <p className="text-xs text-fg-faint">Sources used</p>
                     <p className="num">{m.oracle.snapshot.sources}</p>
                   </div>
                 </div>
@@ -178,10 +178,10 @@ export function MarketDetail({ params }: { params: Promise<{ id: string }> }) {
 
 function OracleTable({ readings, strike }: { readings: OracleReading[]; strike: number }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="text-left text-[11px] text-fg-faint">
+          <tr className="text-left text-xs text-fg-faint">
             <th className="py-1 font-normal">Source</th>
             <th className="py-1 font-normal">Price</th>
             <th className="py-1 font-normal">vs strike</th>
@@ -194,7 +194,7 @@ function OracleTable({ readings, strike }: { readings: OracleReading[]; strike: 
             <tr key={r.source + r.contract} className="border-t border-line">
               <td className="py-2">
                 <ExtLink href={links.stellarContract(r.contract)}>{r.source}</ExtLink>
-                <span className="block text-[10px] text-fg-faint">{shortAddr(r.contract)}</span>
+                <span className="block text-xs text-fg-faint">{shortAddr(r.contract)}</span>
               </td>
               <td className="num py-2">{fmtUsd(r.price)}</td>
               <td className={`num py-2 ${r.price >= strike ? 'text-ok' : 'text-danger'}`}>{r.price >= strike ? 'above' : 'below'}</td>

@@ -8,23 +8,35 @@ import { links, shortAddr } from '@/lib/format';
 import { EvmConnect } from '@/components/evm-connect';
 import { TreasurySelector } from '@/components/shell';
 import { PauseControl } from '@/components/treasury-summary';
-import { Addr, Button, Card, Chip, ErrorState, ExtLink, KV, PageHeader, SkeletonRows } from '@/components/ui';
+import { useTour } from '@/components/tour';
+import { Addr, Button, Card, Chip, CopyButton, ErrorState, ExtLink, KV, PageHeader, SkeletonRows } from '@/components/ui';
 
 export function SettingsView() {
   const w = useWallet();
+  const tour = useTour();
   const { config, configError, configLoading, retryConfig, treasuryId } = useOrbit();
   const t = useApi<TreasuryView>(treasuryId ? `/api/treasury/${treasuryId}` : null, { interval: 15000 });
   const isOwner = !!w.address && t.data?.owner === w.address;
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Settings" title="Wallet, treasury & network" />
+      <PageHeader eyebrow="Settings" title="Wallet, treasury & network">
+        ORBIT is testnet-only. Your wallet signs; ORBIT never holds keys. Selections are stored in this browser.
+      </PageHeader>
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Stellar wallet" eyebrow="Freighter (Varial) and other Stellar Wallets Kit wallets">
           {w.address ? (
             <div className="space-y-3">
               <dl>
-                <KV k="Account" v={<Addr value={w.address} href={links.stellarAccount(w.address)} n={8} />} />
+                <KV
+                  k="Account"
+                  v={
+                    <span className="inline-flex items-center gap-1">
+                      <Addr value={w.address} href={links.stellarAccount(w.address)} n={8} />
+                      <CopyButton value={w.address} />
+                    </span>
+                  }
+                />
                 <KV
                   k="Wallet network"
                   v={
@@ -45,7 +57,12 @@ export function SettingsView() {
                     w.accountStatus === 'funded' ? (
                       <Chip tone="ok">funded</Chip>
                     ) : w.accountStatus === 'unfunded' ? (
-                      <ExtLink href={links.friendbot(w.address)}>Not funded — fund with Friendbot ↗</ExtLink>
+                      <span className="inline-flex flex-col items-end">
+                          <Chip tone="warn">Not funded</Chip>
+                          <ExtLink href={links.friendbot(w.address)} className="mt-1 text-xs">
+                            Fund with Friendbot (free test XLM) ↗
+                          </ExtLink>
+                        </span>
                     ) : w.accountStatus === 'checking' ? (
                       'checking…'
                     ) : (
@@ -67,10 +84,10 @@ export function SettingsView() {
           ) : (
             <div className="space-y-2">
               <p className="text-sm text-fg-muted">No wallet connected. Everything is viewable read-only; connect to sign testnet transactions.</p>
-              <Button variant="gold" onClick={() => void w.connect()} disabled={w.connecting}>
+              <Button variant="gold" onClick={() => void w.connect()} loading={w.connecting} data-testid="settings-connect">
                 {w.connecting ? 'Connecting…' : 'Connect wallet'}
               </Button>
-              <p className="text-[11px] text-fg-faint">
+              <p className="text-sm text-fg-faint">
                 No wallet installed? Get <ExtLink href="https://www.freighter.app">Freighter</ExtLink> and switch it to Testnet.
               </p>
             </div>
@@ -138,6 +155,18 @@ export function SettingsView() {
 
         <Card title="EVM wallet (optional)" eyebrow="Base Sepolia">
           <EvmConnect />
+        </Card>
+
+        <Card title="Guided tour" eyebrow="Onboarding" tour="settings-tour">
+          <p className="text-sm text-fg-muted">
+            A six-step walkthrough: treasury, Arena, the five agent roles, strategy approval and cross-chain execution. It runs once on your first visit; restart it any time here or with the{' '}
+            <span className="num text-fg">?</span> button in the header.
+          </p>
+          <div className="mt-4">
+            <Button variant="gold" onClick={tour.start} data-testid="restart-tour">
+              Restart tour
+            </Button>
+          </div>
         </Card>
       </div>
     </div>

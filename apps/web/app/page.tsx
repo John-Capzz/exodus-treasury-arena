@@ -31,13 +31,13 @@ const FEATURES = [
 export default function Landing() {
   return (
     <div className="space-y-20 pb-10">
-      <section className="grid items-center gap-10 pt-4 lg:grid-cols-[1.1fr_1fr] lg:pt-10">
-        <div>
-          <p className="eyebrow mb-4">Stellar testnet · Circle CCTP · Soroban</p>
-          <h1 className="text-4xl font-semibold leading-[1.08] text-fg sm:text-5xl lg:text-6xl">
+      <section className="grid items-center gap-10 pt-2 lg:grid-cols-[1fr_1.15fr] lg:pt-8">
+        <div className="animate-enter">
+          <p className="eyebrow mb-4">The Treasury Strategy Arena · Stellar testnet · Circle CCTP</p>
+          <h1 className="text-[2.5rem] leading-[1.04] font-semibold tracking-[-0.03em] text-fg sm:text-[3.5rem] lg:text-[4rem]">
             Predict the move.
             <br />
-            <span className="text-gold">Govern the money.</span>
+            <span className="text-champagne">Govern the money.</span>
           </h1>
           <p className="mt-5 max-w-xl text-base text-fg-muted sm:text-lg">
             ORBIT is a cross-chain treasury command centre. Forecasts become signals, agents turn signals into proposals, and an on-chain Guardian
@@ -45,17 +45,19 @@ export default function Landing() {
             can verify.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <ButtonLink href="/arena" variant="gold">
+            <ButtonLink href="/arena" variant="gold" size="lg">
               Enter the Arena
             </ButtonLink>
-            <ButtonLink href="/command" variant="primary">
+            <ButtonLink href="/command" variant="secondary" size="lg">
               Open Command Centre
             </ButtonLink>
             <ConnectCta />
           </div>
           <p className="mt-4 text-xs text-fg-faint">Explore everything read-only without a wallet. Connect only to sign testnet transactions.</p>
         </div>
-        <OrbitHero />
+        <div className="animate-enter [animation-delay:120ms]">
+          <OrbitHero />
+        </div>
       </section>
 
       <section aria-labelledby="loop">
@@ -64,9 +66,9 @@ export default function Landing() {
         </h2>
         <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {LOOP.map((l, i) => (
-            <li key={l.k} className="card relative p-4">
-              <span className="num text-xs text-gold">0{i + 1}</span>
-              <p className="mt-1 font-display text-base font-semibold text-fg">{l.k}</p>
+            <li key={l.k} className="card card-interactive relative p-5">
+              <span className="num text-xs text-champagne">0{i + 1}</span>
+              <p className="mt-2 font-display text-base font-semibold text-fg">{l.k}</p>
               <p className="mt-2 text-sm text-fg-muted">{l.d}</p>
             </li>
           ))}
@@ -80,10 +82,10 @@ export default function Landing() {
           </h2>
           <p className="mt-2 text-sm text-fg-muted">One connected pipeline from a forecast to a verified cross-chain transfer. Each step feeds the next.</p>
         </div>
-        <ol className="relative space-y-0 border-l border-line pl-6">
+        <ol className="relative max-w-3xl space-y-0 border-l border-line pl-6">
           {STEPS.map(([n, t, d]) => (
             <li key={n} className="relative pb-6 last:pb-0">
-              <span aria-hidden className="absolute -left-[29px] top-1 size-2.5 rounded-full border border-gold bg-ink-900" />
+              <span aria-hidden className="absolute top-1.5 -left-[29px] size-2.5 rounded-full border border-champagne bg-ink-900" />
               <p className="text-sm">
                 <span className="num mr-2 text-fg-faint">{n}</span>
                 <span className="font-semibold text-fg">{t}</span>
@@ -100,7 +102,7 @@ export default function Landing() {
         </h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(([t, d]) => (
-            <div key={t} className="card p-5">
+            <div key={t} className="card card-interactive p-6">
               <p className="font-display font-semibold text-fg">{t}</p>
               <p className="mt-2 text-sm text-fg-muted">{d}</p>
             </div>
@@ -108,13 +110,13 @@ export default function Landing() {
         </div>
       </section>
 
-      <section aria-labelledby="status" className="card border-warn/30 p-5">
+      <section aria-labelledby="status" className="card border-warn/25 p-6">
         <h2 id="status" className="text-base font-semibold text-warn">
           Honest status
         </h2>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-fg-muted">
           <li>Runs on Stellar testnet and Base Sepolia only. No real funds; arena points are virtual and cannot be redeemed.</li>
-          <li>Circle CCTP is the only cross-chain rail integrated. LayerZero and Axelar appear on the map as planned, not integrated.</li>
+          <li>Circle CCTP is the only cross-chain rail integrated. LayerZero and Axelar are possible future adapters — planned, not integrated.</li>
           <li>Agents are deterministic programs, not LLMs. Their reasoning is published and its hash is stored on-chain.</li>
           <li>Anything not backed by a real transaction is labelled SIMULATED. A transfer is only “Completed” once the Base mint is independently verified.</li>
         </ul>

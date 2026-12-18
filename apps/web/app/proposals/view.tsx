@@ -6,7 +6,7 @@ import { useOrbit } from '@/lib/config';
 import { useApi } from '@/lib/use-api';
 import { ProposalRow } from '@/components/proposals';
 import { PROPOSAL_LABEL } from '@/components/status';
-import { Card, cx, DataState, EmptyState, PageHeader } from '@/components/ui';
+import { ButtonLink, Card, DataState, EmptyState, PageHeader, Tabs } from '@/components/ui';
 
 type Filter = 'all' | ProposalStatus;
 const FILTERS: Filter[] = ['all', 'AwaitingApproval', 'Approved', 'Executed', 'Rejected', 'Expired', 'Cancelled'];
@@ -23,19 +23,12 @@ export function ProposalsView() {
       <PageHeader eyebrow="Proposals" title="Every action, with its reason and verdict">
         Agents propose; the on-chain Guardian checks each proposal against the owner’s policy. Rejections are recorded on-chain with the failing rule.
       </PageHeader>
-      <div role="tablist" aria-label="Filter by status" className="flex flex-wrap gap-1">
-        {FILTERS.map((f) => (
-          <button
-            key={f}
-            role="tab"
-            aria-selected={filter === f}
-            onClick={() => setFilter(f)}
-            className={cx('rounded-md border px-2.5 py-1 text-xs', filter === f ? 'border-silver-dim bg-ink-750 text-fg' : 'border-line text-fg-muted hover:text-fg')}
-          >
-            {f === 'all' ? 'All' : PROPOSAL_LABEL[f]} <span className="num text-fg-faint">{count(f)}</span>
-          </button>
-        ))}
-      </div>
+      <Tabs
+        label="Filter by status"
+        value={filter}
+        onChange={setFilter}
+        tabs={FILTERS.map((f) => ({ id: f, label: f === 'all' ? 'All' : PROPOSAL_LABEL[f], count: count(f) }))}
+      />
       <Card>
         {!treasuryId ? (
           <EmptyState title="No treasury selected" />
@@ -44,9 +37,16 @@ export function ProposalsView() {
             {(d) => {
               const list = [...d].filter((p) => filter === 'all' || p.status === filter).sort((a, b) => b.id - a.id);
               if (list.length === 0)
-                return <EmptyState title={filter === 'all' ? 'No proposals yet' : `No ${PROPOSAL_LABEL[filter as ProposalStatus].toLowerCase()} proposals`}>Run a strategy cycle from the Agent Centre.</EmptyState>;
+                return (
+                  <EmptyState
+                    title={filter === 'all' ? 'No proposals yet' : `No ${PROPOSAL_LABEL[filter as ProposalStatus].toLowerCase()} proposals`}
+                    action={filter === 'all' ? <ButtonLink href="/agents" variant="ghost" size="sm">Open the Agent Centre</ButtonLink> : undefined}
+                  >
+                    {filter === 'all' ? 'Run a strategy cycle to create the first proposal.' : 'Try another filter.'}
+                  </EmptyState>
+                );
               return (
-                <ul className="divide-y divide-line" role="tabpanel">
+                <ul className="-my-4 divide-y divide-line" role="tabpanel">
                   {list.map((p) => (
                     <ProposalRow key={p.id} p={p} owner={owner} />
                   ))}

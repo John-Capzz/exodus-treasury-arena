@@ -9,12 +9,12 @@ export function ConnectCta() {
   const w = useWallet();
   if (w.address)
     return (
-      <Link href="/settings" className={buttonClass('ghost')}>
+      <Link href="/settings" className={buttonClass('ghost', 'lg')}>
         Connected · <span className="num">{shortAddr(w.address)}</span>
       </Link>
     );
   return (
-    <Button variant="ghost" onClick={() => void w.connect()} disabled={w.connecting}>
+    <Button variant="ghost" size="lg" onClick={() => void w.connect()} loading={w.connecting}>
       {w.connecting ? 'Connecting…' : 'Connect wallet'}
     </Button>
   );

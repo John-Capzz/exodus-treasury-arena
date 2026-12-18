@@ -12,7 +12,7 @@ import { recentSignals } from './agents.ts';
 import { relayerStatus } from './relayer.ts';
 import { basePublic } from './cctp/evm.ts';
 import {
-  allTransfers, auditEvents, clearMemo, forecasters, markets, missions, proposals, rawMarket, marketView, reputation, treasuryIds, treasuryView,
+  allTransfers, auditEvents, clearMemo, memo, forecasters, markets, missions, proposals, rawMarket, marketView, reputation, treasuryIds, treasuryView,
 } from './views.ts';
 import type { AgentView, AuditEvent, ForecasterView, MarketView, OverviewView, ProposalView } from './view-types.ts';
 
@@ -117,7 +117,12 @@ export async function proposalDetail(treasury: string, id: number): Promise<{ pr
   return { proposal: p, trail: auditEvents(treasury).filter((e) => e.proposalId === id) };
 }
 
-export async function overview(treasury: string): Promise<OverviewView> {
+/** Several UI panels poll the overview; share one computation per treasury for a few seconds. */
+export function overview(treasury: string): Promise<OverviewView> {
+  return memo(`overview:${treasury}`, 3000, () => loadOverview(treasury));
+}
+
+async function loadOverview(treasury: string): Promise<OverviewView> {
   const d = deployment();
   const [ledger, baseOk, tv, ps, ms, relayer] = await Promise.all([
     latestLedger().catch(() => 0),
@@ -132,7 +137,6 @@ export async function overview(treasury: string): Promise<OverviewView> {
   const alerts: OverviewView['alerts'] = [];
   if (tv?.paused) alerts.push({ level: 'danger', text: 'Treasury is PAUSED: the Guardian rejects every new proposal until you unpause.' });
   const pending = ps.filter((p) => p.status === 'AwaitingApproval');
-  if (pending.length) alerts.push({ level: 'warn', text: `${pending.length} proposal(s) await your approval.` });
   const waitingGas = allTransfers().filter((t) => t.state === 'AwaitingGas');
   if (waitingGas.length || !relayer.canMint) alerts.push({ level: 'warn', text: `CCTP relayer ${relayer.address || '(not configured)'} has no Base Sepolia ETH for gas: attested transfers wait in AwaitingGas until it is funded from a free faucet.` });
   const stuck = transfers.filter((t) => t.state === 'Failed');

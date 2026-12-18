@@ -14,7 +14,7 @@
     "dev": "tsx scripts/demo.ts --dev",
     "worker": "tsx scripts/worker.ts",
     "build": "npm run build -w @orbit/web",
-    "test": "vitest run --root packages/core && cargo test --manifest-path contracts/Cargo.toml",
+    "test": "vitest run --root packages/core && cd contracts && cargo test",
     "typecheck": "tsc --noEmit -p packages/core && tsc --noEmit -p apps/web",
     "deploy": "tsx scripts/deploy.ts",
     "seed": "tsx scripts/seed-missions.ts",

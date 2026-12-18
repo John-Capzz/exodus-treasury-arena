@@ -3,7 +3,19 @@
 Today is 2026-12-18. The deadline is **2026-12-29 20:00 UTC**, about 11 days away. The dates below are targets, not completion claims.
 Tags: **[MVP]** must ship · **[Stretch]** only if MVP is done · **[Future]** after the hackathon.
 
-## Phase 0 — Research & preparation (2026-12-18) — *this phase*
+## Progress record (updated 2026-12-18)
+The plan below was written in Phase 0. Phases 1–5 and most of Phase 6 were completed early, on 2026-12-18:
+- Spikes A–C passed; S17 (contract-as-caller CCTP burn) works. Both contracts are deployed on Testnet.
+- The treasury, the arena, the agents, the indexer, the resolver and the CCTP relayer are built and tested. Two Stellar → Base Sepolia transfers were minted and verified.
+- The UI redesign is done: design system, dashboard, live orbital flow and guided tour. Browser smoke: 33/33.
+- Status: `implementation-status.md`. Tests: `testing-report.md`. Open items: `open-issues.md`.
+
+Remaining before submission (dates are targets):
+- **User:** wallet-signed browser test (`testing-report.md`, manual script); decide on proposals #4 and #6; extend contract TTL (it expires around 2026-12-24); licence; repo publication; DoraHacks registration, eligibility and KYC; demo video.
+- **Optional, needs a redeploy:** fix contract issues A-01, A-03 and T-09. The recommendation is to document them and not redeploy before the deadline.
+- Inbound Base Sepolia → Stellar via CctpForwarder stays a stretch goal and was not built.
+
+## Phase 0 — Research & preparation (2026-12-18) — done
 - Verified rules, ecosystem, CCTP, oracles and versions; produced the documentation set.
 - Exit: the human approves the architecture and answers `research/open-questions.md`.
 

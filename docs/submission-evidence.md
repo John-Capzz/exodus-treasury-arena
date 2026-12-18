@@ -83,4 +83,16 @@ Three missions and five oracle-resolved markets were created by `scripts/seed-mi
 | #1 ETH above $1420 | Resolved **YES**. Reflector $1425.63, RedStone $1426.00, deviation 2 bps |
 | #4 BTC above strike | Resolved **YES**. Reflector $44,574.08, RedStone $44,492.74, deviation 18 bps |
 | #5 XLM (Reflector only) | Resolved **NO** from Reflector history |
-| #2 ETH below | **Unresolved / StaleSecondary**. The resolver ran about 7.5 h late (the worker was stopped), and RedStone only exposes its latest price, so the contract refused to resolve. This is the guard working as designed; the market can be voided after 24 h |
+| #2 ETH below | **Unresolved / StaleSecondary**. The resolver ran about 7.5 h late (the worker was stopped), and RedStone only exposes its latest price, so the contract refused to resolve. This is the guard working as designed. The resolver then proved that resolution was impossible and **voided** the market on-chain: tx [`a33c2a23…`](https://stellar.expert/explorer/testnet/tx/a33c2a23c263f482b61c1e4b528662708f67049da779c884be91ddd04b3933fb) |
+
+## Screenshots (2026-12-18)
+
+There are 35 real screenshots of the running app, at desktop (1440 px) and mobile (390 px) widths, in [`docs/screenshots/`](screenshots/):
+- every screen;
+- the guided tour;
+- the reason-hash verifier;
+- form validation;
+- the wallet picker;
+- the 404 page.
+
+They were captured by `apps/web/e2e/smoke.mjs` against live testnet data. Nothing in them is mocked.

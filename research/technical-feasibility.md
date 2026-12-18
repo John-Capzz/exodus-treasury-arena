@@ -9,7 +9,7 @@
 | Soroban contracts on Protocol 30 testnet | **Feasible (C)** | P30 "Bell" live on testnet since 2026-11-03 and on mainnet since 2026-11-23 (software-versions page). *X: stellar.org/protocol-upgrades still says "Upcoming"; the software-versions page is authoritative* |
 | On-chain policy enforcement | **Feasible (C)** | Standard Soroban auth + storage |
 | CCTP Stellar → Base Sepolia from a G account | **Feasible (C)** | Official addresses, examples, 0-bps Standard fee, keyless Iris |
-| CCTP burn with a **contract** as caller | **Unknown (U)** | Phase 1 Spike B |
+| CCTP burn with a **contract** as caller | **Feasible (C), proven** | Phase 1 Spike B (`93584e39…`) and the treasury burn `d79464a9…`, both minted and verified on Base Sepolia |
 | Base Sepolia gas at $0 | **Unknown (U)** | Faucet to be verified |
 | ETH/USD price on testnet | **Feasible (C)** | Reflector Pulse `CCYOZJCO…RN63` returned ETH ≈ $1,436 (14 decimals, 5-min resolution, 24 h history). RedStone `CBCT7A5D…HWIM` returned ETH ≈ $1,434 (8 decimals) |
 | Cross-contract oracle reads from Soroban | **Likely (U)** | SEP-40 is a standard interface; RedStone's interface types need checking |

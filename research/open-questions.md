@@ -44,3 +44,22 @@
 - Stellar Fast Transfer is marked "N/A" as a source, while the quickstart passes 1000. We use 2000 (Standard).
 - Stellar 8004 mainnet deployment: its README says yes; Eunomia says no.
 - The organisers cite CLI 30.0.1 / JS SDK 17.4.0; the registries show 30.1.0 / 17.5.0. Either is compatible with P30.
+
+## E. Status after implementation (2026-12-18)
+
+| Item | Outcome |
+|---|---|
+| D1 two contracts | **Implemented** and deployed (`config/testnet.json`) |
+| D2 Next.js | **Implemented** (Next.js 16.5, Stellar Wallets Kit 2.8) |
+| D3 route | **Stellar Testnet → Base Sepolia** used and proven (2 verified mints). The Ethereum Sepolia fallback was not needed |
+| D4 intermediary fallback | **Not needed**: a contract can be the CCTP caller (Phase 1 proof B, then the treasury burn `d79464a9…`) |
+| D5 toolchain | Rust 1.92.0 pinned (stellar-cli refuses 1.91.0); stellar-cli 30.1.0 |
+| D6 oracles | Reflector Pulse + RedStone implemented in the arena contract. Finding: RedStone exposes only its latest price, so two-source markets must resolve inside the skew window (resolver policy in `packages/core/src/resolver.ts`) |
+| D8 name conflict | **Open**: the user must decide |
+| D9 licence | **Open**: no LICENSE file yet; the user must choose |
+| D11 hosting | Still recommended: local only. Privileged routes are loopback-only unless `ORBIT_ADMIN_TOKEN` is set |
+| B1 contract as CCTP caller | **Yes** (proven) |
+| B2 oracle types | Reflector `price/lastprice(Asset::Other(Symbol))` returns `{price i128 (14 dec), timestamp u64 s}`; RedStone `read_price_and_timestamp()` returns `(U256 (8 dec), u64 ms)` |
+| B3 Base Sepolia gas | Funded by the user from a free faucet (0.3 test ETH) |
+| B4 RPC | Soroban `getEvents` scans ~10k ledgers per page; retention ~7 days; max 5 contract ids per filter (the indexer groups contracts accordingly) |
+| B7 Windows | stellar-cli and `node:sqlite` both work (Node 26.1) |

@@ -1,7 +1,7 @@
 import { ensureTreasury, proposalDetail } from '@orbit/core/api';
 import { executeProposal } from '@orbit/core/agents';
 import { indexOnce } from '@orbit/core/indexer';
-import { body, handle, intParam } from '../../../_lib/respond';
+import { body, handle, intParam, rateLimit, requirePrivileged } from '../../../_lib/respond';
 
 /**
  * Executor: executes an Approved proposal with the proposing agent's key. The contract
@@ -10,9 +10,11 @@ import { body, handle, intParam } from '../../../_lib/respond';
  */
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   return handle(async () => {
+    requirePrivileged(req);
     const b = await body<{ treasury?: string }>(req);
     const treasury = await ensureTreasury(b.treasury);
     const id = intParam((await ctx.params).id, 'id');
+    rateLimit(`execute:${treasury}:${id}`, 15);
     const r = await executeProposal(treasury, id);
     await indexOnce().catch(() => 0);
     return { ...r, proposal: (await proposalDetail(treasury, id)).proposal };

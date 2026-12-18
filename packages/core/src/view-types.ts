@@ -112,6 +112,7 @@ export type TransferView = {
   sourceTx?: TxRef;
   destTx?: TxRef;
   verified: boolean; // destination mint independently verified
+  feeExecuted?: string; // CCTP protocol fee actually charged (6 decimals), from the attested message
   error?: string;
   updatedAt: number;
   history: { state: TransferState; at: number; note?: string }[];
@@ -221,6 +222,7 @@ export type ForecasterView = {
   resolved: number;
   correct: number;
   accuracy: number | null; // null until >= 5 resolved
+  provisional?: boolean; // fewer than 5 resolved forecasts
   streak: number;
   achievements: AchievementView[];
 };
@@ -258,4 +260,6 @@ export type OverviewView = {
   signals: SignalView[];
   alerts: { level: 'info' | 'warn' | 'danger'; text: string }[];
   relayer: { address: string; ethBalanceWei: string; canMint: boolean };
+  /** Worker / indexer health (absent on older servers). */
+  system?: { lastIndexAt: number | null; agentLoop: 'paused' | 'active'; agentMinutes: number; workerSeenAt: number | null };
 };

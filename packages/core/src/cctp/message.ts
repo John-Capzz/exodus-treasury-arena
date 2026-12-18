@@ -17,6 +17,7 @@ export type ParsedCctpMessage = {
   amount: bigint; // 6-decimal canonical
   messageSender: string;
   maxFee: bigint;
+  feeExecuted: bigint; // 0 in the original burn message; set by Circle in the attested message
   hookData: string;
 };
 
@@ -37,6 +38,7 @@ export function parseCctpMessage(messageHex: string): ParsedCctpMessage {
     amount: BigInt(hex(b.subarray(68, 100))),
     messageSender: hex(b.subarray(100, 132)),
     maxFee: BigInt(hex(b.subarray(132, 164))),
+    feeExecuted: BigInt(hex(b.subarray(164, 196))),
     hookData: hex(b.subarray(228)),
   };
 }

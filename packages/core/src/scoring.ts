@@ -15,7 +15,7 @@ const r2 = (x: number) => Math.round(x * 1000) / 1000;
 export const REPUTATION_FORMULA =
   'rep = 1000 × (0.35·Compliance + 0.25·ExecutionSuccess + 0.20·SignalAlignment + 0.10·CostEfficiency + 0.10·FailureHandling) − penalties. ' +
   'Compliance = Laplace(1 − (guardianRejects + 0.5·ownerRejects)/proposals). ExecutionSuccess = Laplace(verified completions / finished executions). ' +
-  'SignalAlignment = Laplace(cited markets that resolved as the strategy assumed / resolved cited markets). CostEfficiency = 1 − min(1, protocol fees / (0.1% of amount)). ' +
+  'SignalAlignment = Laplace(cited markets that resolved as the strategy assumed / resolved cited markets). CostEfficiency = Laplace mean over executed actions of 1 − min(1, CCTP fee actually charged / (0.1% of amount)) (local transfers: no protocol fee). ' +
   'FailureHandling = 1 − unhandled failures / failures. Penalties: 25 per hard-cap rejection (CapPerTx, CapDaily, Recipient, Destination), 50 per proposal while paused. Provisional below 5 proposals.';
 
 function agentRank(rep: number, proposals: number, compliance: number, cctpDone: number, recentHardCap: boolean): Rank {
@@ -43,7 +43,17 @@ export function reputation(all: ProposalView[], outcomes: Map<number, boolean | 
     const compliance = laplace(mine.length - guardianRejects - 0.5 * ownerRejects, mine.length);
     const executionSuccess = laplace(success.length, finished.length);
     const signalAlignment = laplace(aligned.length, cited.length);
-    const costEfficiency = 1; // Standard CCTP transfers: protocol fee 0 (max_fee = 0 enforced by policy)
+    // Per executed action: local transfers pay no protocol fee (1.0); verified CCTP transfers score
+    // 1 − min(1, feeExecuted / 0.1% of amount) from the attested message. Unfinished transfers are excluded.
+    const effs = executed.flatMap((p) => {
+      if (p.kind === 'LocalTransfer') return [1];
+      if (p.transfer?.state === 'Completed' && p.transfer.verified && p.transfer.feeExecuted !== undefined) {
+        const fee6 = Number(p.transfer.feeExecuted), amount6 = Number(BigInt(p.transfer.burned) / 10n);
+        return [1 - Math.min(1, fee6 / Math.max(1, amount6 * 0.001))];
+      }
+      return [];
+    });
+    const costEfficiency = (effs.reduce((a, b) => a + b, 0) + 1) / (effs.length + 2);
     const failureHandling = failures.length ? 1 - failures.filter((p) => !p.transfer?.error).length / failures.length : 1;
     const penalties = 25 * hardCaps + 50 * pausedTries;
     const raw = 1000 * (0.35 * compliance + 0.25 * executionSuccess + 0.2 * signalAlignment + 0.1 * costEfficiency + 0.1 * failureHandling) - penalties;
@@ -100,6 +110,7 @@ export function forecasters(marketInfo: Map<number, { open: number; close: numbe
   const out: ForecasterView[] = [];
   for (const [address, p] of players) {
     let xp = 0, correct = 0, resolved = 0, streak = 0, best = 0;
+    let consistentAt: { at: number; tx: string } | null = null;
     const achievements: AchievementView[] = [];
     for (const pr of p.preds.sort((a, b) => a.at - b.at)) {
       const m = marketInfo.get(pr.market);
@@ -118,6 +129,8 @@ export function forecasters(marketInfo: Map<number, { open: number; close: numbe
         if (streak === 3) achievements.push({ id: 'streak', name: 'Streak Builder', description: 'Three correct forecasts in a row.', earnedAt: pr.at, evidence: { chain: 'stellar', hash: pr.tx, url: `https://stellar.expert/explorer/testnet/tx/${pr.tx}` } });
       } else streak = 0;
       best = Math.max(best, streak);
+      // Consistent Forecaster: first moment with >= 5 resolved and >= 60% accuracy (dated by that forecast).
+      if (!consistentAt && resolved >= 5 && correct / resolved >= 0.6) consistentAt = { at: pr.at, tx: pr.tx };
     }
     // Missions completed / perfect missions
     for (const [, mids] of missionMarkets) {
@@ -127,16 +140,24 @@ export function forecasters(marketInfo: Map<number, { open: number; close: numbe
       if (mine.every(Boolean) && allResolved) {
         xp += 25;
         const perfect = mids.length >= 2 && mids.every((id, i) => mine[i]!.yes === marketInfo.get(id)!.outcome);
-        if (perfect && !achievements.some((a) => a.id === 'perfect')) achievements.push({ id: 'perfect', name: 'Perfect Mission', description: 'Every forecast in a multi-market mission was correct.', earnedAt: Math.max(...mine.map((x) => x!.at)), evidence: null });
+        if (perfect && !achievements.some((a) => a.id === 'perfect')) {
+          const last = mine.reduce((a, b) => (b!.at > a!.at ? b : a))!;
+          achievements.push({ id: 'perfect', name: 'Perfect Mission', description: 'Every forecast in a multi-market mission was correct (oracle-resolved).', earnedAt: last.at, evidence: { chain: 'stellar', hash: last.tx, url: `https://stellar.expert/explorer/testnet/tx/${last.tx}` } });
+        }
       }
     }
     const accuracy = resolved >= 5 ? Math.round((correct / resolved) * 1000) / 10 : null;
-    if (accuracy !== null && accuracy >= 60) achievements.push({ id: 'consistent', name: 'Consistent Forecaster', description: '5+ resolved forecasts with at least 60% accuracy.', earnedAt: Math.floor(Date.now() / 1000), evidence: null });
+    if (consistentAt) achievements.push({ id: 'consistent', name: 'Consistent Forecaster', description: '5+ resolved forecasts with at least 60% accuracy.', earnedAt: consistentAt.at, evidence: { chain: 'stellar', hash: consistentAt.tx, url: `https://stellar.expert/explorer/testnet/tx/${consistentAt.tx}` } });
     if (owners.has(address)) for (const a of ownerActions.get(address) ?? []) {
       const name = a.kind === 'reject' ? 'Risk Defender' : 'Policy Guardian';
       if (!achievements.some((x) => x.name === name)) achievements.push({ id: a.kind, name, description: a.kind === 'reject' ? 'Rejected an agent proposal or paused the treasury.' : 'Your on-chain policy stopped an unsafe agent proposal.', earnedAt: a.at, evidence: { chain: 'stellar', hash: a.tx, url: `https://stellar.expert/explorer/testnet/tx/${a.tx}` } });
     }
-    out.push({ address, xp, rank: playerRank(xp), points: 0, resolved, correct, accuracy, streak: best, achievements });
+    out.push({ address, xp, rank: playerRank(xp), points: 0, resolved, correct, accuracy, streak: best, achievements, provisional: resolved < 5 });
   }
-  return out.sort((a, b) => b.xp - a.xp);
+  // Ranked by XP earned from oracle-resolved forecasts only; players with no resolved forecast sort last
+  // (registering accounts alone never earns XP).
+  out.sort((a, b) => b.xp - a.xp || b.resolved - a.resolved);
+  // Apex = >= 1500 XP AND top of the board (gamification-system.md); others at that XP stay Commander.
+  out.forEach((f, i) => { if (f.rank === 'Apex' && i > 0) f.rank = 'Commander'; });
+  return out;
 }

@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import { connection } from 'next/server';
 import { HttpError } from '@orbit/core/api';
 import { toJson } from '@orbit/core/json';
@@ -13,7 +14,7 @@ export async function handle(fn: () => Promise<unknown>): Promise<Response> {
   try {
     return json(await fn());
   } catch (e) {
-    if (e instanceof HttpError) return json({ error: e.message }, e.status);
+    if (e instanceof HttpError) return json({ error: e.message, ...e.extra }, e.status);
     const msg = e instanceof Error ? e.message.split('\n')[0]! : String(e);
     console.error('[api]', e);
     // Contract errors and RPC failures are surfaced honestly but without stack traces.
@@ -29,4 +30,40 @@ export const intParam = (v: string | null | undefined, name: string): number => 
 
 export async function body<T>(req: Request): Promise<T> {
   try { return (await req.json()) as T; } catch { throw new HttpError(400, 'invalid JSON body'); }
+}
+
+// ------------------------------------------------------------------ access control
+
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
+
+/**
+ * Guard for endpoints that sign with a server-held TESTNET key (arena admin, agent keys).
+ *  - If ORBIT_ADMIN_TOKEN is set, the request must send the same value in `x-orbit-admin-token`.
+ *  - Otherwise only local requests are accepted (the demo script binds Next to 127.0.0.1, and we
+ *    also refuse proxied requests). Contracts still enforce every policy on-chain regardless.
+ */
+export function requirePrivileged(req: Request): void {
+  const token = process.env.ORBIT_ADMIN_TOKEN;
+  if (token) {
+    const got = req.headers.get('x-orbit-admin-token') ?? '';
+    const a = Buffer.from(got), b = Buffer.from(token);
+    if (a.length !== b.length || !timingSafeEqual(a, b)) throw new HttpError(403, 'admin token required for this action');
+    return;
+  }
+  const host = new URL(req.url).hostname;
+  // Next's own server sets x-forwarded-for to the socket address; every hop must be loopback.
+  const hops = (req.headers.get('x-forwarded-for') ?? '').split(',').map((h) => h.trim()).filter(Boolean);
+  const loopback = (ip: string) => ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+  if (!LOCAL_HOSTS.has(host) || !hops.every(loopback)) {
+    throw new HttpError(403, 'this action uses a server-held testnet key and is only available on a local ORBIT instance (or with ORBIT_ADMIN_TOKEN)');
+  }
+}
+
+const hits = new Map<string, number>();
+/** Simple in-process rate limit: at most one call per `secs` for `key`. */
+export function rateLimit(key: string, secs: number): void {
+  const now = Date.now();
+  const last = hits.get(key) ?? 0;
+  if (now - last < secs * 1000) throw new HttpError(429, `too many requests; try again in ${Math.ceil((secs * 1000 - (now - last)) / 1000)}s`);
+  hits.set(key, now);
 }

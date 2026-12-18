@@ -1,7 +1,7 @@
 import { HttpError, markets } from '@orbit/core/api';
 import { createMarket } from '@orbit/core/admin';
 import { indexOnce } from '@orbit/core/indexer';
-import { body, handle } from '../_lib/respond';
+import { body, handle, rateLimit, requirePrivileged } from '../_lib/respond';
 
 export async function GET(req: Request) {
   return handle(async () => markets(new URL(req.url).searchParams.get('player') ?? undefined));
@@ -15,6 +15,8 @@ type NewMarketBody = { asset?: string; comparator?: 'Above' | 'Below'; strikeUsd
  */
 export async function POST(req: Request) {
   return handle(async () => {
+    requirePrivileged(req);
+    rateLimit('create-market', 30);
     const b = await body<NewMarketBody>(req);
     const asset = String(b.asset ?? '').toUpperCase();
     if (!['ETH', 'BTC', 'XLM'].includes(asset)) throw new HttpError(400, 'asset must be ETH, BTC or XLM');

@@ -10,6 +10,7 @@ import { getDb, kv } from './db.ts';
 import { deployment } from './deployment.ts';
 import { events, type StoredEvent } from './indexer.ts';
 import { liveReadings } from './oracle.ts';
+import { parseCctpMessage } from './cctp/message.ts';
 import { reputation, forecasters } from './scoring.ts';
 import type {
   AuditEvent, MarketView, MissionView, PolicyView, ProposalView, RecipientView, StrategyExplanation,
@@ -128,6 +129,10 @@ export type TransferRow = {
   verified: number; error: string | null; updated_at: number; history: string;
 };
 
+function safeFee(message: string): string | undefined {
+  try { return parseCctpMessage(message).feeExecuted.toString(); } catch { return undefined; }
+}
+
 export function transferView(r: TransferRow): TransferView {
   return {
     id: r.id, proposalId: r.proposal_id, treasuryId: r.treasury, sourceChain: 'Stellar Testnet',
@@ -136,6 +141,7 @@ export function transferView(r: TransferRow): TransferView {
     nonce: r.nonce ?? undefined, attestationStatus: r.attestation_status ?? undefined,
     sourceTx: stellarTx(r.id, 'CCTP burn'), destTx: r.dest_tx ? baseTx(r.dest_tx, 'CCTP mint') : undefined,
     verified: r.verified === 1, error: r.error ?? undefined, updatedAt: r.updated_at, history: JSON.parse(r.history),
+    feeExecuted: r.message ? safeFee(r.message) : undefined,
   };
 }
 

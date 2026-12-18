@@ -18,8 +18,8 @@ import { deployment, type AgentConfig } from './deployment.ts';
 import { evmAddressToBytes32 } from './cctp/encoding.ts';
 import { deviationBps, liveReadings, reflectorAt } from './oracle.ts';
 import { stellarKeypair } from './keys.ts';
-import { canonicalJson, markets, REJECT_TEXT, sha256Hex } from './views.ts';
-import type { MarketView, SignalView, StrategyExplanation } from './view-types.ts';
+import { canonicalJson, clearMemo, markets, proposals, REJECT_TEXT, sha256Hex } from './views.ts';
+import type { MarketView, ProposalView, SignalView, StrategyExplanation } from './view-types.ts';
 
 const REJECT = ['None', 'Paused', 'SourceChain', 'Asset', 'Amount', 'CapPerTx', 'CapDaily', 'Destination', 'Recipient', 'Fee', 'Balance', 'Interval', 'Expired', 'Owner'];
 const STROOPS = 10_000_000n;
@@ -168,6 +168,23 @@ export function strategise(agent: AgentConfig, r: ScoutReport, policy: Policy, s
 
 // ------------------------------------------------------------------ Executor
 
+/** Candidate proposal shape used for deduplication (display forms, as in ProposalView). */
+export type ProposalKey = { agent: string; destDomain: number; recipient: string; amount: string; missionId: number; marketId: number };
+
+/**
+ * An equivalent proposal is one from the same agent, still pending or approved (not yet executed),
+ * for the same strategy route (destination domain + recipient), amount, mission and market.
+ * A change in any of these (e.g. a new market, a different size because conditions changed) is a
+ * legitimately new proposal. Executed, rejected, cancelled and expired proposals never block.
+ */
+export function findDuplicate(existing: Pick<ProposalView, 'id' | 'agent' | 'status' | 'destDomain' | 'recipient' | 'amount' | 'missionId' | 'marketId'>[], c: ProposalKey): number | null {
+  const hit = existing.find((p) =>
+    (p.status === 'AwaitingApproval' || p.status === 'Approved') && p.agent === c.agent && p.destDomain === c.destDomain &&
+    p.recipient.toLowerCase() === c.recipient.toLowerCase() && BigInt(p.amount) === BigInt(c.amount) &&
+    p.missionId === c.missionId && p.marketId === c.marketId);
+  return hit ? hit.id : null;
+}
+
 export type CycleResult = {
   agent: string;
   treasury: string;
@@ -176,6 +193,8 @@ export type CycleResult = {
   reasonHash?: string;
   precheck?: string;
   proposal?: { id: number; status: number; reject: string; hash: string };
+  /** Set when an equivalent pending/approved proposal already exists; nothing was submitted. */
+  duplicateOf?: number;
 };
 
 function recipientFor(strategy: Decision['strategy'], baseRecipient: string, owner: string) {
@@ -209,6 +228,18 @@ export async function runCycle(agentId: string, treasuryId?: string, missionId =
     return { ...base, decision: { ...base.decision, strategy: 'HOLD', summary }, explanation: { ...dec.explanation, strategy: 'HOLD', summary } };
   }
 
+  // Deduplicate against this agent's pending/approved proposals before anything is stored or submitted.
+  const { domain: dDomain } = recipientFor(dec.strategy, d.baseRecipient, owner);
+  const dupOf = findDuplicate(await proposals(treasury), {
+    agent: agent.address, destDomain: dDomain, recipient: dec.strategy === 'REBALANCE_OUT' ? d.baseRecipient : owner,
+    amount: dec.amount.toString(), missionId: mission, marketId: report.market?.id ?? 0,
+  });
+  if (dupOf !== null) {
+    const summary = `HOLD: an equivalent proposal (#${dupOf}) is already awaiting a decision; ${agent.name} does not submit a duplicate.`;
+    db.prepare('INSERT INTO decisions (agent, treasury, at, strategy, summary, proposal_id) VALUES (?, ?, ?, ?, ?, ?)').run(agent.address, treasury, now(), 'HOLD', summary, dupOf);
+    return { ...base, decision: { ...base.decision, strategy: 'HOLD', summary }, explanation: { ...dec.explanation, strategy: 'HOLD', summary }, duplicateOf: dupOf };
+  }
+
   const json = canonicalJson(dec.explanation);
   const reasonHash = sha256Hex(json);
   db.prepare('INSERT OR IGNORE INTO explanations (reason_hash, json, created_at) VALUES (?, ?, ?)').run(reasonHash, json, now());
@@ -231,6 +262,7 @@ export async function runCycle(agentId: string, treasuryId?: string, missionId =
 
   const kp = stellarKeypair(agent.identity);
   const { hash, result } = await write<{ id: bigint; status: number; reject: number }>(treasuryClient(treasury, kp), 'propose', { agent: agent.address, input });
+  clearMemo();
   const id = Number(result.id);
   const reject = REJECT[Number(result.reject)] ?? 'None';
   db.prepare('INSERT INTO decisions (agent, treasury, at, strategy, summary, reason_hash, proposal_id, precheck) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(agent.address, treasury, now(), dec.strategy, dec.explanation.summary, reasonHash, id, precheck ?? null);
@@ -251,6 +283,7 @@ export async function executeProposal(treasury: string, id: number): Promise<{ h
   if (!agent) throw new Error('proposal agent is not managed by this ORBIT instance; the owner must execute it from their wallet');
   const kp = stellarKeypair(agent.identity);
   const { hash, result } = await write<{ status: number; reject: number }>(treasuryClient(treasury, kp), 'execute', { caller: agent.address, id: BigInt(id) });
+  clearMemo();
   const status = Number(result.status);
   const reject = REJECT[Number(result.reject)] ?? 'None';
   if (status === 3 && p.input.recipient.tag === 'Remote') {

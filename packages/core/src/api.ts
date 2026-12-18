@@ -17,7 +17,7 @@ import {
 import type { AgentView, AuditEvent, ForecasterView, MarketView, OverviewView, ProposalView } from './view-types.ts';
 
 export class HttpError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(public status: number, message: string, public extra: Record<string, unknown> = {}) { super(message); }
 }
 
 export function publicConfig() {
@@ -138,11 +138,18 @@ export async function overview(treasury: string): Promise<OverviewView> {
   const stuck = transfers.filter((t) => t.state === 'Failed');
   if (stuck.length) alerts.push({ level: 'danger', text: `${stuck.length} cross-chain transfer(s) failed; see the Cross-chain centre.` });
   if (!ledger) alerts.push({ level: 'danger', text: 'Stellar testnet RPC is unreachable.' });
+  const nowS = Math.floor(Date.now() / 1000);
+  const workerSeenAt = Number(kv.get('worker_seen_at') ?? 0) || null;
+  if (!workerSeenAt || nowS - workerSeenAt > 60) alerts.push({ level: 'danger', text: 'Background worker is not running: no indexing, CCTP relaying, market resolution or execution. Start ORBIT with `npm run dev` (or `npm run demo`).' });
+  const overdue = ms.filter((m) => (m.status === 'Open' || m.status === 'Closed') && nowS > m.resolveAt + 120);
+  if (overdue.length) alerts.push({ level: 'warn', text: `${overdue.length} market(s) are past their resolve time and not yet resolved (#${overdue.map((m) => m.id).join(', #')}). Two-source markets must resolve within their RedStone skew window.` });
+  const agentMinutes = Number(kv.get('agent_minutes') ?? 0);
   return {
     network: { stellar: 'testnet', rpcOk: ledger > 0, latestLedger: ledger, baseSepoliaOk: baseOk },
     contracts: { arena: d.arena, treasuryWasmHash: d.wasmHashes.treasury, arenaUrl: STELLAR.explorerContract(d.arena) },
     treasury: tv, pending, recentProposals: ps.slice(0, 10), transfers: transfers.slice(0, 10),
     markets: ms.slice(0, 8), missions: await missions(ps).catch(() => []), agents: ags, signals: recentSignals(12), alerts, relayer,
+    system: { lastIndexAt: Number(kv.get('last_index_at') ?? 0) || null, agentLoop: agentMinutes > 0 ? 'active' : 'paused', agentMinutes, workerSeenAt },
   };
 }
 

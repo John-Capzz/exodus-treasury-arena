@@ -50,3 +50,27 @@ export async function verifyBaseMint(txHash: Hex, recipient: Hex, amount6: bigin
     l.topics[2] && BigInt(l.topics[2]) === BigInt(recipient) && BigInt(l.data) === amount6);
   return { ok: receipt.status === 'success' && !!minted, status: receipt.status, blockNumber: receipt.blockNumber, logIndex: minted?.logIndex };
 }
+
+/** keccak256("MessageReceived(address,uint32,bytes32,bytes32,uint32,bytes)") — verified against a real Base Sepolia mint receipt. */
+export const MESSAGE_RECEIVED_TOPIC = '0xff48c13eda96b1cceacc6b9edeedc9e9db9d6226afbc30146b720c19d3addb1c' as const;
+
+/**
+ * Find the Base Sepolia tx that consumed a CCTP nonce (MessageReceived, nonce is indexed topic 2).
+ * Used when the nonce is already used but we have no recorded mint tx (e.g. a crash between
+ * submit and persist, or a third-party relayer). Scans backwards in bounded windows.
+ */
+export async function findMintTxByNonce(nonce: Hex, opts: { maxBlocks?: bigint; window?: bigint } = {}): Promise<Hex | null> {
+  const pub = basePublic();
+  const latest = await pub.getBlockNumber();
+  const window = opts.window ?? 9_000n;
+  const floor = latest > (opts.maxBlocks ?? 350_000n) ? latest - (opts.maxBlocks ?? 350_000n) : 0n;
+  for (let to = latest; to > floor; to -= window) {
+    const from = to - window + 1n > floor ? to - window + 1n : floor;
+    const logs = await pub.request({
+      method: 'eth_getLogs',
+      params: [{ address: BASE_SEPOLIA.messageTransmitterV2 as Hex, topics: [MESSAGE_RECEIVED_TOPIC, null, nonce], fromBlock: `0x${from.toString(16)}`, toBlock: `0x${to.toString(16)}` }],
+    }) as { transactionHash: Hex }[];
+    if (logs.length) return logs[0]!.transactionHash;
+  }
+  return null;
+}

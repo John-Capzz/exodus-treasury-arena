@@ -9,33 +9,53 @@ import { indexOnce } from './indexer.ts';
 import { stellarKeypair } from './keys.ts';
 import { relayOnce } from './relayer.ts';
 import { executeProposal, runCycle, scout } from './agents.ts';
-import { proposals, rawMarket, treasuryIds } from './views.ts';
+import { clearMemo, proposals, rawMarket, treasuryIds } from './views.ts';
+import { decideResolution, type ResolutionInput } from './resolver.ts';
+import { redstoneLast } from './oracle.ts';
 
 const RESOLVE_CHECK = ['NotAttempted', 'Ok', 'MissingPrimary', 'StalePrimary', 'MissingSecondary', 'StaleSecondary', 'Disagree', 'OutcomeSplit'];
 const MARKET_STATUS = ['Open', 'Resolved', 'Disputed', 'Unresolved', 'Void'];
 const log = (tag: string, ...a: unknown[]) => console.log(new Date().toISOString().slice(11, 19), `[${tag}]`, ...a);
 const errMsg = (e: unknown) => (e instanceof Error ? e.message.split('\n')[0] : String(e));
 
-/** Resolve any market past resolve_at (Open/Closed) or retry Unresolved ones every 5 minutes. Anyone may call resolve. */
+/**
+ * Resolution loop (policy in resolver.ts): resolve markets that are due, retry Unresolved/Disputed
+ * ones while a valid oracle window can still exist, and void (refund points) markets that can
+ * provably never resolve. The arena contract re-checks every oracle reading itself.
+ */
 export async function resolveDue(): Promise<void> {
   const d = deployment();
   const a = arenaClient(d.arena);
   const [, nm] = await read<[bigint, bigint]>(a, 'counts');
   const t = now();
+  const redstone = new Map<string, number | null>();
   for (let id = 1; id <= Number(nm); id++) {
     const m = await rawMarket(id);
-    if (!m || t < Number(m.spec.resolve_at)) continue;
-    const status = Number(m.status);
-    if (status === 1 || status === 4) continue; // Resolved, Void
+    if (!m) continue;
+    const status = MARKET_STATUS[Number(m.status)] as ResolutionInput['status'];
+    if (status === 'Resolved' || status === 'Void' || t < Number(m.spec.resolve_at)) continue;
+    const asset = m.spec.asset;
+    if (m.spec.require_two_sources && !redstone.has(asset)) redstone.set(asset, (await redstoneLast(asset).catch(() => null))?.ts ?? null);
     const key = `resolve_try_${id}`;
-    if (status !== 0 && t - Number(kv.get(key) ?? 0) < 300) continue;
+    const decision = decideResolution({
+      status, resolveAt: Number(m.spec.resolve_at), requireTwoSources: m.spec.require_two_sources,
+      maxSkewSecs: Number(m.spec.max_skew_secs), lastAttemptAt: Number(kv.get(key) ?? 0),
+    }, t, redstone.get(asset) ?? null);
+    if (decision.action !== 'resolve' && decision.action !== 'void') continue;
     kv.set(key, String(t));
+    const admin = arenaClient(d.arena, stellarKeypair('orbit-deployer'));
     try {
-      // `resolve` returns the ResolveCheck (repr u32); the market's new status is read back from chain state.
-      const { hash, result } = await write<number>(arenaClient(d.arena, stellarKeypair('orbit-deployer')), 'resolve', { market: BigInt(id) });
-      const after = await rawMarket(id);
-      log('resolve', `market #${id} → check ${RESOLVE_CHECK[Number(result)] ?? result}, status ${MARKET_STATUS[Number(after?.status)] ?? after?.status}`, hash);
-    } catch (e) { log('resolve', `market #${id} failed:`, errMsg(e)); }
+      if (decision.action === 'resolve') {
+        // `resolve` returns the ResolveCheck (repr u32); the market's new status is read back from chain state.
+        const { hash, result } = await write<number>(admin, 'resolve', { market: BigInt(id) });
+        const after = await rawMarket(id);
+        log('resolve', `market #${id} (${decision.reason}) → check ${RESOLVE_CHECK[Number(result)] ?? result}, status ${MARKET_STATUS[Number(after?.status)] ?? after?.status}`, hash);
+      } else {
+        const { hash } = await write(admin, 'void_', { market: BigInt(id) }); // the SDK client renames the reserved word 'void'
+        kv.set(`void_reason_${id}`, decision.reason);
+        log('resolve', `market #${id} voided (points refundable): ${decision.reason}`, hash);
+      }
+    } catch (e) { log('resolve', `market #${id} ${decision.action} failed:`, errMsg(e)); }
   }
 }
 
@@ -67,7 +87,12 @@ function every(ms: number, name: string, fn: () => Promise<unknown>) {
 export function startWorker(opts: { agentMinutes?: number } = {}) {
   const agentMinutes = opts.agentMinutes ?? Number(process.env.ORBIT_AGENT_MINUTES ?? 20);
   log('worker', `starting; agents every ${agentMinutes || 'off'} min`);
-  every(5_000, 'indexer', async () => { const n = await indexOnce(); if (n) log('indexer', `${n} new events`); });
+  kv.set('agent_minutes', String(agentMinutes));
+  every(5_000, 'indexer', async () => {
+    kv.set('worker_seen_at', String(now()));
+    const n = await indexOnce();
+    if (n) { clearMemo(); log('indexer', `${n} new events`); }
+  });
   every(15_000, 'relayer', async () => { await relayOnce(); });
   every(30_000, 'resolver', resolveDue);
   every(20_000, 'executor', executeApproved);

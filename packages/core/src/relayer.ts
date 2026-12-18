@@ -11,7 +11,7 @@
  *  - COMPLETED only after verifyBaseMint finds the USDC Transfer to the expected recipient and amount.
  */
 import type { Hex } from 'viem';
-import { basePublic, isNonceUsed, receiveOnBase, relayerAccount, verifyBaseMint } from './cctp/evm.ts';
+import { basePublic, findMintTxByNonce, isNonceUsed, receiveOnBase, relayerAccount, verifyBaseMint } from './cctp/evm.ts';
 import { fetchIrisMessages } from './cctp/iris.ts';
 import { parseCctpMessage } from './cctp/message.ts';
 import { getDb, kv, now } from './db.ts';
@@ -37,7 +37,23 @@ export async function relayerStatus() {
   return { address, ethBalanceWei: bal.toString(), canMint: bal >= MIN_GAS_WEI };
 }
 
-/** Advance one transfer by at most one Iris poll / one Base transaction. */
+/** Attested message does not match what the treasury burned: never mint it. Terminal. */
+class InvalidMessage extends Error {}
+
+/** Checks an attested CCTP message against the recorded burn (domain, recipient, amount). */
+export function validateAttested(r: Pick<TransferRow, 'dest_domain' | 'recipient' | 'burned'>, messageHex: string) {
+  const p = parseCctpMessage(messageHex);
+  if (p.sourceDomain !== 27) throw new InvalidMessage(`attested message source domain ${p.sourceDomain}, expected 27 (Stellar)`);
+  if (p.destinationDomain !== r.dest_domain) throw new InvalidMessage(`attested message targets domain ${p.destinationDomain}, expected ${r.dest_domain}`);
+  if (`0x${p.mintRecipient.slice(-40)}`.toLowerCase() !== r.recipient.toLowerCase()) throw new InvalidMessage('attested mintRecipient does not match the approved recipient');
+  // Stellar USDC has 7 decimals, CCTP messages 6: burned stroops / 10 must equal the message amount exactly.
+  if (p.amount * 10n !== BigInt(r.burned)) throw new InvalidMessage(`attested amount ${p.amount} (6 dec) does not match burned ${r.burned} stroops`);
+  return p;
+}
+
+const DROPPED_AFTER_SECS = 30 * 60;
+
+/** Advance one transfer by at most one Iris poll / one Base transaction. Never submits twice for one nonce. */
 export async function advance(r: TransferRow): Promise<void> {
   try {
     if (r.state === 'Burned' || r.state === 'AttestationPending') {
@@ -48,32 +64,50 @@ export async function advance(r: TransferRow): Promise<void> {
         update(r, { attestation_status: `${m.status}${m.delayReason ? ` (${m.delayReason})` : ''}`, nonce: m.eventNonce ?? r.nonce }, 'AttestationPending');
         return;
       }
-      const parsed = parseCctpMessage(m.message);
-      if (parsed.destinationDomain !== r.dest_domain) throw new Error(`attested message targets domain ${parsed.destinationDomain}, expected ${r.dest_domain}`);
-      if (`0x${parsed.mintRecipient.slice(-40)}`.toLowerCase() !== r.recipient.toLowerCase()) throw new Error('attested mintRecipient does not match the approved recipient');
+      validateAttested(r, m.message);
       update(r, { nonce: m.eventNonce, message: m.message, attestation: m.attestation, attestation_status: 'complete', error: null }, 'Attested', `Circle attestation complete, nonce ${m.eventNonce.slice(0, 10)}…`);
     }
     if (r.state === 'Attested' || r.state === 'AwaitingGas') {
       if (await isNonceUsed(r.nonce as Hex)) {
-        // Someone (possibly us, before a crash) already received it. Find that tx if we can; never resubmit.
-        update(r, { error: 'nonce already used on Base Sepolia; mint tx not recorded by this relayer' }, 'Minting', 'Nonce already consumed on Base');
-        return;
+        // Already received on Base (by us before a crash, or by a third party). Never resubmit: locate that tx.
+        const existing = await findMintTxByNonce(r.nonce as Hex);
+        update(r, { dest_tx: existing, error: existing ? null : 'nonce already used on Base Sepolia; mint tx not found in the scanned range' }, 'Minting',
+          existing ? `Nonce already consumed on Base by ${existing.slice(0, 10)}…` : 'Nonce already consumed on Base');
+        if (!existing) return;
+      } else {
+        const st = await relayerStatus();
+        if (!st.canMint) { update(r, { error: `relayer ${st.address} needs Base Sepolia ETH for gas` }, 'AwaitingGas'); return; }
+        // Persist the hash immediately after submission so a restart verifies instead of resubmitting.
+        const hash = await receiveOnBase(r.message as Hex, r.attestation as Hex);
+        update(r, { dest_tx: hash, error: null }, 'Minting', `receiveMessage ${hash.slice(0, 10)}…`);
       }
-      const st = await relayerStatus();
-      if (!st.canMint) { update(r, { error: `relayer ${st.address} needs Base Sepolia ETH for gas` }, 'AwaitingGas'); return; }
-      const hash = await receiveOnBase(r.message as Hex, r.attestation as Hex);
-      update(r, { dest_tx: hash, error: null }, 'Minting', `receiveMessage ${hash.slice(0, 10)}…`);
+    }
+    if (r.state === 'Minting' && !r.dest_tx) {
+      // Nonce consumed elsewhere and not yet located: keep looking, never resubmit.
+      const existing = await findMintTxByNonce(r.nonce as Hex);
+      if (!existing) return;
+      update(r, { dest_tx: existing, error: null }, 'Minting', `Located mint tx ${existing.slice(0, 10)}…`);
     }
     if (r.state === 'Minting' && r.dest_tx) {
       const receipt = await basePublic().getTransactionReceipt({ hash: r.dest_tx as Hex }).catch(() => null);
-      if (!receipt) return; // not mined yet
-      const parsed = parseCctpMessage(r.message!);
+      if (!receipt) {
+        const last = (JSON.parse(r.history) as { state: string; at: number }[]).filter((h) => h.state === 'Minting').at(-1)?.at ?? r.updated_at;
+        if (now() - last > DROPPED_AFTER_SECS) update(r, { error: `no receipt for ${r.dest_tx} after ${DROPPED_AFTER_SECS / 60} min; needs manual review (the relayer will not resubmit automatically)` });
+        return; // not mined yet
+      }
+      const parsed = validateAttested(r, r.message!);
       const v = await verifyBaseMint(r.dest_tx as Hex, `0x${parsed.mintRecipient.slice(-40)}` as Hex, parsed.amount);
-      if (v.ok) update(r, { verified: 1, error: null }, 'Completed', `Verified USDC mint in Base block ${v.blockNumber}`);
-      else update(r, { error: `Base tx ${receipt.status}; expected USDC mint not found in logs` }, 'Failed');
+      if (v.ok) { update(r, { verified: 1, error: null }, 'Completed', `Verified USDC mint in Base block ${v.blockNumber}`); return; }
+      if (receipt.status === 'reverted' && (await isNonceUsed(r.nonce as Hex))) {
+        // Our tx lost a race to another relayer: find the winning tx and verify that instead.
+        const winner = await findMintTxByNonce(r.nonce as Hex);
+        if (winner && winner !== r.dest_tx) { update(r, { dest_tx: winner, error: null }, 'Minting', `Our tx reverted; nonce consumed by ${winner.slice(0, 10)}…`); return; }
+      }
+      update(r, { error: `Base tx ${receipt.status}; expected USDC mint not found in logs` }, 'Failed');
     }
   } catch (e) {
     const msg = e instanceof Error ? e.message.split('\n')[0]! : String(e);
+    if (e instanceof InvalidMessage) { update(r, { error: msg }, 'Failed', 'Attested message failed validation; not minted'); return; }
     // Transient errors (Iris 429/5xx, RPC hiccups) keep the state; we record the error and retry next tick.
     update(r, { error: msg.slice(0, 300) });
     if (/429/.test(msg)) kv.set('relayer_backoff_until', String(now() + 300));

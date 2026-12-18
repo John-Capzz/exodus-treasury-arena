@@ -11,6 +11,8 @@ import { relayOnce } from './relayer.ts';
 import { executeProposal, runCycle, scout } from './agents.ts';
 import { proposals, rawMarket, treasuryIds } from './views.ts';
 
+const RESOLVE_CHECK = ['NotAttempted', 'Ok', 'MissingPrimary', 'StalePrimary', 'MissingSecondary', 'StaleSecondary', 'Disagree', 'OutcomeSplit'];
+const MARKET_STATUS = ['Open', 'Resolved', 'Disputed', 'Unresolved', 'Void'];
 const log = (tag: string, ...a: unknown[]) => console.log(new Date().toISOString().slice(11, 19), `[${tag}]`, ...a);
 const errMsg = (e: unknown) => (e instanceof Error ? e.message.split('\n')[0] : String(e));
 
@@ -29,8 +31,10 @@ export async function resolveDue(): Promise<void> {
     if (status !== 0 && t - Number(kv.get(key) ?? 0) < 300) continue;
     kv.set(key, String(t));
     try {
-      const { hash, result } = await write<{ status: number; last_check: number }>(arenaClient(d.arena, stellarKeypair('orbit-deployer')), 'resolve', { market: BigInt(id) });
-      log('resolve', `market #${id} → status ${result.status}, check ${result.last_check}`, hash);
+      // `resolve` returns the ResolveCheck (repr u32); the market's new status is read back from chain state.
+      const { hash, result } = await write<number>(arenaClient(d.arena, stellarKeypair('orbit-deployer')), 'resolve', { market: BigInt(id) });
+      const after = await rawMarket(id);
+      log('resolve', `market #${id} → check ${RESOLVE_CHECK[Number(result)] ?? result}, status ${MARKET_STATUS[Number(after?.status)] ?? after?.status}`, hash);
     } catch (e) { log('resolve', `market #${id} failed:`, errMsg(e)); }
   }
 }

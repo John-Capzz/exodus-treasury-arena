@@ -15,7 +15,7 @@ Network: **Stellar Testnet** (`Test SDF Network ; September 2015`) and **Base Se
 | Events observed | USDC `approve` (contract → TMM), `transfer` (contract → TMM, 10,000,000 stroops), `burn`, MessageTransmitter `message_sent`, TMM `deposit_for_burn` (depositor = probe contract, amount 1,000,000 in 6 decimals, destination domain 6, max_fee 0, finality 2000) |
 | Circle Iris attestation | `status: complete`, `cctpVersion: 2`, eventNonce `0x124374d89f7eed521f54ad6d75e701b8305cd86b4b1e2c82df1008c8c5e6c107`. Query: `https://iris-api-sandbox.circle.com/v2/messages/27?transactionHash=93584e39e9013dc849d7f220142aec48c0c840e4ae273cc7017a02615ab5655c` |
 | Message sender in the CCTP message | Decodes to the probe contract (unit test `packages/core/test/cctp.test.ts`) |
-| Destination mint on Base Sepolia | **Pending.** The relayer `0x04D9e253D821DF2329aF690790c108eF003b58DF` needs Base Sepolia ETH for gas |
+| Destination mint on Base Sepolia | ✅ `receiveMessage` tx [`0xebca6e8bd87192055a7e51d7c5aff1d7d116e4339c980ae923c9e934aaadb0bc`](https://sepolia.basescan.org/tx/0xebca6e8bd87192055a7e51d7c5aff1d7d116e4339c980ae923c9e934aaadb0bc), block 73401777, status success. The USDC `Transfer` mint log to `0x04d9…58df` is exactly 1,000,000 (6 dec) and the nonce shows as used (2026-12-18) |
 
 **Conclusion:** the treasury contract can initiate CCTP burns itself. The intermediary-account fallback is **not needed**.
 
@@ -53,7 +53,7 @@ Proposal #2 on the demo treasury, by the careful agent **Vega**:
 | Approved by the owner | [`3ba62fa59502a80a4536c24b564cf326b8ad8458fb4d422d0790f966b73d2b25`](https://stellar.expert/explorer/testnet/tx/3ba62fa59502a80a4536c24b564cf326b8ad8458fb4d422d0790f966b73d2b25) |
 | Executed: **the treasury contract burns 6 USDC via CCTP** to Base Sepolia (domain 6) | [`d79464a956419e38c58bcd8cce6b99a0b466f202272b3e9eeef103444ede76cb`](https://stellar.expert/explorer/testnet/tx/d79464a956419e38c58bcd8cce6b99a0b466f202272b3e9eeef103444ede76cb) |
 | Circle attestation | `complete` about 13 s after the burn; nonce `0x952d7abee34facd980cf07dc3af9f41a7c78ca6a16611e82a6b262ddbe2cf6fd` |
-| Base Sepolia mint | **Pending: AwaitingGas.** The relayer has no Base Sepolia ETH yet. This transfer is NOT reported as completed |
+| Base Sepolia mint | ✅ `receiveMessage` tx [`0x38fd6a073c058af4a7c0a1383c39fd3cf6f0bd81fbbc6c026b99c3cae2e53108`](https://sepolia.basescan.org/tx/0x38fd6a073c058af4a7c0a1383c39fd3cf6f0bd81fbbc6c026b99c3cae2e53108), block 73401788, status success. The USDC mint log to `0x04d9…58df` is exactly 6,000,000 (6 dec) and the nonce is used. State: **Completed, verified** |
 
 Approval was signed with the local testnet owner identity (`scripts/owner.ts`); the UI path signs the same call from the owner's wallet.
 
@@ -64,3 +64,23 @@ The aggressive agent **Rigel** proposed 11 USDC (above the 10 USDC per-transacti
 ## Arena (2026-12-18)
 
 Three missions and five oracle-resolved markets were created by `scripts/seed-missions.ts`, with strikes taken from live Reflector prices. First market tx: [`a114c8be…9dda`](https://stellar.expert/explorer/testnet/tx/a114c8be99a05bc9f69b00fe6685982200ef226c4648c6c416f60023daab9dda). Forecasts were placed from two test identities, for example [`586d2527…4ec8`](https://stellar.expert/explorer/testnet/tx/586d2527ad7632396ecb04a22f92140fe30e2e9f7f48bcb9aee8968df5fd4ec8).
+
+## CCTP mint completion (2026-12-18, after relayer funding)
+
+- **Relayer funding.** The user funded `0x04D9e253D821DF2329aF690790c108eF003b58DF` with Base Sepolia test ETH; on-chain balance before minting was 0.3 ETH (nonce 0).
+- **Preflight.** `scripts/cctp-preflight.ts` is read-only. It checks four things:
+  - the Iris attestation is complete;
+  - the decoded destination domain (6), recipient and amount match the recorded burn;
+  - the nonce is unused;
+  - a simulated `receiveMessage` returns `true`.
+- **Mint.** Done by the product relayer (`packages/core/src/relayer.ts`, `scripts/relay-once.ts`). Exactly 2 Base transactions were sent (relayer nonce 0 → 2).
+- **Verification.** `scripts/verify-mints.ts` checks each receipt is `success`, that it contains the USDC mint log to the recipient for the exact amount, and that `usedNonces` is set. The recipient's Base Sepolia USDC balance is 7.000000 = 1 + 6.
+
+## Oracle-resolved markets (2026-12-18)
+
+| Market | Result |
+|---|---|
+| #1 ETH above $1420 | Resolved **YES**. Reflector $1425.63, RedStone $1426.00, deviation 2 bps |
+| #4 BTC above strike | Resolved **YES**. Reflector $44,574.08, RedStone $44,492.74, deviation 18 bps |
+| #5 XLM (Reflector only) | Resolved **NO** from Reflector history |
+| #2 ETH below | **Unresolved / StaleSecondary**. The resolver ran about 7.5 h late (the worker was stopped), and RedStone only exposes its latest price, so the contract refused to resolve. This is the guard working as designed; the market can be voided after 24 h |

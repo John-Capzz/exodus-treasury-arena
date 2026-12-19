@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 
 const BASE = (process.env.ORBIT_URL ?? 'http://localhost:3100').replace(/\/$/, '');
 const HERE = dirname(fileURLToPath(import.meta.url));
-const OUT = resolve(HERE, '../../../docs/screenshots');
+const OUT = process.env.SMOKE_OUT ? resolve(process.env.SMOKE_OUT) : resolve(HERE, '../../../docs/screenshots');
 const SHOTS = process.env.SMOKE_SHOTS !== '0';
 const ONLY = process.env.SMOKE_ONLY ?? 'all';
 const TOUR_KEY = 'orbit.tour.v1';
@@ -163,7 +163,10 @@ async function waitStep(page, step, timeout = 30000) {
 async function spotlightFound(page, timeout = 45000) {
   // The spotlight ring renders once the target element is found and measured.
   return page
+    // Two rings can coexist briefly (outgoing + incoming step); wait for any visible one.
     .locator('[data-testid="tour"] .ring-1')
+    .filter({ visible: true })
+    .first()
     .waitFor({ state: 'visible', timeout })
     .then(() => true)
     .catch(() => false);
@@ -225,6 +228,8 @@ async function tourFlow(page, issues, vpName) {
   expectTrue(issues, (await page.getByTestId('tour-card').count()) === 0, 'tour reappeared after reload');
 
   await page.goto(BASE + '/settings', { waitUntil: 'domcontentloaded' });
+  // A CDN can serve the static HTML before React hydrates; wait so the click is not lost.
+  await settle(page);
   await page.getByTestId('restart-tour').click();
   expectTrue(issues, (await tourStep(page)) === 'welcome', 'restart from Settings did not open the tour at "welcome"');
   await page.keyboard.press('Escape');
@@ -402,7 +407,8 @@ async function main() {
       await page.goto(BASE + '/does-not-exist', { waitUntil: 'domcontentloaded' });
       await page.getByText('Out of orbit').waitFor({ timeout: 30000 });
       await shot(page, 'not-found-desktop', false);
-      const real = issues.filter((x) => !/HTTP 404 \/does-not-exist/.test(x) && !/404 \(Not Found\)/.test(x));
+      // The document's own 404 shows as a console error; over HTTP/2 Chrome omits the reason phrase ("404 ()").
+      const real = issues.filter((x) => !/HTTP 404 \/does-not-exist/.test(x) && !/status of 404 \((Not Found)?\)/.test(x));
       results.push({ name: '/does-not-exist (404 page)', viewport: 'desktop', ok: real.length === 0, issues: real });
       log(`${real.length ? 'FAIL' : 'pass'}  desktop /does-not-exist (404 page)${real.length ? '\n      ' + real.join('\n      ') : ''}`);
       await ctx.close();

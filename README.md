@@ -11,7 +11,7 @@ Built for Stellar Hacks: Full Orbit 2026. **Testnet only (Stellar Testnet + Base
 | | |
 |---|---|
 | **Who it is for** | Small DAOs, crypto-native teams and treasury operators who want agents to *suggest* treasury moves while a human keeps the final say and an on-chain policy enforces hard limits. Also forecasters who want a scored, oracle-resolved arena whose crowd signal actually feeds a decision. |
-| **Public demo** | See [Public demo](#public-demo-hosted-mode) below (keyless, wallet-signed; Stellar Testnet). |
+| **Public demo** | **https://orbit-treasury-arena.vercel.app** (keyless, wallet-signed; Stellar Testnet). What it can and cannot do: [Public demo](#public-demo-hosted-mode) |
 | **Run it yourself** | `npm install && npm run demo` → http://localhost:3100 ([details](#7-run-it-locally)) |
 | **Test it without the developer's wallet** | Deploy your own treasury from the UI and own every action: [`docs/user-testing-guide.md`](docs/user-testing-guide.md) |
 | **Evidence** | Contract IDs and tx hashes below; full list in [`docs/submission-evidence.md`](docs/submission-evidence.md) |
@@ -90,7 +90,7 @@ docs/             architecture, evidence, testing, security, status, open issues
 
 ## Public demo (hosted mode)
 
-The public deployment runs ORBIT in **hosted mode** (`ORBIT_MODE=hosted`, automatic on Vercel):
+The public deployment at **https://orbit-treasury-arena.vercel.app** runs ORBIT in **hosted mode** (`ORBIT_MODE=hosted`, automatic on Vercel):
 
 - **No private keys on the server.** Every write (forecast, deploy a treasury, approve, reject, execute, pause, policy, deposit, withdraw) is signed by **your own** Stellar wallet in the browser, on Testnet.
 - **No background worker.** Read requests trigger a throttled (30 s), keyless catch-up: index new contract events, discover CCTP burns, poll Circle's public attestation API and verify mints on Base Sepolia.

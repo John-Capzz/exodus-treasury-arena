@@ -9,12 +9,12 @@ The rules page is unchanged ("Last updated December 9, 2026"). Source of every r
 
 | Requirement (DoraHacks detail + Official Rules) | Evidence | Status |
 |---|---|---|
-| Public GitHub/GitLab/Bitbucket repo with the full source | Repo `orbit-treasury-arena` (created in the release step) | See the GitHub section of the handover |
+| Public GitHub/GitLab/Bitbucket repo with the full source | https://github.com/John-Capzz/orbit-treasury-arena (public) | Done |
 | README: what it does, who it is for | `README.md` intro + "Who it is for" | Done |
 | How to run: setup steps, env vars (no secrets), **one command** | README §7: `npm install && npm run demo`; env-var table (names only); verified from a clean clone | Done |
 | Honest disclosure of unfinished or mocked parts | README §12, `implementation-status.md`, `open-issues.md` | Done |
 | Runs on Stellar testnet or mainnet **with contract IDs or transaction hashes** | README §4 and §9, `submission-evidence.md` (22 tx hashes re-verified on 2026-12-19) | Done |
-| A live link works too (optional) | Hosted demo (Vercel), keyless and labelled | See the Vercel section of the handover |
+| A live link works too (optional) | https://orbit-treasury-arena.vercel.app (hosted, keyless, labelled; smoke 33/33) | Done |
 | Demo video (optional) | — | Not made (optional) |
 | Only work done during the submission period is scored | Git history starts 2026-12-14 or later | Done |
 | No exposed secrets | Gitleaks over the history + tree; bundle scan | Done (2 documented false positives) |
@@ -27,7 +27,7 @@ The rules page is unchanged ("Last updated December 9, 2026"). Source of every r
 - [ ] I am prepared for Didit KYC, a W-8BEN/W-9 and a Stellar payout address if I win (within 14 days).
 
 ## Repository
-- [ ] Public GitHub repo containing the full source (release step).
+- [x] Public GitHub repo containing the full source: https://github.com/John-Capzz/orbit-treasury-arena
 - [x] Licence file: **Apache-2.0** (`LICENSE`).
 - [x] Git history shows the work was done during the submission period (from 2026-12-14 16:00 UTC).
 - [x] Third-party attributions: dependencies keep their own licences; Circle CCTP addresses are public protocol contracts.
@@ -58,7 +58,7 @@ The rules page is unchanged ("Last updated December 9, 2026"). Source of every r
 
 ## DoraHacks (human)
 - [ ] Registered on DoraHacks (own account; only one account).
-- [ ] BUIDL created: name, description, repo link (required), live link, contract IDs.
+- [ ] BUIDL created: name, description, repo link (required): https://github.com/John-Capzz/orbit-treasury-arena, live link: https://orbit-treasury-arena.vercel.app, contract IDs.
 - [ ] Rules page re-checked within 24 h of submitting.
 - [ ] Submitted before 2026-12-29 20:00 UTC.
 - [ ] After submitting: page reloaded, repo link opens, the submission appears as submitted.

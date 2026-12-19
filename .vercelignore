@@ -1,0 +1,22 @@
+# Never upload local secrets, keys or state to Vercel (defence in depth; deploy from a clean checkout).
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.secret
+secrets/
+.stellar/
+identity/
+*keypair*.json
+*wallet*.json
+key_store.json
+data/
+*.sqlite
+*.sqlite3
+*.db
+.claude/
+node_modules/
+**/.next/
+contracts/target/
+target/

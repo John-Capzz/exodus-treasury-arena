@@ -2,6 +2,8 @@
 
 **Checked:** 2026-12-18. **Method:** the full text of every page below was downloaded and read. DoraHacks pages are server-rendered. DoraHacks rejects some automated clients with HTTP 405; plain HTTP fetches with a browser user-agent worked.
 
+**Re-checked live: 2026-12-19** (release audit). The event page and Official Rules were fetched with a browser user-agent (HTTP 200). The rules still say "Last updated December 9, 2026". Timeline: Submission 2026/12/14 16:00 UTC → **Deadline 2026/12/29 20:00 UTC**. Submission requirement: a GitHub/GitLab/Bitbucket link. Judging is still Working product 30, Innovation 25, Market fit 25, Code quality 20. No changes were found.
+
 | Source | URL | Loaded? |
 |---|---|---|
 | Event detail | https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail | Yes |

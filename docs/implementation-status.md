@@ -1,4 +1,4 @@
-# Implementation status (2026-12-18)
+# Implementation status (release audit, 2026-12-19)
 
 Legend:
 - **Verified**: exercised end to end on testnet, or by automated tests against real data.
@@ -34,6 +34,11 @@ Legend:
 | Reputation and XP (evidence-based components, penalties, achievements) | **Verified** (formula) / **Partial** (live) | `scoring.test.ts`. Live forecasters have resolved forecasts, but nobody has 5+ yet |
 | API access control (loopback / admin token, rate limits) | **Verified** | curl: 403 for non-loopback `x-forwarded-for`, 429 rate limit |
 | Worker heartbeat and system health | **Verified** | `/api/overview.system` rendered on the dashboard |
+| Hosted (keyless) mode: privileged routes always 403, throttled keyless refresh, hosted labels in the overview | **Verified** | `hosted.test.ts`; hosted production build on a local port: config `mode: hosted`, 403 on all privileged routes (even with a token), overview without worker alerts; hosted smoke 33/33 |
+| Evidence snapshot (`config/evidence-snapshot.json`): export plus load into an empty read model | **Verified** | `hosted.test.ts`; a fresh hosted DB served 43 events, 6 explanations, 2 transfers, then indexed new events |
+| Burn discovery from `executed` events (owner-executed CCTP burns are tracked) | **Partial** | Code + unit tests for keyless relaying; no new live burn (that needs a wallet-signed execute) |
+| Hash-verified explanation publishing (`POST /api/explanations`) | **Verified** (unit) | `explanations.test.ts` (match, mismatch, malformed, oversized) |
+| Lapsed proposals shown as Expired (raw on-chain status kept) | **Verified** | `hosted.test.ts`; `/proposals/6` shows Expired + historical note |
 
 ## Web UI (`apps/web`)
 
@@ -46,10 +51,12 @@ Legend:
 | In-browser reason-hash verification | **Verified** | Smoke check: proposal #6 matches |
 | Create-market form validation, owner gating, wallet picker | **Verified** (up to signing) | Smoke checks |
 | Wallet-signed actions: approve, reject, pause, policy, recipients, agents, deposit, withdraw, deploy treasury, register, predict, claim | **Untested in a browser** | Needs the user's testnet wallet: see `testing-report.md` |
-| Execute button / modal | **Untested** | No proposal is in Approved state right now |
+| Owner-signed Execute (wallet) | **Partial** | Argument encoding verified by testnet simulation (owner caller accepted by auth; state errors as expected); browser signing needs the user's wallet |
+| Manual "Propose as an agent" form (tester's own treasury) | **Partial** | `propose` encoding verified by testnet simulation (→ Approved for 1 USDC under threshold); browser signing needs the user's wallet |
+| Server Executor button (local operator instance only) | **Untested** | No proposal is in Approved state right now |
 
 ## Not built (by decision)
 
 - LLM-based agents (deterministic rules by design; $0 and reproducible).
 - LayerZero / Axelar adapters (labelled as planned, not integrated).
-- Hosting (local-only recommended; server-held keys).
+- Server-key automation on the public host (by design: hosted mode is keyless; operator actions run locally).

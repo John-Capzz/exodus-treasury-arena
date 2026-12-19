@@ -1,6 +1,6 @@
-# Testing report (2026-12-18)
+# Testing report (release audit, 2026-12-19)
 
-This covers the final integration regression after the redesign and the engineering work. Everything ran on the developer machine (Windows 11, Node 26.1, Rust 1.92.0, stellar-cli 30.1.0) against **Stellar Testnet** and **Base Sepolia**. No mainnet, no real funds.
+This is the final release regression, run before publication. Everything ran on the developer machine (Windows 11, Node 26.1, Rust 1.92.0, stellar-cli 30.1.0) against **Stellar Testnet** and **Base Sepolia**. No mainnet, no real funds.
 
 **Status legend**
 
@@ -10,7 +10,7 @@ This covers the final integration regression after the redesign and the engineer
 | Failed | Ran and failed. |
 | Blocked | Could not run; the reason is given. |
 | Not tested | Not run. |
-| Partially verified | Some paths ran; others are covered only by code or unit tests. |
+| Partially verified | Some paths ran; others are covered only by code, unit tests or simulation. |
 
 This report is not a security audit. See `security-review.md`; ORBIT has not been professionally audited.
 
@@ -18,82 +18,61 @@ This report is not a security audit. See `security-review.md`; ORBIT has not bee
 
 | Command | Outcome |
 |---|---|
-| `npm test` (vitest in `packages/core`, then `cargo test` in `contracts/`) | 57/57 vitest passed (incl. 4 strike-encoding tests added with the redesign). Cargo: 72 passed, 3 ignored, 0 failed. |
-| `npm run typecheck` (core + web `tsc --noEmit`) | Clean. |
-| `npx eslint .` in `apps/web` | Clean. |
-| `npm run build` (`next build`) | Passed; every `/api/*` route is dynamic. |
-| `ORBIT_AGENT_MINUTES=0 npm run demo` | Production server + worker up on `127.0.0.1:3100`; agent loop paused. |
-| `node apps/web/e2e/smoke.mjs` (against the production build, after the "Daylight Orbit" redesign) | **33/33 passed**, with fresh screenshots written to `docs/screenshots/`. The tour check follows the new step order (welcome → Arena → agents → treasury → approvals → cross-chain); the mobile run now covers four steps instead of two. |
-| `curl` checks on the API (see below) | All as expected. |
-
-During this regression, `npm test` failed in its cargo half. From the repo root, rustup ignored `contracts/rust-toolchain.toml` and picked rustc 1.88. The script now runs `cd contracts && cargo test`, so the pinned 1.92.0 is used. No test was changed.
+| `npm test` (vitest in `packages/core`, then `cargo test` in `contracts/`) | **Passed.** 67/67 vitest (10 files; new: `hosted.test.ts` 5, `explanations.test.ts` 3, 2 keyless-relayer cases). Cargo: 72 passed, 3 ignored (known contract issues), 0 failed |
+| `npm run typecheck` | **Passed.** It now runs `next typegen` first: a fresh clone failed before this fix because Next's global route types did not exist yet |
+| `npx eslint .` in `apps/web` | **Passed** (clean) |
+| `npm run build` | **Passed.** All `/api/*` routes dynamic. Server traces include `config/testnet.json` and `config/evidence-snapshot.json` |
+| `node apps/web/e2e/smoke.mjs`, local mode (`npm run demo`, port 3100) | **33/33 passed**; fresh screenshots in `docs/screenshots/` |
+| `node apps/web/e2e/smoke.mjs`, **hosted mode** (`ORBIT_MODE=hosted`, empty DB, port 3200) | **33/33 passed**. The create-market check is replaced by a hosted check: banner shown, operator actions labelled, 3 privileged routes → 403 with a guessed admin token |
+| **Clean clone** (`git clone` → `npm ci` → `npm run typecheck` → `npm test` → `ORBIT_AGENT_MINUTES=0 PORT=3300 npm run demo`) | **Passed** after the typecheck fix. `npm ci` installed 864 packages from the lockfile; the demo built itself on first start. A fresh read model was seeded from the snapshot (7 proposals with verified reasoning, transfer Completed ✓, no alerts). Smoke against the clone: **33/33** |
+| `npm audit --omit=dev` | 29 advisories (8 high, 9 moderate, 12 low), **all** transitive in Stellar Wallets Kit's bundled browser SDKs (Reown/WalletConnect → zod, NEAR, Solana). next, the Stellar SDK and viem are unaffected. Documented (open-issues #19) |
+| Gitleaks 8.30.1: full git history + working tree | 2 findings, both public contract addresses (false positives, recorded in `.gitleaksignore`); everything else was in gitignored build output. Re-run after the final commit: see the release gate |
+| Browser-bundle scan (`.next/static`) | **Passed**: no Stellar secret seeds, no key-file names, no key loaders, no `NEXT_PUBLIC_*` variables in the source |
+| On-chain evidence re-verification | **Passed**: 22/22 Stellar tx hashes successful (Horizon), 2/2 Base mints successful, both CCTP nonces consumed (`usedNonces = 1`), 4/4 contracts exist, both live Wasm hashes match `config/testnet.json` |
+| TTL extension (`stellar contract extend`, testnet XLM) | **Passed**: 4 txs; `check-ttl.ts` → 30.0 days left for the arena and treasury instances |
 
 ## Results
 
 | Area | Test | Result | Evidence | Remaining issue |
 |---|---|---|---|---|
-| Contracts | Treasury unit tests (auth, policy, Guardian at propose + execute, replay, expiry, pause, withdraw, CCTP burn) | Passed | `cargo test`: 42 passed, 1 ignored | T-09 ignored test documents a known bug (`contract-review.md`) |
-| Contracts | Arena unit tests (missions, markets, predict, two-oracle resolve, stale/void, claim) | Passed | `cargo test`: 30 passed, 2 ignored | A-01 and A-03 ignored tests document known bugs; fixing them needs a redeploy |
-| Contracts | Deployed contracts reachable, TTL | Passed | `scripts/check-ttl.ts`: about 6.5 days left on 2026-12-18 | TTL must be extended before judging (user action) |
-| CCTP | Message parse / layout (nonce, recipient, amount, fees) | Passed | `cctp.test.ts` (8) with a real message fixture | — |
-| CCTP | Relayer state machine (restart, duplicate nonce, wrong recipient/amount/domain, 429 backoff, revert, race, missing receipt) | Passed | `relayer.test.ts` (15) | — |
-| CCTP | Live Stellar → Base Sepolia transfers | Passed | Two burns minted and independently verified: `0xebca6e8b…` (1 USDC) and `0x38fd6a07…` (6 USDC). `/api/transfers` shows both `Completed`, `verified: true`. Relayer EVM nonce 0→2 (no duplicates). | — |
-| Agents | Strategist, explanation hash = on-chain `reason_hash`, dedupe, HOLD | Passed | `agents.test.ts` (10) | Dedupe not triggered live (no matching signal since the fix) |
-| Agents | Live cycle | Partially verified | Live Vega cycle returned HOLD (oracle deviation 67 bps). Earlier live proposals #1–#6 exist on-chain. | Auto-generation is kept off (`ORBIT_AGENT_MINUTES=0`) by design |
-| Resolver | Resolve / retry / void policy | Passed | `resolver.test.ts` (9); live: markets #1 and #4 resolved YES, #5 resolved NO, #2 voided (`a33c2a23…`) | — |
-| Indexer | More than 5 contracts, per-group cursors, failure reporting | Passed | `indexer.test.ts` (4, 12 contracts) | — |
-| Scoring | XP, reputation components, achievements, provisional ranks | Passed | `scoring.test.ts` (7) | Nobody has 5+ resolved forecasts yet, so every forecaster rank is provisional |
-| API | Read endpoints (`overview`, `agents`, `leaderboard`, `markets`, `proposals`, `transfers`, `config`, `audit`) | Passed | HTTP 200 on the production server; overview has no alerts, worker heartbeat current, agent loop `paused` | — |
-| API | Privileged guard | Passed | `POST /api/markets` with `x-forwarded-for: 8.8.8.8` → 403 | Host check is defence-in-depth only (`security-review.md`) |
-| API | Rate limit | Passed | A second `POST /api/sync` within 3 s → 429 | Limits are in-memory and per-process |
-| API | 409 duplicate response on agent cycle | Partially verified | Code + unit test of `findDuplicate` | Not triggered over HTTP live |
-| Web | 12 routes + 404, desktop (1440 px) and mobile (390 px), no console errors | Passed | `smoke.mjs` route checks (25) | — |
-| Web | Guided tour (auto-start, next/back/keys, spotlight, skip, persist, restart), desktop + mobile | Passed | `smoke.mjs` | — |
-| Web | Reason-hash verifier modal (proposal #6) | Passed | `smoke.mjs` | — |
-| Web | Create-market and add-treasury validation; owner controls disabled without a wallet | Passed | `smoke.mjs` (no submission) | — |
-| Web | Command dashboard: approvals gated, orbital flow drawn from live data | Passed | `smoke.mjs`; `docs/screenshots/command-desktop.png` | — |
-| Web | Wallet picker opens | Passed | `smoke.mjs` | — |
-| Web | Mobile navigation | Passed | `smoke.mjs` | — |
-| Web | Wallet-signed actions (approve, reject, pause, policy, recipients, agents, deposit, withdraw, deploy treasury, register, predict, claim) | Blocked | Needs the user's own testnet wallet extension; never signed on the user's behalf | See the manual test script below |
-| Web | Execute modal | Blocked | No proposal is in `Approved` state; approving #4 or #6 would start a real 6 USDC CCTP transfer, which needs the user's decision | — |
-| Web | 403 / 409 / 429 error toasts in the UI | Partially verified | API side verified by curl; the UI path is verified by code review only | — |
-| Security | Secret scan of the pending changes (Stellar secret seeds, hex private keys, `.env`) | Passed | 47 pending text files: no `S…` 56-character seeds, no 64-hex keys, no key/mnemonic keywords, no `.env` tracked or pending | Scan the full history again before publishing |
+| Contracts | Treasury unit tests (auth, policy, Guardian at propose + execute, replay, expiry, pause, withdraw, CCTP burn) | Passed | `cargo test`: 42 passed, 1 ignored | T-09 ignored test documents a known bug |
+| Contracts | Arena unit tests | Passed | `cargo test`: 30 passed, 2 ignored | A-01 and A-03 need a redeploy |
+| Contracts | Owner-signed `execute` and agent `propose` encodings used by the new UI | Partially verified | Testnet **simulation** (never signed or sent): propose → Approved; owner execute on non-approved → `InvalidState`; stranger → `Unauthorized`; executed → `AlreadyExecuted`; lapsed #6 → `InvalidState` | Browser signing needs the user's wallet |
+| CCTP | Message parsing, relayer state machine | Passed | `cctp.test.ts` (8), `relayer.test.ts` (17) | — |
+| CCTP | Keyless relaying (hosted): tracks attestation, never submits, still verifies someone else's mint | Passed | 2 new relayer tests | — |
+| CCTP | Live Stellar → Base Sepolia transfers | Passed | Two verified mints; nonces consumed on MessageTransmitterV2 | — |
+| Agents | Strategist, reason hash, dedupe | Passed | `agents.test.ts` (10) | — |
+| Agents | Live cycle | Partially verified | A live Vega cycle on 2026-12-19 produced proposal #7 (AwaitingApproval). It was triggered unintentionally by a security probe; see S-19 | #7 expires unapproved |
+| Evidence | Snapshot export/import; cursors and worker state excluded | Passed | `hosted.test.ts` | — |
+| Evidence | Explanation publishing only on a hash match | Passed | `explanations.test.ts` | — |
+| Proposals | Lapsed AwaitingApproval shown as Expired, on-chain status kept | Passed | `hosted.test.ts`; screenshot of `/proposals/6` (hosted) | — |
+| API | Read endpoints | Passed | HTTP 200 in local, hosted and clean-clone runs | — |
+| API | Privileged guard, local mode | Passed | curl: non-loopback `x-forwarded-for` → 403; foreign `Host` → 403; foreign `Origin` → 403; same-origin localhost → validation (400) | — |
+| API | Privileged guard, hosted mode | Passed | curl + smoke: 403 on all three routes, also with `x-orbit-admin-token` | — |
+| API | CORS | Passed | Preflight `OPTIONS` from a foreign origin returns no `Access-Control-Allow-*`; GET responses carry none | — |
+| API | Input validation | Passed | Bad address → 400; bad treasury id → 400 | — |
+| API | Rate limit | Passed | A second `POST /api/sync` within 3 s → 429 (earlier round) | Per-instance limits |
+| Web | 12 routes + 404, desktop and mobile, no console errors | Passed | Smoke, three runs (local, hosted, clean clone) | — |
+| Web | Tour, verifier modal, form validation, owner gating, wallet picker, mobile nav | Passed | Smoke | — |
+| Web | Hosted labels (banner, "Local operator only", operator tools collapsed, "Meet the agents") | Passed | Hosted smoke + screenshots | — |
+| Web | Wallet-signed actions (approve, reject, owner execute, manual propose, pause, policy, recipients, agents, deposit, withdraw, deploy, register, predict, claim) | Blocked | Needs the user's own testnet wallet; Claude never signs for the user | `docs/user-testing-guide.md` |
+| Security | Secret scans (pending files, history, bundle) | Passed | See the commands above | — |
 
-## User journeys
+## User journeys (see `docs/user-testing-guide.md`)
 
-| Journey | Status | Notes |
-|---|---|---|
-| A. Visitor explores the landing page, tour and dashboards | Passed | Smoke routes + tour |
-| B. Player registers, forecasts and claims | Partially verified | Forecasts placed from CLI identities live. Browser signing not tested. Claim tested by contract tests only. |
-| C. Agent signal → proposal → Guardian → owner decision | Passed (live via CLI/worker) | Proposals #1–#6; Guardian rejections #1, #3, #5; #2 approved and executed |
-| D. Approved proposal → CCTP burn → attestation → Base mint → verified | Passed | Two verified mints |
-| E. Market resolution with two oracles, and void when impossible | Passed | Markets #1, #2, #4, #5 |
-| F. Owner pauses / changes policy from the browser | Blocked | Needs the user's wallet |
-| G. Leaderboard and reputation reflect verified outcomes | Partially verified | Formula verified; live data is still provisional |
+| # | Journey | Status | Notes |
+|---|---|---|---|
+| 1 | Look around, guided tour | Passed | Smoke (desktop all six steps; mobile four steps then skip) |
+| 2 | Check the evidence (transfers, reason-hash verifier, historical #4/#6) | Passed | Smoke + on-chain re-verification |
+| 3 | Connect a wallet | Partially verified | The wallet picker opens without errors; an actual connection needs a wallet extension |
+| 4 | Register and forecast | Partially verified | Live forecasts exist from CLI identities; browser signing not run |
+| 5 | Deploy your own treasury | Blocked | Needs the user's wallet signature |
+| 6 | Set policy and allowlists | Blocked | Needs the user's wallet |
+| 7 | Deposit | Blocked | Needs the user's wallet and test USDC |
+| 8 | Authorise yourself as an agent and propose | Partially verified | `propose` encoding simulated on testnet; signing needs the wallet |
+| 9 | Guardian rejection | Passed (live via agents) | Rejections #1, #3, #5 on-chain; same contract path for manual proposals |
+| 10 | Approve / reject / execute as owner | Partially verified | Approve + server execute of #2 live (earlier); owner-execute encoding simulated; signing needs the wallet |
+| 11 | Pause / unpause | Blocked | Contract tests only; needs the user's wallet |
+| 12 | Withdraw | Blocked | Contract tests only; needs the user's wallet |
 
-## Manual test script (wallet signing)
-
-Use a **testnet-only** wallet (for example Freighter on Testnet) holding no real assets. Never share its secret key. Start the app with:
-
-```powershell
-$env:ORBIT_AGENT_MINUTES=0; npm run demo
-```
-
-Then open `http://127.0.0.1:3100`.
-
-**Owner flow** (the wallet must be the treasury owner; otherwise the owner controls stay disabled, which is the correct behaviour):
-
-1. Connect the wallet. The header shows the address and the network as Testnet.
-2. On **Treasury → Policy**, change the per-transaction cap. Sign. Check the transaction on stellar.expert and that the new value shows after the next sync.
-3. On **Proposals → #4 or #6**, choose **Reject** for one of them and sign. The status becomes `Rejected`.
-   - Approving the other one starts a real 6 USDC testnet CCTP transfer to Base Sepolia. Do this only if you want a third live transfer.
-4. Press **Pause**, sign, and check that the dashboard shows the paused alert. Then press **Unpause** and sign.
-5. Optional: deposit 1 testnet USDC, then withdraw it.
-
-**Player flow** (any testnet wallet with XLM from Friendbot):
-
-1. Connect. On **Arena**, press **Register** and sign.
-2. Open an open market and place a forecast. Sign. Check that the forecast appears on the market detail page.
-3. After the market resolves, press **Claim** and sign. XP should update on the **Leaderboard**.
-
-Record each transaction hash in `docs/submission-evidence.md`.
+Journeys marked **Blocked** are not failures: they need a human-held testnet wallet, and the release policy forbids signing on the user's behalf.

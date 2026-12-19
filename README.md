@@ -6,7 +6,15 @@ ORBIT connects oracle-resolved prediction markets, deterministic strategy agents
 
 > People predict. Agents strategise. Humans govern. Smart contracts enforce. Blockchains execute.
 
-Built for Stellar Hacks: Full Orbit 2026. **Testnet only. Prediction points are virtual and non-redeemable. This is not a betting product.**
+Built for Stellar Hacks: Full Orbit 2026. **Testnet only (Stellar Testnet + Base Sepolia). No real funds. Prediction points are virtual and non-redeemable. This is not a betting product.**
+
+| | |
+|---|---|
+| **Who it is for** | Small DAOs, crypto-native teams and treasury operators who want agents to *suggest* treasury moves while a human keeps the final say and an on-chain policy enforces hard limits. Also forecasters who want a scored, oracle-resolved arena whose crowd signal actually feeds a decision. |
+| **Public demo** | See [Public demo](#public-demo-hosted-mode) below (keyless, wallet-signed; Stellar Testnet). |
+| **Run it yourself** | `npm install && npm run demo` → http://localhost:3100 ([details](#7-run-it-locally)) |
+| **Test it without the developer's wallet** | Deploy your own treasury from the UI and own every action: [`docs/user-testing-guide.md`](docs/user-testing-guide.md) |
+| **Evidence** | Contract IDs and tx hashes below; full list in [`docs/submission-evidence.md`](docs/submission-evidence.md) |
 
 ---
 
@@ -25,7 +33,7 @@ AI agents that hold money are usually "a wallet with spending limits". Nobody ca
    Each explanation is hashed (sha256), and the hash is stored on-chain as the proposal's `reason_hash`.
 4. **Guardian (on-chain).** The Soroban treasury contract checks every proposal against the owner's policy: per-tx cap, daily limit, allowed asset, chains and recipients, fee, balance, pause and minimum interval. A violation is **recorded on-chain as a rejection with a reason**. Proposals above the approval threshold wait for the owner.
 5. **Human approval.** The owner approves or rejects from their wallet.
-6. **Executor.** Executes approved proposals. The contract re-runs the Guardian at execution time and refuses double execution.
+6. **Executor.** Executes approved proposals: the owner from their wallet, or the agent's Executor on the operator's local instance. The contract re-runs the Guardian at execution time and refuses double execution.
 7. **CCTP.** The **treasury contract itself** burns USDC through Circle's TokenMessengerMinter. ORBIT's relayer then:
    - fetches the attestation from Circle's Iris;
    - validates domain, recipient and amount;
@@ -80,6 +88,17 @@ docs/             architecture, evidence, testing, security, status, open issues
 | Oracles | Reflector Pulse (primary, 24 h history), RedStone (cross-check, latest only) |
 | Cost | **$0**: public testnet RPCs, faucets, free open-source tooling. No paid APIs or LLMs |
 
+## Public demo (hosted mode)
+
+The public deployment runs ORBIT in **hosted mode** (`ORBIT_MODE=hosted`, automatic on Vercel):
+
+- **No private keys on the server.** Every write (forecast, deploy a treasury, approve, reject, execute, pause, policy, deposit, withdraw) is signed by **your own** Stellar wallet in the browser, on Testnet.
+- **No background worker.** Read requests trigger a throttled (30 s), keyless catch-up: index new contract events, discover CCTP burns, poll Circle's public attestation API and verify mints on Base Sepolia.
+- **Operator-only actions are disabled and labelled:** agent strategy cycles, market creation, the agent Executor, market resolution automation and Base mints need server-held testnet keys. They run on the operator's local instance (`npm run demo`). The API refuses them with HTTP 403 in hosted mode, even with an admin token.
+- **History survives RPC retention:** the instance starts from [`config/evidence-snapshot.json`](config/evidence-snapshot.json), a committed export of the public evidence (indexed contract events, agent explanations whose sha256 is the on-chain `reason_hash`, CCTP transfer progress, recent oracle signals). It contains no secrets.
+
+**The demo treasury's owner is a local CLI identity held by the developer**, so on the demo treasury you can read everything but not approve. To exercise every owner action yourself, **deploy your own treasury** (one wallet signature) — see [`docs/user-testing-guide.md`](docs/user-testing-guide.md).
+
 ## 7. Run it locally
 
 **Prerequisites:** Node.js **≥ 22.13** (tested on 26.1, which provides `node:sqlite`) and npm.
@@ -116,13 +135,18 @@ npm run demo        # one command: worker + production web app on http://localho
 | `EVM_RELAYER_PRIVATE_KEY` | Alternative to the key file (testnet only) |
 | `STELLAR_RPC_URL`, `STELLAR_HORIZON_URL`, `BASE_SEPOLIA_RPC_URL` | Override public endpoints |
 | `ORBIT_ROOT` | Repo root override |
+| `ORBIT_MODE` | `hosted` = public keyless mode (privileged routes always 403, no worker assumptions); `local` forces local mode on Vercel. Default: `hosted` when `VERCEL` is set, else `local` |
+| `ORBIT_SNAPSHOT` | `0` disables loading `config/evidence-snapshot.json` into an empty read model |
+
+No variable is required for the public demo. Never put a private key in a `NEXT_PUBLIC_*` variable; the app uses none.
 
 ## 8. Tests
 
 ```bash
-npm test            # core unit tests (vitest) + contract tests (cargo)
+npm test            # core unit tests (vitest, 64) + contract tests (cargo, 72)
 npm run typecheck
 npm run build
+node apps/web/e2e/smoke.mjs   # browser smoke (33 checks, desktop + mobile) against a running instance; needs Chrome
 ```
 
 Results and coverage: [`docs/testing-report.md`](docs/testing-report.md).
@@ -154,20 +178,24 @@ Results and coverage: [`docs/testing-report.md`](docs/testing-report.md).
 2. **Arena.** Open a market: the crowd consensus, live Reflector and RedStone readings and the resolution rule.
 3. **Agents.** Run Vega or Rigel. Watch the strategy, its factors and risks, and the Guardian dry-run.
 4. **Proposals.** Rigel's 11 USDC proposal *rejected on-chain (CapPerTx)*; Vega's 6 USDC proposal *awaiting approval*.
-5. **Approve** in the wallet. The Executor executes, and the treasury burns via CCTP.
+5. **Approve** in the wallet, then **Execute** (owner wallet, or the local Executor). The treasury burns via CCTP.
 6. **Cross-chain.** The lifecycle: Burned → Attested → Minting → **Completed (verified)**, with Stellar and Base links.
 7. **Activity.** The full audit trail, with the explanation hash matching the on-chain `reason_hash`.
 
 ## 12. Known limitations (honest disclosure)
 
 - **Not professionally audited.** An internal review and tests only ([`docs/security-review.md`](docs/security-review.md), [`docs/contract-review.md`](docs/contract-review.md)).
-- **Server-held testnet keys** for agents, the arena admin and the relayer: intended for a local instance. Privileged routes are loopback-only unless `ORBIT_ADMIN_TOKEN` is set.
+- **Server-held testnet keys** for agents, the arena admin and the relayer: local instance only. Privileged routes require a loopback socket, `Host` and `Origin` (or `ORBIT_ADMIN_TOKEN`), and are always refused in hosted mode. The public demo therefore cannot run agent cycles, create markets or submit Base mints.
+- **The demo treasury's owner key is a developer CLI identity** and there is no ownership transfer in the contract (by design). Judges test owner actions on a treasury they deploy themselves.
+- **Historical proposals #4 and #6** (6 USDC each) passed their deadline without approval. They are shown as *Expired*: the on-chain record still reads AwaitingApproval until any call touches it, and the contract marks them Expired on any later approve/execute, so no funds can move. **Proposal #7** (6 USDC, created 2026-12-19 during the release audit's API probe) waits for approval and expires on its own after 24 h; it was not approved.
+- **Wallet-kit dependency advisories:** `npm audit` reports issues in transitive browser-only dependencies of Stellar Wallets Kit (WalletConnect/Reown → zod, near/solana SDKs). No server-side package is affected; the only offered fix is a two-major downgrade of the kit.
+- **Hosted mode is per-instance:** serverless instances keep their read model in `/tmp`, rebuilt from the snapshot plus chain events; in-process rate limits are per instance.
 - **RedStone exposes only its latest price.** Two-source markets must be resolved within their skew window (2 h by default); otherwise they are voided (points refunded). The worker resolves on schedule and voids provably unresolvable markets.
 - **Virtual points are per account**, so fake accounts are possible. XP comes only from oracle-resolved correct forecasts; registration alone earns nothing.
 - **Agents are deterministic rules, not an LLM**, by design ($0 and reproducible).
-- **The read model** (`data/orbit.sqlite`) is local. Public RPC keeps about 7 days of events.
+- **The read model** (`data/orbit.sqlite`) is local. Public RPC keeps about 7 days of events; the committed evidence snapshot preserves the history for fresh clones and the hosted demo.
 - **More:** [`docs/open-issues.md`](docs/open-issues.md) and [`docs/implementation-status.md`](docs/implementation-status.md).
 
 ## License
 
-Not yet chosen. The repository owner will add a licence before publishing (see `docs/open-issues.md`).
+[Apache License 2.0](LICENSE).

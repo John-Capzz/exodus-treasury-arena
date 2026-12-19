@@ -1,7 +1,7 @@
 # ORBIT architecture (as built)
 
 > This is the as-built architecture. `technical-architecture.md` is the Phase 0 plan; where the two differ, this file is correct.
-> Last verified: 2026-12-18.
+> Last verified: 2026-12-19 (release audit).
 
 ## Overview
 
@@ -14,7 +14,7 @@ flowchart LR
     RED[(RedStone feeds)]
     TMM[Circle CCTP<br/>TokenMessengerMinter]
   end
-  subgraph ORBIT server - local
+  subgraph ORBIT server - local operator, or keyless hosted
     WORKER[worker<br/>indexer · resolver · executor · relayer · scout · agents]
     API[Next.js route handlers /api/*]
     DB[(SQLite read model<br/>events · explanations · transfers · signals)]
@@ -97,13 +97,30 @@ No historical price is ever invented.
 | Agent key (server) | propose, execute own proposals | contract (agent allowlist + Guardian) and the API guard |
 | Arena admin key (server) | create mission and market, void | contract (`require_admin`) and the API guard |
 | Anyone | resolve markets, register, predict, claim (own wallet) | contract rules |
-| API: privileged routes (`POST /api/markets`, `/api/agents/[id]/cycle`, `/api/proposals/[id]/execute`) | Require `ORBIT_ADMIN_TOKEN` (header `x-orbit-admin-token`) if set; otherwise loopback only (Next is bound to 127.0.0.1 and every `x-forwarded-for` hop must be loopback). Rate-limited | `apps/web/app/api/_lib/respond.ts` |
-| API: `POST /api/sync`, `POST /api/treasuries` | Public but rate-limited; treasuries are verified on-chain (USDC + TMM config) before indexing, max 20 | same |
+| Owner (wallet) | execute (as caller) | contract: `caller == owner` or the proposing agent; only Approved; Guardian re-run |
+| Any authorised agent address (incl. a tester's own wallet) | propose (manual form) | contract agent allowlist + Guardian |
+| API: privileged routes (`POST /api/markets`, `/api/agents/[id]/cycle`, `/api/proposals/[id]/execute`) | **Hosted mode: always 403.** Local mode: `ORBIT_ADMIN_TOKEN` (header `x-orbit-admin-token`) if set; otherwise loopback only. Next binds to 127.0.0.1, every `x-forwarded-for` hop must be loopback, and the `Host` and `Origin` headers must be loopback names. Rate-limited | `apps/web/app/api/_lib/respond.ts` |
+| API: `POST /api/sync`, `POST /api/treasuries`, `POST /api/explanations` | Public, keyless and rate-limited. Treasuries are verified on-chain (USDC + TMM config) before indexing, max 20. Explanations are stored only if their sha256 equals the proposal's on-chain `reason_hash` | same |
+
+## Deployment modes
+
+| | Local (operator) | Hosted (public demo) |
+|---|---|---|
+| How | `npm run demo` (worker + web on 127.0.0.1:3100) | Vercel (`VERCEL=1` ⇒ `ORBIT_MODE=hosted`), or `ORBIT_MODE=hosted` anywhere |
+| Keys | Stellar CLI keystore + `~/.orbit/evm-relayer.key` | **None** |
+| Background work | Worker: indexer 5 s, relayer 15 s, executor 20 s, resolver 30 s, scout 5 min, agents (optional) | None. API requests trigger `hostedRefresh()` at most every 30 s per instance: index → discover burns → poll Iris → verify mints (`relayOnce({ submit: false })`) |
+| Writes | Wallet-signed in the browser, plus operator server-key actions | Wallet-signed in the browser only |
+| Read model | `data/orbit.sqlite` | `/tmp/orbit.sqlite` per instance |
+| History | Indexed continuously | Seeded from `config/evidence-snapshot.json`, then indexed from its last ledger (or from the oldest retained ledger) |
+
+Serverless packaging: `next.config.ts` traces from the repo root (`outputFileTracingRoot`) and includes `config/testnet.json` and `config/evidence-snapshot.json` in every server bundle. `repoRoot()` recognises a bundle root by `config/testnet.json`. `node:sqlite` needs Node ≥ 22.13 (`engines`).
 
 ## Data and keys
 
 - `config/testnet.json`: deployed contract IDs, agent addresses and deploy tx hashes. Public, committed.
-- `data/orbit.sqlite`: local read model. Gitignored and rebuildable from chain events, except explanations and transfer history, which are evidence. Back it up before deleting it.
+- `data/orbit.sqlite`: local read model. Gitignored and rebuildable from chain events, except explanations and transfer history, which are evidence.
+- `config/evidence-snapshot.json`: committed public export of that evidence (`scripts/export-evidence.ts`): chain events, explanations, transfers, the latest 300 signals, decisions and `void_reason_*`. It never contains cursors, worker state or keys. It is loaded automatically into an empty read model (disable with `ORBIT_SNAPSHOT=0`).
+- **CCTP burns discovered from events:** a burn executed outside the local Executor (e.g. by an owner's wallet) is picked up from the treasury's `executed` event (`discoverBurns()`) and tracked like any other.
 - **Testnet keys:**
   - Stellar identities live in the Stellar CLI keystore (`orbit-deployer`, `orbit-owner`, `orbit-agent`, `orbit-agent-b`).
   - The EVM relayer key is in `~/.orbit/evm-relayer.key` or `EVM_RELAYER_PRIVATE_KEY`.

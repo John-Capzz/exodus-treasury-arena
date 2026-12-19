@@ -85,7 +85,7 @@ Three missions and five oracle-resolved markets were created by `scripts/seed-mi
 | #5 XLM (Reflector only) | Resolved **NO** from Reflector history |
 | #2 ETH below | **Unresolved / StaleSecondary**. The resolver ran about 7.5 h late (the worker was stopped), and RedStone only exposes its latest price, so the contract refused to resolve. This is the guard working as designed. The resolver then proved that resolution was impossible and **voided** the market on-chain: tx [`a33c2a23…`](https://stellar.expert/explorer/testnet/tx/a33c2a23c263f482b61c1e4b528662708f67049da779c884be91ddd04b3933fb) |
 
-## Screenshots (2026-12-18)
+## Screenshots (refreshed 2026-12-19)
 
 There are 35 real screenshots of the running app, at desktop (1440 px) and mobile (390 px) widths, in [`docs/screenshots/`](screenshots/):
 - every screen;
@@ -96,3 +96,30 @@ There are 35 real screenshots of the running app, at desktop (1440 px) and mobil
 - the 404 page.
 
 They were captured by `apps/web/e2e/smoke.mjs` against live testnet data. Nothing in them is mocked.
+
+## Release audit (2026-12-19)
+
+### Re-verification of every hash above
+- All 22 Stellar transaction hashes in this file, the README and `config/testnet.json` were fetched from Horizon: **22/22 successful**. The two 64-hex values that are not transactions are the Wasm hashes.
+- Base Sepolia mints `0xebca6e8b…` and `0x38fd6a07…`: receipts status `success` (blocks 73401777 and 73401788).
+- CCTP nonces `0x124374d8…` and `0x952d7abe…`: `MessageTransmitterV2.usedNonces = 1` for both, so each was minted exactly once.
+- Contracts `CAORTYKM…`, `CDDCFWW6…`, `CATVL3EX…` and `CDBN2HUX…` exist.
+- The live Wasm of the arena is `b39750cc…ce3a` and of the demo treasury `cf82ffea…1630`, matching `config/testnet.json`.
+
+### Storage TTL extension (testnet XLM, `orbit-deployer`, approved by the user)
+
+| Entry | Tx | New live-until ledger |
+|---|---|---|
+| Arena instance | [`6fdfaa03…`](https://stellar.expert/explorer/testnet/tx/6fdfaa03beb7a1c9293c39e3d976bf905dfff13b0444d5a4427037ef7d260726) | 6,846,272 |
+| Demo treasury instance | [`5e6b9d4d…`](https://stellar.expert/explorer/testnet/tx/5e6b9d4d42bb8528e627f799de5e1ddb6e88d017909cc40c247ca9f3d7d42cde) | 6,846,273 |
+| Arena Wasm | [`fcdec1fa…`](https://stellar.expert/explorer/testnet/tx/fcdec1fa0cb490c936ba26aec0a68883246e1d7ce34379190a5aa5c0bc9106a6) | 6,846,274 |
+| Treasury Wasm | [`9cf3212d…`](https://stellar.expert/explorer/testnet/tx/9cf3212d953a51520582e58d0f6787666e78186c9467139ef401859d6f089ca2) | 6,846,275 |
+
+### Proposal #7 (disclosure)
+On 2026-12-19, a security probe of the local API caused a live Vega cycle. The probe was a request with a spoofed `Host` header to the loopback-only agent-cycle route; the hole is now fixed (security-review S-19).
+- It created proposal **#7**: 6 USDC CCTP → Base Sepolia, Guardian passed, status **AwaitingApproval**.
+- Its reasoning is hash-verified like every other proposal.
+- It was **not approved** and expires on its own 24 h after creation. No funds moved.
+
+### Historical proposals #4 and #6
+Both passed their deadline without approval. The UI shows them as **Expired (historical)** and keeps the raw on-chain status ("AwaitingApproval") visible. A testnet simulation of an owner `execute` on #6 returns `InvalidState`, so no funds can move for them.

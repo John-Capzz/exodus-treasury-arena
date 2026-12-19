@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import type { ForecasterView, AgentView, MarketView, MissionView } from '@orbit/core/view-types';
+import { useHosted } from '@/lib/config';
 import { useApi, useNow } from '@/lib/use-api';
 import { useWallet } from '@/lib/wallet';
 import { fmtDate, fmtNum, shortAddr } from '@/lib/format';
@@ -106,7 +107,7 @@ export function ArenaView() {
             const list = d.filter((m) => bucket(m, now) === tab);
             if (list.length === 0)
               return (
-                <EmptyState title={`No ${TABS.find((t) => t.id === tab)!.label.toLowerCase()} markets`}>Check another tab, or an operator can create one in Operator tools below.</EmptyState>
+                <EmptyState title={`No ${TABS.find((t) => t.id === tab)!.label.toLowerCase()} markets`}>Check another tab. New markets are created by the arena operator.</EmptyState>
               );
             return (
               <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3" role="tabpanel">
@@ -332,8 +333,9 @@ function ResolvedRow({ m }: { m: MarketView }) {
 
 /** Calm, collapsible home for the operator-only create-market form. Open by default so the form is reachable. */
 function OperatorTools({ missions }: { missions: MissionView[] }) {
+  const hosted = useHosted();
   return (
-    <details open className="group card overflow-hidden">
+    <details open={!hosted} className="group card overflow-hidden" data-testid="operator-tools">
       <summary className="flex cursor-pointer list-none items-center gap-4 p-5 transition-colors hover:bg-ivory sm:p-6 [&::-webkit-details-marker]:hidden">
         <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-ink-750 text-fg-muted">
           <Icon name="gear" size={22} />
@@ -342,7 +344,11 @@ function OperatorTools({ missions }: { missions: MissionView[] }) {
           <span id="ops-h" className="block font-display text-[1.25rem] font-bold tracking-[-0.02em] text-navy">
             Operator tools
           </span>
-          <span className="block text-sm text-fg-faint">Create a market from the objective template. Only the arena operator can submit.</span>
+          <span className="block text-sm text-fg-faint">
+            {hosted
+              ? 'Local operator instance only: creating a market signs with the arena admin key, which this public demo does not hold.'
+              : 'Create a market from the objective template. Only the arena operator can submit.'}
+          </span>
         </span>
         <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-sunken text-fg-muted transition-transform duration-300 group-open:rotate-180">
           <svg width="14" height="14" viewBox="0 0 12 12">
@@ -351,7 +357,14 @@ function OperatorTools({ missions }: { missions: MissionView[] }) {
         </span>
       </summary>
       <div className="border-t border-line p-5 sm:p-7">
-        <CreateMarketForm missions={missions} />
+        {hosted ? (
+          <p className="max-w-2xl text-sm leading-relaxed text-fg-muted">
+            New markets are created by the arena admin on the operator’s local ORBIT instance (<code className="mono">npm run demo</code>), then appear here once indexed. Anyone can still
+            forecast, and resolution is permissionless on-chain: the arena contract checks Reflector (and RedStone) itself.
+          </p>
+        ) : (
+          <CreateMarketForm missions={missions} />
+        )}
       </div>
     </details>
   );

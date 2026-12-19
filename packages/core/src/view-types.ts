@@ -62,6 +62,10 @@ export type ProposalView = {
   marketId: number; // signal_ref
   reasonHash: string;
   status: ProposalStatus;
+  /** Status stored on-chain. Differs from `status` only when `lapsed`. */
+  onChainStatus?: ProposalStatus;
+  /** Past expires_at while still AwaitingApproval/Approved on-chain: no funds can move; the contract marks it Expired on the next approve/execute. */
+  lapsed?: boolean;
   reject: RejectReason;
   rejectText: string; // plain-language Guardian explanation
   needsOwner: boolean;
@@ -261,5 +265,5 @@ export type OverviewView = {
   alerts: { level: 'info' | 'warn' | 'danger'; text: string }[];
   relayer: { address: string; ethBalanceWei: string; canMint: boolean };
   /** Worker / indexer health (absent on older servers). */
-  system?: { lastIndexAt: number | null; agentLoop: 'paused' | 'active'; agentMinutes: number; workerSeenAt: number | null };
+  system?: { mode?: 'hosted' | 'local'; lastIndexAt: number | null; agentLoop: 'paused' | 'active'; agentMinutes: number; workerSeenAt: number | null };
 };

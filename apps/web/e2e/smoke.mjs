@@ -259,7 +259,26 @@ async function interactionChecks(browser, ids) {
     }, browser);
   }
 
-  await check('forms: create-market validation (no submission)', 'desktop', async (page, issues) => {
+  const HOSTED = (await getJson('/api/config').catch(() => ({})))?.mode === 'hosted';
+
+  if (HOSTED)
+    await check('hosted: banner, operator-only actions labelled, privileged APIs refused', 'desktop', async (page, issues) => {
+      await page.goto(`${BASE}/arena`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+      await settle(page);
+      await page.getByTestId('hosted-banner').waitFor({ timeout: 15000 });
+      expectTrue(issues, (await page.getByTestId('create-market-form').count()) === 0, 'create-market form rendered on the hosted demo');
+      await page.getByTestId('operator-tools').getByText('Local operator instance only').waitFor({ timeout: 5000 });
+      await page.goto(`${BASE}/agents`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+      await settle(page);
+      await page.getByRole('button', { name: 'Local operator only' }).first().waitFor({ timeout: 15000 });
+      for (const [path, body] of [['/api/markets', {}], ['/api/agents/vega/cycle', {}], ['/api/proposals/2/execute', {}]]) {
+        const r = await fetch(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-orbit-admin-token': 'guess' }, body: JSON.stringify(body) });
+        expectTrue(issues, r.status === 403, `POST ${path} returned ${r.status}, expected 403 on the hosted demo`);
+      }
+      await shot(page, 'hosted-agents-desktop', false);
+    }, browser);
+
+  if (!HOSTED) await check('forms: create-market validation (no submission)', 'desktop', async (page, issues) => {
     await page.goto(`${BASE}/arena`, { waitUntil: 'domcontentloaded', timeout: 90000 });
     await settle(page);
     const form = page.getByTestId('create-market-form');

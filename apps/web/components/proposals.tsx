@@ -7,6 +7,7 @@ import { actionErrorMessage, apiPost, syncAndRefresh } from '@/lib/api';
 import { treasury as tc } from '@/lib/contracts';
 import { fmtUsdc, fmtUsdcExact, toBigInt } from '@/lib/format';
 import { toast } from '@/lib/toast';
+import { useHosted } from '@/lib/config';
 import { useTxRunner } from '@/lib/tx';
 import { useWallet } from '@/lib/wallet';
 import { Icon, RolePlanet, type IconName } from './glyphs';
@@ -75,6 +76,7 @@ type ExecState = { phase: 'idle' | 'submitting' | 'submitted' | 'error'; error?:
  */
 export function ProposalActions({ p, owner, compact, layout }: { p: ProposalView; owner: string | null | undefined; compact?: boolean; layout?: 'inline' | 'panel' }) {
   const isOwner = useIsOwner(owner);
+  const hosted = useHosted();
   const tx = useTxRunner();
   const [exec, setExec] = useState<ExecState>({ phase: 'idle' });
   const [confirm, setConfirm] = useState<'execute' | 'reject' | null>(null);
@@ -84,7 +86,16 @@ export function ProposalActions({ p, owner, compact, layout }: { p: ProposalView
   const canOwnerReject = p.status === 'AwaitingApproval' || p.status === 'Approved';
   const canExecute = p.status === 'Approved';
 
+  // The owner executes with their own wallet signature; otherwise (local instance only) the server Executor uses the agent key.
+  const ownerExecutes = isOwner;
+  const serverExecutor = !isOwner && !hosted;
   const execute = async () => {
+    if (ownerExecutes) {
+      const r = await tx.run(`Execute proposal #${p.id}`, (ctx, pr) => tc.execute(ctx, p.treasuryId, p.id, pr));
+      // The contract may still turn it into Rejected/Expired at execution time; the indexed status is shown after refresh.
+      if (r) toast({ tone: 'neutral', title: `Execute #${p.id} confirmed on Stellar`, body: p.kind === 'CctpBurn' ? 'If the Guardian passed it, USDC was burned; Circle attests next. Completed only once the Base mint is verified.' : 'The contract re-checked the policy at execution; the proposal status refreshes from chain.', href: { url: `/proposals/${p.id}`, label: 'Open proposal' } });
+      return;
+    }
     if (exec.phase === 'submitting' || exec.phase === 'submitted') return;
     setExec({ phase: 'submitting' });
     try {
@@ -123,7 +134,20 @@ export function ProposalActions({ p, owner, compact, layout }: { p: ProposalView
             Approve
           </Button>
         )}
-        {canExecute && (
+        {canExecute && ownerExecutes && (
+          <Button
+            size={size}
+            variant="gold"
+            className={full}
+            disabled={tx.busy || !!tx.blocker}
+            onClick={() => setConfirm('execute')}
+            title="Your wallet signs execute(); the contract re-checks the policy first."
+          >
+            <Icon name="rocket" size={panel ? 18 : 15} />
+            Execute
+          </Button>
+        )}
+        {canExecute && serverExecutor && (
           <Button
             size={size}
             variant="gold"
@@ -131,10 +155,16 @@ export function ProposalActions({ p, owner, compact, layout }: { p: ProposalView
             loading={exec.phase === 'submitting'}
             disabled={exec.phase === 'submitted'}
             onClick={() => setConfirm('execute')}
-            title="The Executor submits execute(); the contract re-checks the policy first."
+            title="Local operator instance: the Executor submits execute() with the agent key; the contract re-checks the policy first."
           >
             {exec.phase === 'idle' || exec.phase === 'error' ? <Icon name="rocket" size={panel ? 18 : 15} /> : null}
-            {exec.phase === 'submitting' ? 'Submitting…' : exec.phase === 'submitted' ? 'Submitted — processing' : 'Execute'}
+            {exec.phase === 'submitting' ? 'Submitting…' : exec.phase === 'submitted' ? 'Submitted — processing' : 'Execute via Executor'}
+          </Button>
+        )}
+        {canExecute && !ownerExecutes && !serverExecutor && (
+          <Button size={size} variant="gold" className={full} disabled title="On the public demo only the treasury owner can execute, by signing with their wallet.">
+            <Icon name="lock" size={panel ? 18 : 15} />
+            Execute (owner only)
           </Button>
         )}
         {canOwnerReject && (
@@ -144,7 +174,10 @@ export function ProposalActions({ p, owner, compact, layout }: { p: ProposalView
           </Button>
         )}
       </div>
-      {(canDecide || canOwnerReject) && <OwnerGate isOwner={isOwner} blocker={tx.blocker} />}
+      {(canDecide || canOwnerReject) && <OwnerGate isOwner={isOwner} blocker={tx.blocker} action={canExecute ? 'execute or reject' : 'approve or reject'} />}
+      {canExecute && !isOwner && hosted && (
+        <p className="text-xs text-fg-faint">Public demo: no server keys here, so the agent Executor does not run. The owner executes by signing with their wallet.</p>
+      )}
       <TxStatusLine tx={tx} />
       {exec.phase === 'submitted' && (
         <p role="status" className="text-xs text-warn">
@@ -162,10 +195,10 @@ export function ProposalActions({ p, owner, compact, layout }: { p: ProposalView
         onClose={() => setConfirm(null)}
         onConfirm={() => void execute()}
         title={`Execute proposal #${p.id}?`}
-        confirmLabel="Execute on testnet"
+        confirmLabel={ownerExecutes ? 'Sign execute on testnet' : 'Execute on testnet'}
       >
         <p>
-          The Executor calls <code className="mono text-navy">execute</code> on the treasury contract, which re-checks the owner’s current policy, pause flag, balance and limits.
+          {ownerExecutes ? 'Your wallet signs' : 'The Executor (agent key, local operator instance) submits'} <code className="mono text-navy">execute</code> on the treasury contract, which re-checks the owner’s current policy, pause flag, balance and limits.
         </p>
         <dl className="inset mt-4 space-y-2 px-4 py-3 text-sm">
           <div className="flex justify-between gap-3">
@@ -185,7 +218,7 @@ export function ProposalActions({ p, owner, compact, layout }: { p: ProposalView
         </dl>
         {p.kind === 'CctpBurn' && (
           <p className="mt-3 text-xs text-fg-faint">
-            This burns testnet USDC on Stellar. Circle attests the burn, then the relayer mints on {p.destChain}. It is shown as Completed only after the mint is independently verified.
+            This burns testnet USDC on Stellar. Circle attests the burn, then a relayer mints on {p.destChain} (the operator’s local relayer; the public demo never submits mints). It is shown as Completed only after the mint is independently verified.
             Execution is never retried automatically.
           </p>
         )}

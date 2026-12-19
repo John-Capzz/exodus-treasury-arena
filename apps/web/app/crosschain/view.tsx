@@ -192,7 +192,7 @@ export function CrosschainView() {
             onRetry={q.refresh}
             what="transfers"
             rows={3}
-            empty={(d) => (d.length === 0 ? <EmptyState title="No CCTP transfers yet">Approved CCTP proposals appear here once the Executor submits the burn.</EmptyState> : null)}
+            empty={(d) => (d.length === 0 ? <EmptyState title="No CCTP transfers yet">Approved CCTP proposals appear here once they are executed and the burn is indexed.</EmptyState> : null)}
           >
             {() => (
               <div className="space-y-5" role="tabpanel">

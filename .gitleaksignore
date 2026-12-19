@@ -1,0 +1,5 @@
+# Public addresses, not secrets: Circle TokenMessengerMinter (Stellar contract id) and TokenMessengerV2 (Base Sepolia).
+cf356a8998bf396628373274b563d885858e67f5:packages/core/src/config.ts:generic-api-key:29
+cf356a8998bf396628373274b563d885858e67f5:packages/core/src/config.ts:generic-api-key:43
+packages/core/src/config.ts:generic-api-key:29
+packages/core/src/config.ts:generic-api-key:43

@@ -7,6 +7,8 @@ export type TreasuryRef = { id: string; name: string; owner: string };
 
 /** Shape of GET /api/config (public, non-secret deployment data). */
 export type OrbitConfig = {
+  /** 'hosted' = public keyless demo (all writes signed by the visitor's wallet); 'local' = operator instance with server keys. */
+  mode?: 'hosted' | 'local';
   network: string;
   rpcUrl: string;
   passphrase: string;
@@ -130,4 +132,9 @@ export function useOrbit(): Ctx {
   const ctx = useContext(ConfigContext);
   if (!ctx) throw new Error('useOrbit must be used inside ConfigProvider');
   return ctx;
+}
+
+/** True on the public keyless deployment: server-key (operator) actions are unavailable there. */
+export function useHosted(): boolean {
+  return useOrbit().config?.mode === 'hosted';
 }

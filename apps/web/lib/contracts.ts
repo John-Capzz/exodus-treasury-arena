@@ -202,11 +202,29 @@ export type PolicyArg = {
   proposal_ttl_secs: bigint;
 };
 
+export type ProposalInputArg = {
+  source_domain: number;
+  dest_domain: number;
+  asset: string;
+  amount: bigint;
+  recipient: RecipientArg;
+  max_fee: bigint;
+  mission_id: bigint;
+  signal_ref: bigint;
+  reason_hash: Uint8Array;
+};
+
 export const treasury = {
   approve: (ctx: TxContext, id: string, proposalId: number, p?: TxProgress) =>
     call(TREASURY_SPEC, TREASURY_ERRORS, id, 'approve', { id: BigInt(proposalId) }, ctx, p),
   reject: (ctx: TxContext, id: string, proposalId: number, p?: TxProgress) =>
     call(TREASURY_SPEC, TREASURY_ERRORS, id, 'reject', { id: BigInt(proposalId) }, ctx, p),
+  /** Propose as an authorised agent (the connected wallet must be an active agent of this treasury). The Guardian decides on-chain. */
+  propose: (ctx: TxContext, id: string, input: ProposalInputArg, p?: TxProgress) =>
+    call<{ id: bigint; status: number; reject: number }>(TREASURY_SPEC, TREASURY_ERRORS, id, 'propose', { agent: ctx.publicKey, input }, ctx, p),
+  /** Owner-signed execute: the contract accepts the owner (or the proposing agent) as caller and re-runs the Guardian. */
+  execute: (ctx: TxContext, id: string, proposalId: number, p?: TxProgress) =>
+    call(TREASURY_SPEC, TREASURY_ERRORS, id, 'execute', { caller: ctx.publicKey, id: BigInt(proposalId) }, ctx, p),
   pause: (ctx: TxContext, id: string, p?: TxProgress) => call(TREASURY_SPEC, TREASURY_ERRORS, id, 'pause', null, ctx, p),
   unpause: (ctx: TxContext, id: string, p?: TxProgress) => call(TREASURY_SPEC, TREASURY_ERRORS, id, 'unpause', null, ctx, p),
   setPolicy: (ctx: TxContext, id: string, policy: PolicyArg, p?: TxProgress) =>

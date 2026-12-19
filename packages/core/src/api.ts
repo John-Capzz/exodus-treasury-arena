@@ -9,8 +9,9 @@ import { kv } from './db.ts';
 import { deployment } from './deployment.ts';
 import { events, indexOnce } from './indexer.ts';
 import { recentSignals } from './agents.ts';
-import { relayerStatus } from './relayer.ts';
+import { discoverBurns, relayerStatus } from './relayer.ts';
 import { basePublic } from './cctp/evm.ts';
+import { isHosted } from './hosted.ts';
 import {
   allTransfers, auditEvents, clearMemo, memo, forecasters, markets, missions, proposals, rawMarket, marketView, reputation, treasuryIds, treasuryView,
 } from './views.ts';
@@ -23,6 +24,8 @@ export class HttpError extends Error {
 export function publicConfig() {
   const d = deployment();
   return {
+    // hosted = public keyless demo: every write is signed by the visitor's wallet; server-key actions are local-only.
+    mode: isHosted() ? 'hosted' as const : 'local' as const,
     network: 'testnet', rpcUrl: STELLAR.rpcUrl, passphrase: STELLAR.passphrase,
     arena: d.arena, arenaAdmin: d.arenaAdmin, treasuryWasmHash: d.wasmHashes.treasury, usdcSac: USDC.sac,
     treasuries: [...d.treasuries, ...treasuryIds().filter((id) => !d.treasuries.some((t) => t.id === id)).map((id) => ({ id, name: kv.get(`treasury_name_${id}`) ?? 'Custom treasury', owner: kv.get(`treasury_owner_${id}`) ?? '' }))],
@@ -138,13 +141,17 @@ async function loadOverview(treasury: string): Promise<OverviewView> {
   if (tv?.paused) alerts.push({ level: 'danger', text: 'Treasury is PAUSED: the Guardian rejects every new proposal until you unpause.' });
   const pending = ps.filter((p) => p.status === 'AwaitingApproval');
   const waitingGas = allTransfers().filter((t) => t.state === 'AwaitingGas');
-  if (waitingGas.length || !relayer.canMint) alerts.push({ level: 'warn', text: `CCTP relayer ${relayer.address || '(not configured)'} has no Base Sepolia ETH for gas: attested transfers wait in AwaitingGas until it is funded from a free faucet.` });
+  const hosted = isHosted();
+  if (!hosted && (waitingGas.length || !relayer.canMint)) alerts.push({ level: 'warn', text: `CCTP relayer ${relayer.address || '(not configured)'} has no Base Sepolia ETH for gas: attested transfers wait in AwaitingGas until it is funded from a free faucet.` });
   const stuck = transfers.filter((t) => t.state === 'Failed');
   if (stuck.length) alerts.push({ level: 'danger', text: `${stuck.length} cross-chain transfer(s) failed; see the Cross-chain centre.` });
   if (!ledger) alerts.push({ level: 'danger', text: 'Stellar testnet RPC is unreachable.' });
   const nowS = Math.floor(Date.now() / 1000);
   const workerSeenAt = Number(kv.get('worker_seen_at') ?? 0) || null;
-  if (!workerSeenAt || nowS - workerSeenAt > 60) alerts.push({ level: 'danger', text: 'Background worker is not running: no indexing, CCTP relaying, market resolution or execution. Start ORBIT with `npm run dev` (or `npm run demo`).' });
+  if (hosted) {
+    const toRelay = allTransfers().filter((t) => t.state === 'Attested' || t.state === 'AwaitingGas');
+    if (toRelay.length) alerts.push({ level: 'info', text: `${toRelay.length} CCTP transfer(s) are attested by Circle and wait for a Base Sepolia mint. This public demo holds no keys and never submits mints; the operator's local relayer (or anyone, via receiveMessage) completes them.` });
+  } else if (!workerSeenAt || nowS - workerSeenAt > 60) alerts.push({ level: 'danger', text: 'Background worker is not running: no indexing, CCTP relaying, market resolution or execution. Start ORBIT with `npm run dev` (or `npm run demo`).' });
   const overdue = ms.filter((m) => (m.status === 'Open' || m.status === 'Closed') && nowS > m.resolveAt + 120);
   if (overdue.length) alerts.push({ level: 'warn', text: `${overdue.length} market(s) are past their resolve time and not yet resolved (#${overdue.map((m) => m.id).join(', #')}). Two-source markets must resolve within their RedStone skew window.` });
   const agentMinutes = Number(kv.get('agent_minutes') ?? 0);
@@ -153,12 +160,13 @@ async function loadOverview(treasury: string): Promise<OverviewView> {
     contracts: { arena: d.arena, treasuryWasmHash: d.wasmHashes.treasury, arenaUrl: STELLAR.explorerContract(d.arena) },
     treasury: tv, pending, recentProposals: ps.slice(0, 10), transfers: transfers.slice(0, 10),
     markets: ms.slice(0, 8), missions: await missions(ps).catch(() => []), agents: ags, signals: recentSignals(12), alerts, relayer,
-    system: { lastIndexAt: Number(kv.get('last_index_at') ?? 0) || null, agentLoop: agentMinutes > 0 ? 'active' : 'paused', agentMinutes, workerSeenAt },
+    system: { mode: hosted ? 'hosted' : 'local', lastIndexAt: Number(kv.get('last_index_at') ?? 0) || null, agentLoop: hosted ? 'paused' : agentMinutes > 0 ? 'active' : 'paused', agentMinutes: hosted ? 0 : agentMinutes, workerSeenAt },
   };
 }
 
 export async function sync(): Promise<{ indexed: number }> {
   const indexed = await indexOnce();
+  await discoverBurns().catch(() => 0); // e.g. a CCTP burn the owner just executed from their wallet
   clearMemo();
   return { indexed };
 }

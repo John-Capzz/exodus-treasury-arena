@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import { connection } from 'next/server';
 import { HttpError } from '@orbit/core/api';
+import { hostedRefresh, isHosted } from '@orbit/core/hosted';
 import { toJson } from '@orbit/core/json';
 
 /** JSON response that is safe for bigint/Buffer values. */
@@ -12,6 +13,8 @@ export function json(body: unknown, status = 200): Response {
 export async function handle(fn: () => Promise<unknown>): Promise<Response> {
   await connection();
   try {
+    // Worker-less public deployment: keyless, throttled catch-up (index, attestations, mint checks).
+    await hostedRefresh();
     return json(await fn());
   } catch (e) {
     if (e instanceof HttpError) return json({ error: e.message, ...e.extra }, e.status);
@@ -43,6 +46,8 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
  *    also refuse proxied requests). Contracts still enforce every policy on-chain regardless.
  */
 export function requirePrivileged(req: Request): void {
+  // The public hosted demo holds no server keys at all: refuse before looking at any header.
+  if (isHosted()) throw new HttpError(403, 'this action uses a server-held testnet key and is disabled on the public hosted demo; run ORBIT locally (npm run demo) to use it');
   const token = process.env.ORBIT_ADMIN_TOKEN;
   if (token) {
     const got = req.headers.get('x-orbit-admin-token') ?? '';
@@ -51,6 +56,14 @@ export function requirePrivileged(req: Request): void {
     return;
   }
   const host = new URL(req.url).hostname;
+  // DNS-rebinding / cross-site defence: the browser-sent Host and Origin must also be loopback names.
+  const hostHeader = (req.headers.get('host') ?? '').replace(/:\d+$/, '').toLowerCase();
+  const origin = req.headers.get('origin');
+  let originHost: string | null = null;
+  try { originHost = origin && origin !== 'null' ? new URL(origin).hostname : origin; } catch { originHost = 'invalid'; }
+  if (!LOCAL_HOSTS.has(hostHeader) || (originHost !== null && !LOCAL_HOSTS.has(originHost))) {
+    throw new HttpError(403, 'privileged actions only accept requests addressed to localhost from a localhost page');
+  }
   // Next's own server sets x-forwarded-for to the socket address; every hop must be loopback.
   const hops = (req.headers.get('x-forwarded-for') ?? '').split(',').map((h) => h.trim()).filter(Boolean);
   const loopback = (ip: string) => ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';

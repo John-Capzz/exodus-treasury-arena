@@ -15,6 +15,8 @@ import { basePublic, findMintTxByNonce, isNonceUsed, receiveOnBase, relayerAccou
 import { fetchIrisMessages } from './cctp/iris.ts';
 import { parseCctpMessage } from './cctp/message.ts';
 import { getDb, kv, now } from './db.ts';
+import { read, treasuryClient } from './chain.ts';
+import { events } from './indexer.ts';
 import type { TransferRow } from './views.ts';
 import type { TransferState } from './view-types.ts';
 
@@ -54,7 +56,8 @@ export function validateAttested(r: Pick<TransferRow, 'dest_domain' | 'recipient
 const DROPPED_AFTER_SECS = 30 * 60;
 
 /** Advance one transfer by at most one Iris poll / one Base transaction. Never submits twice for one nonce. */
-export async function advance(r: TransferRow): Promise<void> {
+export async function advance(r: TransferRow, opts: { submit?: boolean } = {}): Promise<void> {
+  const submit = opts.submit ?? true;
   try {
     if (r.state === 'Burned' || r.state === 'AttestationPending') {
       const msgs = await fetchIrisMessages(27, r.id);
@@ -75,6 +78,8 @@ export async function advance(r: TransferRow): Promise<void> {
           existing ? `Nonce already consumed on Base by ${existing.slice(0, 10)}…` : 'Nonce already consumed on Base');
         if (!existing) return;
       } else {
+        // Keyless instances (hosted demo) track attestation and verify mints but never submit one.
+        if (!submit) { if (r.error) update(r, { error: null }); return; }
         const st = await relayerStatus();
         if (!st.canMint) { update(r, { error: `relayer ${st.address} needs Base Sepolia ETH for gas` }, 'AwaitingGas'); return; }
         // Persist the hash immediately after submission so a restart verifies instead of resubmitting.
@@ -114,11 +119,34 @@ export async function advance(r: TransferRow): Promise<void> {
   }
 }
 
-export async function relayOnce(): Promise<number> {
+export async function relayOnce(opts: { submit?: boolean } = {}): Promise<number> {
   if (Number(kv.get('relayer_backoff_until') ?? 0) > now()) return 0;
+  await discoverBurns().catch((e) => console.error('[relayer] burn discovery failed:', e instanceof Error ? e.message.split('\n')[0] : e));
   const rows = getDb().prepare(`SELECT * FROM transfers WHERE state NOT IN ('Completed', 'Failed') ORDER BY updated_at`).all() as TransferRow[];
-  for (const r of rows) await advance(r);
+  for (const r of rows) await advance(r, opts);
   return rows.length;
+}
+
+/**
+ * Track CCTP burns executed outside this instance's Executor — e.g. a treasury owner who
+ * executed an approved proposal from their own wallet. Source of truth: the treasury's
+ * `executed` event (kind CctpBurn) plus the proposal's approved recipient read from chain.
+ */
+export async function discoverBurns(): Promise<number> {
+  const known = new Set((getDb().prepare('SELECT treasury, proposal_id FROM transfers').all() as { treasury: string; proposal_id: number }[]).map((r) => `${r.treasury}:${r.proposal_id}`));
+  let n = 0;
+  for (const e of events({ names: ['executed'] })) {
+    if (Number(e.data.kind) !== 1) continue; // ExecKind::CctpBurn
+    const id = Number(e.topics[1]);
+    if (!Number.isInteger(id) || known.has(`${e.contract}:${id}`)) continue;
+    const p = await read<{ input: { recipient: { tag: string; values: unknown[] } } } | undefined>(treasuryClient(e.contract), 'proposal', { id: BigInt(id) });
+    if (!p || p.input.recipient.tag !== 'Remote') continue;
+    const recipient = '0x' + Buffer.from(p.input.recipient.values[1] as Uint8Array).toString('hex').slice(24);
+    trackBurn({ id: e.tx_hash, treasury: e.contract, proposalId: id, destDomain: Number(e.data.dest_domain), amount: BigInt(String(e.data.amount)), recipient, note: `Executed on-chain (Stellar tx ${e.tx_hash.slice(0, 10)}…); discovered from the treasury event` });
+    known.add(`${e.contract}:${id}`);
+    n++;
+  }
+  return n;
 }
 
 /** Track a burn made outside the treasury (e.g. the Phase 1 probe) so its completion is visible too. */

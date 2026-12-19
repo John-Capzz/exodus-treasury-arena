@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import type { MarketView, OverviewView, ProposalView, TransferView } from '@orbit/core/view-types';
-import { useOrbit } from '@/lib/config';
+import { useHosted, useOrbit } from '@/lib/config';
 import { useApi, useNow } from '@/lib/use-api';
 import { fmtEth, fmtNum, fmtUsdc, pct, relTime, shortAddr, toBigInt } from '@/lib/format';
 import { AgentAvatar, Icon, StagePlanet, type IconName } from '@/components/glyphs';
@@ -19,6 +19,7 @@ export function CommandView() {
   const o = ov.data;
   const pending = o?.pending ?? [];
   const name = o?.treasury?.name ?? treasury?.name ?? 'Treasury overview';
+  const hosted = useHosted();
 
   return (
     <div>
@@ -33,7 +34,7 @@ export function CommandView() {
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           <ButtonLink href="/agents" variant="secondary">
             <Icon name="strategy" size={18} className="text-lavender" />
-            Run agent cycle
+            {hosted ? 'Meet the agents' : 'Run agent cycle'}
           </ButtonLink>
           {pending.length > 0 ? (
             <ButtonLink href="#approvals" variant="gold">
@@ -576,15 +577,18 @@ function SystemStrip({ o }: { o: OverviewView }) {
   const now = useNow(5000);
   const n = o.network;
   const sys = o.system;
+  const hosted = sys?.mode === 'hosted';
   const indexAge = sys?.lastIndexAt && now ? now - sys.lastIndexAt : null;
   const items: { tone: Tone; label: string; value: React.ReactNode; live?: boolean }[] = [
     { tone: n.rpcOk ? 'ok' : 'danger', label: 'Stellar RPC', value: n.rpcOk ? (n.latestLedger > 0 ? `ledger ${fmtNum(n.latestLedger)}` : 'healthy') : 'unreachable' },
     { tone: n.baseSepoliaOk ? 'ok' : 'danger', label: 'Base Sepolia', value: n.baseSepoliaOk ? 'reachable' : 'unreachable' },
-    {
-      tone: o.relayer?.canMint ? 'ok' : 'warn',
-      label: 'Relayer gas',
-      value: o.relayer?.address ? `${fmtEth(o.relayer.ethBalanceWei)} ETH${o.relayer.canMint ? '' : ' · needs faucet ETH'}` : 'not configured',
-    },
+    hosted
+      ? { tone: 'neutral', label: 'Mode', value: 'public demo · keyless, wallet-signed' }
+      : {
+          tone: o.relayer?.canMint ? 'ok' : 'warn',
+          label: 'Relayer gas',
+          value: o.relayer?.address ? `${fmtEth(o.relayer.ethBalanceWei)} ETH${o.relayer.canMint ? '' : ' · needs faucet ETH'}` : 'not configured',
+        },
     {
       tone: !sys ? 'muted' : indexAge === null || indexAge > 180 ? 'warn' : 'ok',
       label: 'Indexer',
@@ -594,7 +598,7 @@ function SystemStrip({ o }: { o: OverviewView }) {
       tone: !sys ? 'muted' : sys.agentLoop === 'active' ? 'ok' : 'neutral',
       live: sys?.agentLoop === 'active',
       label: 'Agent loop',
-      value: !sys ? 'not reported' : sys.agentLoop === 'active' ? `active · every ${sys.agentMinutes} min` : 'paused · manual cycles only',
+      value: !sys ? 'not reported' : hosted ? 'runs on the operator’s local instance' : sys.agentLoop === 'active' ? `active · every ${sys.agentMinutes} min` : 'paused · manual cycles only',
     },
   ];
   return (
@@ -610,7 +614,7 @@ function SystemStrip({ o }: { o: OverviewView }) {
             <span className="text-fg-muted">{it.value}</span>
           </li>
         ))}
-        {o.relayer?.address && (
+        {!hosted && o.relayer?.address && (
           <li className="inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-[0.8125rem] text-fg-faint">
             Relayer <span className="mono">{shortAddr(o.relayer.address)}</span>
           </li>

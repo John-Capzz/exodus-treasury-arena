@@ -347,9 +347,9 @@ function HelpButton() {
   );
 }
 
-function Banner({ tone, children, role }: { tone: 'danger' | 'warn'; children: ReactNode; role?: 'alert' }) {
+function Banner({ tone, children, role, testId }: { tone: 'danger' | 'warn' | 'info'; children: ReactNode; role?: 'alert'; testId?: string }) {
   return (
-    <div role={role} className={cx('px-4 py-2.5 text-sm sm:px-6', tone === 'danger' ? 'bg-danger-dim text-fg' : 'bg-warn-dim text-fg')}>
+    <div role={role} data-testid={testId} className={cx('px-4 py-2.5 text-sm sm:px-6', tone === 'danger' ? 'bg-danger-dim text-fg' : tone === 'warn' ? 'bg-warn-dim text-fg' : 'bg-cobalt-soft text-fg')}>
       <div className="mx-auto max-w-[84rem]">{children}</div>
     </div>
   );
@@ -357,9 +357,15 @@ function Banner({ tone, children, role }: { tone: 'danger' | 'warn'; children: R
 
 function Banners() {
   const w = useWallet();
-  const { configError, retryConfig } = useOrbit();
+  const { config, configError, retryConfig } = useOrbit();
   return (
     <div aria-live="polite">
+      {config?.mode === 'hosted' && (
+        <Banner tone="info" testId="hosted-banner">
+          <span className="font-semibold text-navy">Public demo on Stellar Testnet.</span> Everything you do here is signed by your own wallet. This site holds no keys, so agent cycles,
+          market creation and Base mints run on the operator’s local instance. <Link className="link" href="/treasury#own-h">Deploy your own treasury</Link> to try every owner action.
+        </Banner>
+      )}
       {configError && (
         <Banner tone="danger" role="alert">
           <span className="font-semibold text-danger">API unavailable.</span> Network configuration could not be loaded ({configError}).{' '}

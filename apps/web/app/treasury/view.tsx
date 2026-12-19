@@ -8,7 +8,7 @@ import { useWallet } from '@/lib/wallet';
 import { domainName, fmtDuration, fmtUsdc, links, shortAddr } from '@/lib/format';
 import { EvmConnect, useEvmAddress } from '@/components/evm-connect';
 import { LimitsScale, TreasuryStats } from '@/components/treasury-summary';
-import { AddExistingTreasury, AgentsPanel, CreateTreasuryForm, DepositForm, PolicyForm, RecipientsPanel, WithdrawForm } from '@/components/treasury-forms';
+import { AddExistingTreasury, AgentsPanel, CreateTreasuryForm, DepositForm, ManualProposalForm, PolicyForm, RecipientsPanel, WithdrawForm } from '@/components/treasury-forms';
 import { TreasurySelector } from '@/components/shell';
 import { Icon, type IconName } from '@/components/glyphs';
 import { Addr, Callout, Card, Chip, EmptyState, ErrorState, ExtLink, KV, PageHeader, Skeleton } from '@/components/ui';
@@ -157,6 +157,11 @@ export function TreasuryPageView() {
               </Card>
               <Card title="Authorised agents">
                 <AgentsPanel t={t} isOwner={isOwner} />
+              </Card>
+            </div>
+            <div className="mt-6">
+              <Card title="Propose as an agent" eyebrow="Manual · test the loop">
+                <ManualProposalForm t={t} />
               </Card>
             </div>
           </section>

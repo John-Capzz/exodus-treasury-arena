@@ -7,7 +7,7 @@ import type { AgentView, ProposalView, StrategyExplanation } from '@orbit/core/v
 import { actionErrorMessage, ApiError, apiPost, syncAndRefresh } from '@/lib/api';
 import { toast } from '@/lib/toast';
 import { fmtDate, links } from '@/lib/format';
-import { useOrbit } from '@/lib/config';
+import { useHosted, useOrbit } from '@/lib/config';
 import { RankBadge } from './status';
 import { ProposalStatusChip } from './status';
 import { Addr, Button, Callout, Chip, cx, ExtLink, Meter, Spinner, TxLink } from './ui';
@@ -384,6 +384,7 @@ function bodyDecision(e: unknown): StrategyExplanation | undefined {
 /** Runs Scout → Strategist → Guardian pre-check → on-chain propose for one agent. Never auto-retried. */
 export function CycleRunner({ agent }: { agent: AgentView }) {
   const { treasuryId } = useOrbit();
+  const hosted = useHosted();
   const [state, setState] = useState<CycleState>({ phase: 'idle' });
   const run = async () => {
     if (state.phase === 'running') return;
@@ -412,6 +413,20 @@ export function CycleRunner({ agent }: { agent: AgentView }) {
     }
   };
   const busy = state.phase === 'running';
+  if (hosted)
+    return (
+      <div className="border-t border-line pt-5" data-testid={`cycle-${agent.id}-hosted`}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="max-w-sm text-xs leading-relaxed text-fg-faint">
+            Agent cycles sign with the agent’s server-held testnet key, so they run only on the operator’s local ORBIT instance (<code className="mono">npm run demo</code>). This public demo holds no keys.
+          </p>
+          <Button variant="secondary" size="md" disabled title="Local operator instance only">
+            <Icon name="lock" size={16} />
+            Local operator only
+          </Button>
+        </div>
+      </div>
+    );
   return (
     <div className="border-t border-line pt-5">
       <div className="flex flex-wrap items-center justify-between gap-3">

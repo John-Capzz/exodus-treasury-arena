@@ -170,15 +170,19 @@ export async function rawProposal(treasury: string, id: number): Promise<RawProp
 export function proposalFromRaw(treasury: string, p: RawProposal, evs: StoredEvent[]): ProposalView {
   const reasonHash = Buffer.from(p.input.reason_hash).toString('hex');
   const explanation = explanationFor(reasonHash);
-  const status = STATUS[n(p.status)] ?? 'Rejected';
-  const reject = REJECT[n(p.reject)] ?? 'None';
+  const onChainStatus = STATUS[n(p.status)] ?? 'Rejected';
+  // A pending/approved proposal past expires_at can never move funds: the contract marks it Expired on
+  // the next approve/execute. Show it as Expired now; the stored on-chain status is kept alongside.
+  const lapsed = (onChainStatus === 'AwaitingApproval' || onChainStatus === 'Approved') && n(p.expires_at) > 0 && Math.floor(Date.now() / 1000) > n(p.expires_at);
+  const status = lapsed ? 'Expired' : onChainStatus;
+  const reject = lapsed ? 'Expired' : (REJECT[n(p.reject)] ?? 'None');
   const id = n(p.id);
   return {
     id, treasuryId: treasury, agent: p.agent, agentName: agentName(p.agent),
     kind: p.input.recipient.tag === 'Stellar' ? 'LocalTransfer' : 'CctpBurn',
     amount: s(p.input.amount), destDomain: n(p.input.dest_domain), destChain: DOMAINS[n(p.input.dest_domain)]?.name ?? `domain ${p.input.dest_domain}`,
     recipient: displayRecipient(p.input.recipient), missionId: n(p.input.mission_id), marketId: n(p.input.signal_ref), reasonHash,
-    status, reject, rejectText: REJECT_TEXT[reject] ?? reject, needsOwner: p.needs_owner, policyVersion: n(p.policy_version),
+    status, onChainStatus, lapsed, reject, rejectText: REJECT_TEXT[reject] ?? reject, needsOwner: p.needs_owner, policyVersion: n(p.policy_version),
     createdAt: n(p.created_at), expiresAt: n(p.expires_at), executedAt: n(p.executed_at),
     explanation, explanationVerified: !!explanation && sha256Hex(canonicalJson(explanation)) === reasonHash,
     transfer: transferRow(treasury, id), txs: proposalTxs(treasury, id, evs),

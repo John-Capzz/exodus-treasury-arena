@@ -298,3 +298,26 @@ export async function executeProposal(treasury: string, id: number): Promise<{ h
   }
   return { hash, status, reject };
 }
+
+/**
+ * Store the published reasoning of a proposal made outside ORBIT's own agents (e.g. a tester proposing
+ * from their wallet as an authorised agent of their own treasury). Accepted only if its canonical sha256
+ * equals the proposal's on-chain reason_hash, so nobody can attach text the proposer did not commit to.
+ */
+export async function storeVerifiedExplanation(treasury: string, id: number, explanation: unknown): Promise<{ reasonHash: string }> {
+  const e = explanation as Partial<StrategyExplanation> | null;
+  const ok = !!e && typeof e === 'object' && typeof e.agent === 'string' && typeof e.summary === 'string' && typeof e.strategy === 'string' &&
+    ['HOLD', 'REBALANCE_OUT', 'LOCAL_PAY'].includes(e.strategy) && Array.isArray(e.factors) && Array.isArray(e.risks) && Array.isArray(e.signals) &&
+    typeof e.createdAt === 'number' && typeof e.missionId === 'number' && typeof e.marketId === 'number';
+  if (!ok) throw new Error('explanation has the wrong shape');
+  const json = canonicalJson(explanation);
+  if (json.length > 4000) throw new Error('explanation is too large (max 4000 characters)');
+  const p = await read<{ input: { reason_hash: Uint8Array } } | undefined>(treasuryClient(treasury), 'proposal', { id: BigInt(id) });
+  if (!p) throw new Error(`proposal ${id} not found`);
+  const onChain = Buffer.from(p.input.reason_hash).toString('hex');
+  const reasonHash = sha256Hex(json);
+  if (onChain !== reasonHash) throw new Error('explanation hash does not match the on-chain reason_hash');
+  getDb().prepare('INSERT OR IGNORE INTO explanations (reason_hash, json, created_at) VALUES (?, ?, ?)').run(reasonHash, json, now());
+  clearMemo();
+  return { reasonHash };
+}

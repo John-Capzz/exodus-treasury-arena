@@ -63,6 +63,22 @@ beforeEach(() => {
 });
 
 describe('relayer', () => {
+  it('keyless (hosted) mode tracks the attestation but never submits a mint', async () => {
+    iris.fetchIrisMessages.mockResolvedValue([attested]);
+    await advance(insert(), { submit: false });
+    expect(load().state).toBe('Attested');
+    expect(evm.receiveOnBase).not.toHaveBeenCalled();
+  });
+
+  it('keyless mode still verifies a mint someone else already submitted', async () => {
+    evm.isNonceUsed.mockResolvedValue(true);
+    evm.findMintTxByNonce.mockResolvedValue(MINT_TX);
+    evm.getTransactionReceipt.mockResolvedValue({ status: 'success' });
+    await advance(insert({ state: 'Attested', nonce: NONCE, message: fixture.message, attestation: '0xdeadbeef' }), { submit: false });
+    expect(load()).toMatchObject({ state: 'Completed', dest_tx: MINT_TX, verified: 1 });
+    expect(evm.receiveOnBase).not.toHaveBeenCalled();
+  });
+
   it('waits while Iris has not indexed the burn', async () => {
     iris.fetchIrisMessages.mockResolvedValue(null);
     await advance(insert());

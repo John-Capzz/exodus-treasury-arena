@@ -5,6 +5,8 @@ import type { PolicyView, RecipientView, TreasuryView } from '@orbit/core/view-t
 import { useOrbit } from '@/lib/config';
 import { deployTreasury, depositUsdc, isStellarAddress, parseRecipient, recipientFromView, treasury as tc, type PolicyArg } from '@/lib/contracts';
 import { domainName, fmtUsdc, links, parseUsdc, shortAddr, stroopsToInput } from '@/lib/format';
+import { apiPost } from '@/lib/api';
+import { toast } from '@/lib/toast';
 import { useTxRunner } from '@/lib/tx';
 import { useWallet } from '@/lib/wallet';
 import { OwnerGate, TxStatusLine } from './proposals';
@@ -273,6 +275,7 @@ function AgentToggle({ t, address, active, isOwner }: { t: TreasuryView; address
 }
 
 export function AgentsPanel({ t, isOwner }: { t: TreasuryView; isOwner: boolean }) {
+  const { address } = useWallet();
   const [input, setInput] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const tx = useTxRunner();
@@ -313,6 +316,11 @@ export function AgentsPanel({ t, isOwner }: { t: TreasuryView; isOwner: boolean 
             Authorise
           </Button>
         </div>
+        {isOwner && address && !t.agents.some((a) => a.address === address) && (
+          <button type="button" className="link text-xs" onClick={() => setInput(address)}>
+            Use my wallet {shortAddr(address)} (to test proposals yourself)
+          </button>
+        )}
         <Err msg={err} />
         <OwnerNote isOwner={isOwner} blocker={tx.blocker} />
         <TxStatusLine tx={tx} />
@@ -397,6 +405,110 @@ export function DepositForm({ t }: { t: TreasuryView }) {
       {tx.blocker && <p className="text-xs text-warn">{tx.blocker}</p>}
       <Button type="submit" variant="primary" disabled={!address || tx.busy || !!tx.blocker}>
         Sign deposit
+      </Button>
+      <TxStatusLine tx={tx} />
+    </form>
+  );
+}
+
+// ---------------------------------------------------------------- manual proposal (tester acts as the agent)
+
+/** Current unix time (called from event handlers only). */
+function unixNow(): number {
+  return Math.floor(Date.now() / 1000);
+}
+
+/** Same canonical form as the server (sorted keys), so the browser's sha256 equals the on-chain reason_hash. */
+function canonicalJson(v: unknown): string {
+  const sort = (x: unknown): unknown =>
+    Array.isArray(x) ? x.map(sort) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x as object).sort().map((k) => [k, sort((x as Record<string, unknown>)[k])])) : x;
+  return JSON.stringify(sort(v));
+}
+
+/**
+ * Lets a tester exercise the whole loop on a treasury they own: authorise their own wallet as an agent,
+ * propose here, then approve / reject / execute as owner. The Guardian judges it exactly like Vega or Rigel.
+ */
+export function ManualProposalForm({ t }: { t: TreasuryView }) {
+  const { address } = useWallet();
+  const { config } = useOrbit();
+  const tx = useTxRunner();
+  const u = useId();
+  const allowed = t.recipients.filter((r) => r.allowed);
+  const [pick, setPick] = useState(0);
+  const [amount, setAmount] = useState('');
+  const [reason, setReason] = useState('');
+  const [err, setErr] = useState<string | null>(null);
+  const isAgent = !!address && t.agents.some((a) => a.address === address && a.active);
+
+  const submit = async () => {
+    setErr(null);
+    const r = allowed[pick];
+    if (!r) return setErr('The owner must allow at least one recipient first.');
+    let amt: bigint;
+    try {
+      amt = parseUsdc(amount);
+    } catch (er) {
+      return setErr((er as Error).message);
+    }
+    if (amt <= BigInt(0)) return setErr('Amount must be above zero.');
+    const why = reason.trim();
+    if (why.length < 3 || why.length > 280) return setErr('Write a short reason (3–280 characters). Its hash is stored on-chain.');
+    if (!config?.usdcSac || !address) return;
+    const explanation = {
+      agent: `Manual · ${shortAddr(address)}`, persona: 'manual', strategy: r.kind === 'remote' ? 'REBALANCE_OUT' : 'LOCAL_PAY', summary: why,
+      factors: [], risks: [], signals: [], assumes: null, missionId: 0, marketId: 0, createdAt: unixNow(),
+    };
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonicalJson(explanation))));
+    const res = await tx.run(`Propose ${fmtUsdc(amt, 7)} USDC`, (ctx, p) =>
+      tc.propose(ctx, t.id, {
+        source_domain: 27, dest_domain: r.kind === 'remote' ? r.domain : 27, asset: config.usdcSac, amount: amt, recipient: recipientFromView(r),
+        max_fee: BigInt(0), mission_id: BigInt(0), signal_ref: BigInt(0), reason_hash: digest,
+      }, p),
+    );
+    const id = res?.result ? Number(res.result.id) : null;
+    if (id === null) return;
+    // Publish the reasoning; the server stores it only if its hash matches the on-chain reason_hash.
+    await apiPost('/api/explanations', { treasury: t.id, id, explanation }).catch(() => undefined);
+    toast({ tone: 'neutral', title: `Proposal #${id} submitted`, body: 'The Guardian has already ruled on-chain. Open it to approve, reject or execute as owner.', href: { url: `/proposals/${id}`, label: 'Open proposal' } });
+    setAmount('');
+    setReason('');
+  };
+
+  return (
+    <form
+      className="space-y-3"
+      data-testid="manual-proposal-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      <p className="text-sm text-fg-muted">
+        Try the whole loop yourself: as owner, authorise your own wallet as an agent (Agents panel), then propose here. The Guardian checks it on-chain exactly like Vega’s or Rigel’s, and you
+        approve, reject or execute it as owner. Labelled “manual”: no ORBIT agent produced it.
+      </p>
+      <Field id={u + 'r'} label="Recipient (allowed by the owner)">
+        <select id={u + 'r'} className="field" value={pick} onChange={(e) => setPick(Number(e.target.value))} disabled={!isAgent || allowed.length === 0}>
+          {allowed.length === 0 && <option>No allowed recipients yet</option>}
+          {allowed.map((r, i) => (
+            <option key={r.kind + r.address} value={i}>
+              {r.kind === 'remote' ? `${r.chain} · ${shortAddr(r.address)} (CCTP)` : `Stellar · ${shortAddr(r.address)}`}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field id={u + 'a'} label={`Amount (USDC) · cap ${fmtUsdc(t.policy.maxPerTx, 7)} · you approve above ${fmtUsdc(t.policy.approvalThreshold, 7)}`}>
+        <input id={u + 'a'} className="field num" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} disabled={!isAgent} />
+      </Field>
+      <Field id={u + 'w'} label="Reason (sha256 stored on-chain as reason_hash)">
+        <input id={u + 'w'} className="field" maxLength={280} value={reason} onChange={(e) => setReason(e.target.value)} disabled={!isAgent} placeholder="e.g. Pay the Base operations wallet for hosting" />
+      </Field>
+      <Err msg={err} />
+      {!isAgent && <p className="text-xs text-fg-faint">{address ? 'Your connected wallet is not an active agent of this treasury.' : 'Connect a wallet that is an active agent of this treasury.'}</p>}
+      {isAgent && tx.blocker && <p className="text-xs text-warn">{tx.blocker}</p>}
+      <Button type="submit" variant="gold" disabled={!isAgent || tx.busy || !!tx.blocker}>
+        Sign proposal
       </Button>
       <TxStatusLine tx={tx} />
     </form>

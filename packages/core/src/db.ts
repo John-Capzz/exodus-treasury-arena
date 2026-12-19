@@ -8,12 +8,14 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { repoRoot } from './paths.ts';
+import { importSnapshotIfEmpty } from './snapshot.ts';
 
 let db: DatabaseSync | null = null;
 
 export function getDb(): DatabaseSync {
   if (db) return db;
-  const file = process.env.ORBIT_DB ?? resolve(repoRoot(), 'data/orbit.sqlite');
+  // Serverless (Vercel): only /tmp is writable; each instance starts from the committed evidence snapshot.
+  const file = process.env.ORBIT_DB ?? (process.env.VERCEL ? '/tmp/orbit.sqlite' : resolve(repoRoot(), 'data/orbit.sqlite'));
   mkdirSync(dirname(file), { recursive: true });
   db = new DatabaseSync(file);
   db.exec(`
@@ -79,6 +81,10 @@ export function getDb(): DatabaseSync {
       precheck TEXT
     );
   `);
+  // A fresh instance (clean clone, hosted deployment) starts from the committed public evidence.
+  if (process.env.ORBIT_SNAPSHOT !== '0' && !process.env.VITEST) {
+    try { importSnapshotIfEmpty(db); } catch (e) { console.error('[db] evidence snapshot not loaded:', e instanceof Error ? e.message : e); }
+  }
   return db;
 }
 

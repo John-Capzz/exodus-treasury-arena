@@ -302,12 +302,12 @@ type NextStep = { icon: IconName; title: string; body: ReactNode; tint: string }
 function nextSteps(p: ProposalView): NextStep[] {
   const steps: NextStep[] = [];
   if (p.needsOwner) steps.push({ icon: 'approve', title: 'You sign the approval', body: 'Your owner wallet signs an on-chain approval. Nothing moves yet.', tint: 'bg-warn-dim text-warn' });
-  steps.push({ icon: 'rocket', title: 'The Executor runs it', body: 'The Executor submits execute() to the treasury contract. It is never retried automatically.', tint: 'bg-cobalt-soft text-cobalt' });
+  steps.push({ icon: 'rocket', title: 'It is executed', body: 'You (the owner, signing with your wallet) or the local Executor submit execute() to the treasury contract. It is never retried automatically.', tint: 'bg-cobalt-soft text-cobalt' });
   steps.push({ icon: 'shield', title: 'The contract re-checks your policy', body: 'Pause flag, balance, cap, daily limit, recipient and interval are checked again before any USDC moves.', tint: 'bg-mint-soft text-ok' });
   if (p.kind === 'CctpBurn') {
     steps.push({ icon: 'bridge', title: 'USDC is burned on Stellar', body: 'The treasury contract calls Circle CCTP deposit_for_burn (domain 27).', tint: 'bg-cobalt-soft text-cobalt' });
     steps.push({ icon: 'spark', title: 'Circle attests the burn', body: 'Circle’s attestation service signs the burn message.', tint: 'bg-lavender-soft text-lavender-ink' });
-    steps.push({ icon: 'target', title: `USDC is minted on ${p.destChain}`, body: 'The relayer submits receiveMessage on the destination chain.', tint: 'bg-sky-soft text-sky-ink' });
+    steps.push({ icon: 'target', title: `USDC is minted on ${p.destChain}`, body: 'A relayer submits receiveMessage on the destination chain (the operator’s local relayer; the public demo never submits mints).', tint: 'bg-sky-soft text-sky-ink' });
     steps.push({
       icon: 'audit',
       title: 'Independent verification',
@@ -400,7 +400,7 @@ function DecisionPanel({ p, owner }: { p: ProposalView; owner: string | null | u
 
         {p.status === 'AwaitingApproval' && (
           <p className="text-xs leading-relaxed text-fg-faint">
-            Approving signs an on-chain owner approval. Nothing moves until the Executor runs it, and the contract re-checks your policy at that moment. Rejecting asks for a
+            Approving signs an on-chain owner approval. Nothing moves until it is executed (by you from your wallet, or by the local Executor), and the contract re-checks your policy at that moment. Rejecting asks for a
             confirmation first.
           </p>
         )}
@@ -424,7 +424,14 @@ function DecisionPanel({ p, owner }: { p: ProposalView; owner: string | null | u
           </p>
         )}
         {(p.status === 'Expired' || p.status === 'Cancelled') && (
-          <p className="text-sm text-fg-muted">{p.status === 'Expired' ? 'This proposal expired before it was approved or executed.' : 'This proposal was cancelled.'}</p>
+          <p className="text-sm text-fg-muted">
+            {p.status === 'Expired' ? 'This proposal expired before it was approved or executed. No funds can move for it.' : 'This proposal was cancelled.'}
+            {p.lapsed && (
+              <span className="mt-1 block text-xs text-fg-faint" data-testid="lapsed-note">
+                Historical: the on-chain record still reads “{p.onChainStatus}” because nothing has touched it since its deadline. The contract marks it Expired on any later approve or execute, so it is shown as Expired here.
+              </span>
+            )}
+          </p>
         )}
       </div>
     </aside>

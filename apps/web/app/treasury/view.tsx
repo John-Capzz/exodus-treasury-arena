@@ -48,7 +48,7 @@ function HeroSkeleton() {
 }
 
 export function TreasuryPageView() {
-  const { treasuryId } = useExodus();
+  const { treasuryId, treasury: ref } = useExodus();
   const { address } = useWallet();
   const evm = useEvmAddress();
   const q = useApi<TreasuryView>(treasuryId ? `/api/treasury/${treasuryId}` : null, { interval: 10000 });
@@ -58,8 +58,13 @@ export function TreasuryPageView() {
   return (
     <div className="space-y-14">
       <div>
-        <PageHeader eyebrow="Treasury" accent="cobalt" title={t?.name ?? 'Treasury'} actions={<TreasurySelector />}>
+        <PageHeader eyebrow="Treasury" accent="cobalt" title={ref?.name ?? t?.name ?? 'Treasury'} actions={<TreasurySelector />}>
           Your USDC, guarded by rules that live in the Soroban contract. Every change here is a transaction you sign, and the contract validates it again.
+          {t && ref?.name && ref.name !== t.name && (
+            <span className="mt-2 block text-sm text-fg-faint">
+              On-chain name: “{t.name}” (fixed in the contract when it was deployed, before the project was renamed).
+            </span>
+          )}
         </PageHeader>
 
         {t && (

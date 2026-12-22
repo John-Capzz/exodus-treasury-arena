@@ -11,7 +11,7 @@
 | D5 | Upgrade local Rust 1.88 → ≥ 1.91, add `wasm32v1-none`, install stellar-cli 30.x (winget) | Approve | Required by soroban-sdk 30 |
 | D6 | Oracles: Reflector Pulse primary + RedStone cross-check; Reflector-only fallback labelled "single-source" | Approve | Pyth is paid; DIA and Band are dead on testnet |
 | D7 | Stretch priority order: ML-DSA approval → muxed deposit attribution → on-chain reputation snapshot → inbound CCTP | Your call | ML-DSA matches the organisers' "Spicy" idea and makes a strong demo |
-| D8 | Project name: **"OrbitEscrow" is already a submission** in this hackathon, and the hackathon itself is called "Full Orbit" | Keep ORBIT unless you prefer to avoid confusion | Judges may conflate the names |
+| D8 | Project name: **"OrbitEscrow" is already a submission** in this hackathon, and the hackathon itself is called "Full Orbit" | Keep EXODUS unless you prefer to avoid confusion | Judges may conflate the names |
 | D9 | Licence (MIT vs Apache-2.0) | Apache-2.0 (matches Circle's examples; patent grant) | Not required by the rules |
 | D10 | Reflector "Pulse" vs paid "Beam" | Pulse only | $0 |
 | D11 | Whether to host a live link | No; clone and run only | Hosting the agent keys is a security risk |
@@ -57,7 +57,7 @@
 | D6 oracles | Reflector Pulse + RedStone implemented in the arena contract. Finding: RedStone exposes only its latest price, so two-source markets must resolve inside the skew window (resolver policy in `packages/core/src/resolver.ts`) |
 | D8 name conflict | **Open**: the user must decide |
 | D9 licence | **Open**: no LICENSE file yet; the user must choose |
-| D11 hosting | Still recommended: local only. Privileged routes are loopback-only unless `ORBIT_ADMIN_TOKEN` is set |
+| D11 hosting | Still recommended: local only. Privileged routes are loopback-only unless `EXODUS_ADMIN_TOKEN` is set |
 | B1 contract as CCTP caller | **Yes** (proven) |
 | B2 oracle types | Reflector `price/lastprice(Asset::Other(Symbol))` returns `{price i128 (14 dec), timestamp u64 s}`; RedStone `read_price_and_timestamp()` returns `(U256 (8 dec), u64 ms)` |
 | B3 Base Sepolia gas | Funded by the user from a free faucet (0.3 test ETH) |

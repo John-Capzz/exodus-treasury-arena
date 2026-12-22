@@ -3,8 +3,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Suspense, useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import type { OverviewView } from '@orbit/core/view-types';
-import { useOrbit } from '@/lib/config';
+import type { OverviewView } from '@exodus-arena/core/view-types';
+import { useExodus } from '@/lib/config';
 import { useWallet } from '@/lib/wallet';
 import { useTxLog } from '@/lib/tx';
 import { useApi } from '@/lib/use-api';
@@ -12,14 +12,14 @@ import { dismissToast, useToasts } from '@/lib/toast';
 import { links, shortAddr } from '@/lib/format';
 import { PHASE_TEXT } from './tx-status';
 import { TourProvider, useTour } from './tour';
-import { Icon, OrbitMark, type IconName } from './glyphs';
+import { Icon, ExodusMark, type IconName } from './glyphs';
 import { Button, Chip, CopyButton, cx, Dot, ExtLink, Spinner } from './ui';
 
-export { OrbitMark };
+export { ExodusMark };
 
 type NavItem = { href: string; label: string; icon: IconName; hint: string };
 
-/** Primary destinations: the ORBIT loop in reading order. */
+/** Primary destinations: the EXODUS loop in reading order. */
 export const NAV: NavItem[] = [
   { href: '/command', label: 'Overview', icon: 'home', hint: 'Your treasury at a glance' },
   { href: '/arena', label: 'Arena', icon: 'forecast', hint: 'Missions and markets' },
@@ -40,7 +40,7 @@ const isActive = (pathname: string, href: string) => pathname === href || pathna
 
 /** Pending approvals for the nav badge (shared overview poll; the server memoizes it). */
 function usePendingCount(): number {
-  const { treasuryId } = useOrbit();
+  const { treasuryId } = useExodus();
   const ov = useApi<OverviewView>(treasuryId ? `/api/overview?treasury=${treasuryId}` : null, { interval: 15000 });
   return ov.data?.pending.length ?? 0;
 }
@@ -49,7 +49,7 @@ function CountBadge({ n, inverted }: { n: number; inverted?: boolean }) {
   if (!n) return null;
   return (
     <span
-      className={cx('num grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[0.6875rem] font-bold', inverted ? 'bg-[#f0a020] text-navy' : 'bg-[#f0a020] text-navy')}
+      className={cx('num grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[0.6875rem] font-semibold', inverted ? 'bg-[#b58325] text-navy' : 'bg-[#b58325] text-navy')}
       aria-label={`${n} awaiting approval`}
     >
       {n}
@@ -68,12 +68,12 @@ function DesktopLinks({ pathname, pending }: { pathname: string; pending: number
             href={n.href}
             aria-current={active ? 'page' : undefined}
             className={cx(
-              'relative inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[0.875rem] font-semibold whitespace-nowrap transition-[background-color,color] duration-200',
-              active ? 'bg-navy text-white' : 'text-fg-muted hover:bg-ink-750 hover:text-navy',
+              'relative inline-flex h-9 items-center gap-1.5 px-3 text-[0.875rem] font-medium tracking-[0.01em] whitespace-nowrap transition-colors duration-200 after:absolute after:inset-x-3 after:-bottom-px after:h-px after:transition-colors',
+              active ? 'text-cobalt after:bg-cobalt' : 'text-fg-muted after:bg-transparent hover:text-navy',
             )}
           >
             {n.label}
-            {n.href === '/proposals' && <CountBadge n={pending} inverted={active} />}
+            {n.href === '/proposals' && <CountBadge n={pending} />}
           </Link>
         );
       })}
@@ -84,7 +84,7 @@ function DesktopLinks({ pathname, pending }: { pathname: string; pending: number
 function DesktopNav() {
   const pending = usePendingCount();
   return (
-    <nav aria-label="Main" className="hidden items-center gap-0.5 rounded-full bg-paper p-1 shadow-[0_1px_2px_rgb(19_26_58/0.05)] ring-1 ring-line xl:flex">
+    <nav aria-label="Main" className="hidden items-center gap-0.5 xl:flex">
       <Suspense fallback={<DesktopLinks pathname="" pending={pending} />}>
         <DesktopLinksActive pending={pending} />
       </Suspense>
@@ -126,8 +126,8 @@ function MoreMenu() {
       <button
         type="button"
         className={cx(
-          'inline-flex h-9 items-center gap-1 rounded-full px-3.5 text-[0.875rem] font-semibold transition-colors',
-          open ? 'bg-ink-750 text-navy' : 'text-fg-muted hover:bg-ink-750 hover:text-navy',
+          'inline-flex h-9 items-center gap-1 px-3 text-[0.875rem] font-medium tracking-[0.01em] transition-colors',
+          open ? 'text-navy' : 'text-fg-muted hover:text-navy',
         )}
         aria-expanded={open}
         aria-controls={id}
@@ -178,11 +178,11 @@ function MobileLinksInner({ pathname, onNavigate }: { pathname: string; onNaviga
             onNavigate={onNavigate}
             aria-current={active ? 'page' : undefined}
             className={cx(
-              'flex items-center gap-2.5 rounded-2xl px-3 py-3 text-sm font-semibold transition-colors',
-              active ? 'bg-navy text-white' : 'bg-paper text-navy ring-1 ring-line hover:bg-ivory',
+              'flex items-center gap-2.5 rounded-lg px-3 py-3 text-sm font-semibold transition-colors',
+              active ? 'bg-navy text-[#f4f1e8]' : 'bg-paper text-navy ring-1 ring-line hover:bg-ivory',
             )}
           >
-            <Icon name={n.icon} size={18} className={active ? 'text-white' : 'text-cobalt'} />
+            <Icon name={n.icon} size={18} className={active ? 'text-[#f4f1e8]' : 'text-cobalt'} />
             <span className="flex-1">{n.label}</span>
             {n.href === '/proposals' && <CountBadge n={pending} />}
           </Link>
@@ -194,15 +194,15 @@ function MobileLinksInner({ pathname, onNavigate }: { pathname: string; onNaviga
 
 function Logo() {
   return (
-    <Link href="/" className="flex shrink-0 items-center gap-2 rounded-xl" aria-label="ORBIT home">
-      <OrbitMark size={32} />
-      <span className="font-display text-[1.25rem] font-extrabold tracking-[-0.02em] text-navy">orbit</span>
+    <Link href="/" className="flex shrink-0 items-center gap-2 rounded-xl" aria-label="EXODUS home">
+      <ExodusMark size={28} />
+      <span className="wordmark text-[1.05rem] tracking-[0.12em] sm:text-[1.3rem] sm:tracking-[0.16em]">Exodus</span>
     </Link>
   );
 }
 
 export function TreasurySelector({ compact }: { compact?: boolean }) {
-  const { treasuries, treasuryId, selectTreasury } = useOrbit();
+  const { treasuries, treasuryId, selectTreasury } = useExodus();
   const id = useId();
   if (treasuries.length === 0) return null;
   return (
@@ -224,7 +224,7 @@ export function TreasurySelector({ compact }: { compact?: boolean }) {
 /** Wallet connect button; when connected, a menu with account, network, funding and owner status. */
 export function WalletButton() {
   const w = useWallet();
-  const { treasury } = useOrbit();
+  const { treasury } = useExodus();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const menuId = useId();
@@ -243,7 +243,7 @@ export function WalletButton() {
     <div className="relative" ref={ref}>
       <button
         type="button"
-        className="inline-flex h-10 items-center gap-2 rounded-full bg-paper px-3.5 text-[0.8125rem] font-semibold ring-1 ring-line transition-shadow hover:shadow-[var(--shadow-soft)]"
+        className="inline-flex h-10 items-center gap-2 rounded-[6px] bg-paper px-3.5 text-[0.8125rem] font-medium ring-1 ring-edge transition-colors hover:ring-cobalt/40"
         aria-expanded={open}
         aria-controls={menuId}
         aria-haspopup="true"
@@ -299,7 +299,7 @@ export function WalletButton() {
           {w.wrongNetwork && <p className="mt-2 text-xs text-danger">Switch your wallet to Stellar Testnet. Signing is blocked until you do.</p>}
           <div className="mt-5 flex gap-2">
             <Link href="/settings" className="flex-1" onClick={() => setOpen(false)}>
-              <span className="inline-flex h-9 w-full items-center justify-center rounded-full bg-paper text-[0.8125rem] font-semibold text-navy ring-1 ring-edge transition-colors hover:bg-ivory">Settings</span>
+              <span className="inline-flex h-9 w-full items-center justify-center rounded-[6px] bg-paper text-[0.8125rem] font-medium text-navy ring-1 ring-edge transition-colors hover:bg-ivory">Settings</span>
             </Link>
             <Button
               size="sm"
@@ -322,8 +322,8 @@ export function WalletButton() {
 function NetworkBadge() {
   return (
     <span
-      className="hidden h-10 items-center gap-2 rounded-full bg-mint-soft px-3.5 text-xs font-semibold text-ok 2xl:inline-flex"
-      title="ORBIT runs on Stellar testnet and Base Sepolia only. No real funds."
+      className="hidden h-10 items-center gap-2 rounded-[6px] bg-mint-soft px-3.5 text-xs font-medium text-ok 2xl:inline-flex"
+      title="EXODUS runs on Stellar testnet and Base Sepolia only. No real funds."
     >
       <Dot tone="ok" live />
       Testnet
@@ -337,7 +337,7 @@ function HelpButton() {
     <button
       type="button"
       onClick={start}
-      className="grid size-10 place-items-center rounded-full bg-paper text-[0.9375rem] font-bold text-navy ring-1 ring-line transition-[box-shadow,color] hover:text-cobalt hover:shadow-[var(--shadow-soft)]"
+      className="grid size-10 place-items-center rounded-full bg-paper text-[0.9375rem] font-semibold text-navy ring-1 ring-line transition-[box-shadow,color] hover:text-cobalt hover:shadow-[var(--shadow-soft)]"
       aria-label="Start the guided tour"
       title="Guided tour"
       data-testid="tour-help"
@@ -357,7 +357,7 @@ function Banner({ tone, children, role, testId }: { tone: 'danger' | 'warn' | 'i
 
 function Banners() {
   const w = useWallet();
-  const { config, configError, retryConfig } = useOrbit();
+  const { config, configError, retryConfig } = useExodus();
   return (
     <div aria-live="polite">
       {config?.mode === 'hosted' && (
@@ -407,7 +407,7 @@ function Toaster() {
   return (
     <div className="pointer-events-none fixed right-3 bottom-3 z-50 flex w-[min(24rem,calc(100vw-1.5rem))] flex-col gap-2" aria-live="polite" role="status">
       {toasts.map((t) => (
-        <div key={`t${t.id}`} className={cx(toastCard, 'border-l-4', t.tone === 'danger' ? 'border-l-danger' : t.tone === 'ok' ? 'border-l-mint' : t.tone === 'warn' ? 'border-l-[#f0a020]' : 'border-l-cobalt')}>
+        <div key={`t${t.id}`} className={cx(toastCard, 'border-l-4', t.tone === 'danger' ? 'border-l-danger' : t.tone === 'ok' ? 'border-l-mint' : t.tone === 'warn' ? 'border-l-[#b58325]' : 'border-l-cobalt')}>
           <div className="flex items-start justify-between gap-3">
             <p className={cx('flex items-center gap-2 font-semibold', t.tone === 'danger' ? 'text-danger' : t.tone === 'ok' ? 'text-ok' : t.tone === 'warn' ? 'text-warn' : 'text-navy')}>{t.title}</p>
             <button onClick={() => dismissToast(t.id)} className="-mt-1 -mr-1 grid size-7 place-items-center rounded-full text-fg-faint hover:bg-ink-750 hover:text-fg" aria-label="Dismiss notification">
@@ -432,7 +432,7 @@ function Toaster() {
         return (
           <div
             key={r.id}
-            className={cx(toastCard, 'border-l-4', r.phase === 'error' ? 'border-l-danger' : r.phase === 'confirmed' ? 'border-l-mint' : r.phase === 'rejected' ? 'border-l-edge' : 'border-l-[#f0a020]')}
+            className={cx(toastCard, 'border-l-4', r.phase === 'error' ? 'border-l-danger' : r.phase === 'confirmed' ? 'border-l-mint' : r.phase === 'rejected' ? 'border-l-edge' : 'border-l-[#b58325]')}
             data-testid="tx-toast"
           >
             <div className="flex items-start justify-between gap-3">
@@ -465,8 +465,8 @@ function Footer() {
       <div className="mx-auto flex max-w-[84rem] flex-col gap-6 px-4 sm:flex-row sm:items-start sm:justify-between sm:px-6">
         <div className="max-w-sm">
           <div className="flex items-center gap-2">
-            <OrbitMark size={24} />
-            <span className="font-display text-base font-extrabold text-navy">orbit</span>
+            <ExodusMark size={24} />
+            <span className="wordmark text-[1.05rem]">Exodus</span>
           </div>
           <p className="mt-2 text-fg-muted">The treasury strategy arena. People predict, agents strategise, humans govern, contracts enforce.</p>
         </div>

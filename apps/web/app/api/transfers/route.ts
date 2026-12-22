@@ -1,4 +1,4 @@
-import { allTransfers } from '@orbit/core/api';
+import { allTransfers } from '@exodus-arena/core/api';
 import { handle } from '../_lib/respond';
 
 /** Without ?treasury, returns every tracked transfer (including the Phase 1 probe burn). */

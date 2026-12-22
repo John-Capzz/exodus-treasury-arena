@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["treasury", "arena", "probes/cctp-probe", "probes/oracle-probe"]
+members = ["treasury", "arena", "arena_v2", "probes/cctp-probe", "probes/oracle-probe"]
 
 [workspace.package]
 version = "0.1.0"

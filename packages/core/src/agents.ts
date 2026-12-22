@@ -1,5 +1,5 @@
 /**
- * ORBIT agents: deterministic, explainable, and never able to bypass the on-chain Guardian.
+ * EXODUS agents: deterministic, explainable, and never able to bypass the on-chain Guardian.
  *
  *  Scout      – reads live oracles (Reflector + RedStone) and arena consensus; stores signals.
  *  Strategist – turns signals into HOLD / REBALANCE_OUT / LOCAL_PAY with an explanation whose
@@ -18,8 +18,8 @@ import { deployment, type AgentConfig } from './deployment.ts';
 import { evmAddressToBytes32 } from './cctp/encoding.ts';
 import { deviationBps, liveReadings, reflectorAt } from './oracle.ts';
 import { stellarKeypair } from './keys.ts';
-import { canonicalJson, clearMemo, markets, proposals, REJECT_TEXT, sha256Hex } from './views.ts';
-import type { MarketView, ProposalView, SignalView, StrategyExplanation } from './view-types.ts';
+import { canonicalJson, clearMemo, markets, proposals, REJECT_TEXT, sha256Hex, treasuryView } from './views.ts';
+import type { MarketView, ProposalView, RecipientView, SignalView, StrategyExplanation } from './view-types.ts';
 
 const REJECT = ['None', 'Paused', 'SourceChain', 'Asset', 'Amount', 'CapPerTx', 'CapDaily', 'Destination', 'Recipient', 'Fee', 'Balance', 'Interval', 'Expired', 'Owner'];
 const STROOPS = 10_000_000n;
@@ -51,6 +51,7 @@ export async function scout(asset = 'ETH'): Promise<ScoutReport> {
   }
   // Crowd signal: the open market on this asset with the most committed points, else the latest resolved one.
   const all = (await markets().catch(() => [] as MarketView[])).filter((m) => m.asset === asset);
+  // markets() lists Arena v2 rounds first, so a live recurring round wins over v1 history.
   const open = all.filter((m) => (m.status === 'Open' || m.status === 'Closed') && m.stats.participants > 0).sort((a, b) => b.stats.yesPoints + b.stats.noPoints - (a.stats.yesPoints + a.stats.noPoints));
   const market = open[0] ?? all.find((m) => m.status === 'Resolved');
 
@@ -131,7 +132,7 @@ export function strategise(agent: AgentConfig, r: ScoutReport, policy: Policy, s
   let amount = 0n;
   let summary: string;
   if (careful && (!fresh || !agree)) {
-    summary = `HOLD: Vega only acts on fresh, agreeing oracle data (${r.deviationBps ?? '—'} bps, ${fresh ? 'fresh' : 'stale'}).`;
+    summary = `HOLD: ${agent.name} only acts on fresh, agreeing oracle data (${r.deviationBps ?? '—'} bps, ${fresh ? 'fresh' : 'stale'}).`;
   } else if (Math.abs(score) < threshold) {
     summary = `HOLD: signal strength ${Math.abs(score).toFixed(2)} is below ${agent.name}'s threshold ${threshold}.`;
   } else if (careful) {
@@ -280,7 +281,7 @@ export async function executeProposal(treasury: string, id: number): Promise<{ h
   if (!p) throw new Error(`proposal ${id} not found`);
   if (Number(p.status) !== 2) throw new Error(`proposal ${id} is not Approved`);
   const agent = d.agents.find((a) => a.address === p.agent);
-  if (!agent) throw new Error('proposal agent is not managed by this ORBIT instance; the owner must execute it from their wallet');
+  if (!agent) throw new Error('proposal agent is not managed by this EXODUS instance; the owner must execute it from their wallet');
   const kp = stellarKeypair(agent.identity);
   const { hash, result } = await write<{ status: number; reject: number }>(treasuryClient(treasury, kp), 'execute', { caller: agent.address, id: BigInt(id) });
   clearMemo();
@@ -300,7 +301,7 @@ export async function executeProposal(treasury: string, id: number): Promise<{ h
 }
 
 /**
- * Store the published reasoning of a proposal made outside ORBIT's own agents (e.g. a tester proposing
+ * Store the published reasoning of a proposal made outside EXODUS's own agents (e.g. a tester proposing
  * from their wallet as an authorised agent of their own treasury). Accepted only if its canonical sha256
  * equals the proposal's on-chain reason_hash, so nobody can attach text the proposer did not commit to.
  */
@@ -320,4 +321,100 @@ export async function storeVerifiedExplanation(treasury: string, id: number, exp
   getDb().prepare('INSERT OR IGNORE INTO explanations (reason_hash, json, created_at) VALUES (?, ?, ?)').run(reasonHash, json, now());
   clearMemo();
   return { reasonHash };
+}
+
+// ------------------------------------------------------------------ user-activated agents (keyless plan)
+
+export type PlanRecipient = { kind: 'stellar'; address: string } | { kind: 'remote'; domain: number; address: string; bytes32: string };
+
+export type AgentPlan = {
+  treasury: string;
+  owner: string;
+  agent: string;
+  persona: 'careful' | 'aggressive';
+  agentActive: boolean;
+  paused: boolean;
+  strategy: Decision['strategy'];
+  score: number;
+  summary: string;
+  explanation: StrategyExplanation;
+  reasonHash: string;
+  /** Present when the plan is a proposal: the exact `propose` input, JSON-safe (amount in stroops). */
+  input?: { source_domain: number; dest_domain: number; asset: string; amount: string; recipient: PlanRecipient; max_fee: string; mission_id: number; signal_ref: number; reason_hash: string };
+  /** Guardian dry-run (`check`, simulation only): 'None' = would pass every policy rule. */
+  guardian?: { reject: string; text: string };
+  needsOwnerApproval?: boolean;
+  duplicateOf?: number;
+  holdReason?: string;
+};
+
+const ALLOWED_MISSION_TAGS = () => new Set((deployment().arenaV2?.missions ?? []).filter((m) => m.slug === 'cross-chain-strategy' || m.slug === 'treasury-risk').map((m) => m.id));
+const missionBySlug = (slug: string) => deployment().arenaV2?.missions.find((m) => m.slug === slug)?.id ?? 0;
+
+function pickRecipient(strategy: Decision['strategy'], recipients: RecipientView[], owner: string): PlanRecipient | null {
+  const allowed = recipients.filter((r) => r.allowed);
+  if (strategy === 'REBALANCE_OUT') {
+    const r = allowed.find((x): x is Extract<RecipientView, { kind: 'remote' }> => x.kind === 'remote' && x.domain === 6);
+    return r ? { kind: 'remote', domain: r.domain, address: r.address, bytes32: r.bytes32 } : null;
+  }
+  if (strategy === 'LOCAL_PAY') {
+    const st = allowed.filter((x): x is Extract<RecipientView, { kind: 'stellar' }> => x.kind === 'stellar');
+    const r = st.find((x) => x.address === owner) ?? st[0];
+    return r ? { kind: 'stellar', address: r.address } : null;
+  }
+  return null;
+}
+
+function inputArg(i: NonNullable<AgentPlan['input']>) {
+  const recipient = i.recipient.kind === 'stellar'
+    ? { tag: 'Stellar', values: [i.recipient.address] }
+    : { tag: 'Remote', values: [i.recipient.domain, Buffer.from(i.recipient.bytes32.replace(/^0x/, ''), 'hex')] };
+  return { source_domain: i.source_domain, dest_domain: i.dest_domain, asset: i.asset, amount: BigInt(i.amount), recipient, max_fee: BigInt(i.max_fee), mission_id: BigInt(i.mission_id), signal_ref: BigInt(i.signal_ref), reason_hash: Buffer.from(i.reason_hash, 'hex') };
+}
+
+/**
+ * Scout → Strategist → Guardian dry-run for ANY treasury and a user-held agent key. Keyless and
+ * side-effect free: it signs nothing and stores nothing. The browser signs `propose` with the user's
+ * own agent key (authorised by the owner with set_agent); the Guardian re-checks everything on-chain;
+ * the owner approves and executes with their wallet. A forecast never triggers a transfer by itself.
+ */
+export async function planForTreasury(p: { treasury: string; agent: string; persona: 'careful' | 'aggressive'; asset?: string; missionId?: number }): Promise<AgentPlan> {
+  if (!/^G[A-Z2-7]{55}$/.test(p.agent)) throw new Error('agent must be a Stellar account (G…)');
+  const asset = (p.asset ?? 'ETH').toUpperCase();
+  if (!['ETH', 'BTC', 'XLM'].includes(asset)) throw new Error('asset must be ETH, BTC or XLM');
+  const tc = treasuryClient(p.treasury);
+  const [tv, policy] = await Promise.all([treasuryView(p.treasury), read<Policy>(tc, 'policy')]);
+  const agentActive = tv.agents.some((a) => a.address === p.agent && a.active);
+  const persona: AgentConfig = { id: p.persona, name: p.persona === 'careful' ? 'Careful agent' : 'Aggressive agent', address: p.agent, identity: '', style: p.persona };
+  const report = await scout(asset);
+  const tags = ALLOWED_MISSION_TAGS();
+  const requested = p.missionId && tags.has(p.missionId) ? p.missionId : 0;
+  // Provisional mission for the explanation; finalised once the strategy is known (it is part of the hash).
+  const draft = strategise(persona, report, policy, BigInt(tv.spentToday), 0);
+  const mission = requested || (draft.strategy === 'REBALANCE_OUT' ? missionBySlug('cross-chain-strategy') : draft.strategy === 'LOCAL_PAY' ? missionBySlug('treasury-risk') : 0);
+  const dec = strategise(persona, report, policy, BigInt(tv.spentToday), mission);
+  const base = { treasury: p.treasury, owner: tv.owner, agent: p.agent, persona: p.persona, agentActive, paused: tv.paused, strategy: dec.strategy, score: dec.score, summary: dec.explanation.summary };
+  const hold = (reason: string): AgentPlan => {
+    const explanation = { ...dec.explanation, strategy: 'HOLD' as const, summary: reason, assumes: null };
+    return { ...base, strategy: 'HOLD', summary: reason, holdReason: reason, explanation, reasonHash: sha256Hex(canonicalJson(explanation)) };
+  };
+  if (dec.strategy === 'HOLD') return { ...base, explanation: dec.explanation, reasonHash: sha256Hex(canonicalJson(dec.explanation)) };
+  if (tv.paused && p.persona === 'careful') return hold('HOLD: the treasury is paused by its owner; a careful agent does not submit while paused.');
+  const recipient = pickRecipient(dec.strategy, tv.recipients, tv.owner);
+  if (!recipient) return hold(dec.strategy === 'REBALANCE_OUT'
+    ? 'HOLD: the strategy is risk-on, but this treasury has no allowed Base Sepolia recipient. Add one in the policy first.'
+    : 'HOLD: the strategy is risk-off, but this treasury has no allowed Stellar recipient. Add one in the policy first.');
+  const destDomain = recipient.kind === 'remote' ? recipient.domain : 27;
+  const dupOf = findDuplicate(await proposals(p.treasury).catch(() => []), { agent: p.agent, destDomain, recipient: recipient.address, amount: dec.amount.toString(), missionId: mission, marketId: report.market?.id ?? 0 });
+  const reasonHash = sha256Hex(canonicalJson(dec.explanation));
+  const input = { source_domain: 27, dest_domain: destDomain, asset: USDC.sac, amount: dec.amount.toString(), recipient, max_fee: '0', mission_id: mission, signal_ref: report.market?.id ?? 0, reason_hash: reasonHash };
+  const rj = REJECT[Number(await read<number>(tc, 'check', { input: inputArg(input) }).catch(() => 0))] ?? 'None';
+  const plan: AgentPlan = {
+    ...base, explanation: dec.explanation, reasonHash, input, guardian: { reject: rj, text: REJECT_TEXT[rj] ?? rj },
+    needsOwnerApproval: dec.amount > policy.approval_threshold, duplicateOf: dupOf ?? undefined,
+  };
+  if (dupOf !== null) return { ...hold(`HOLD: an equivalent proposal (#${dupOf}) from this agent is already awaiting a decision; no duplicate.`), duplicateOf: dupOf };
+  // A careful agent will not submit a proposal the Guardian would refuse; an aggressive one does (and the contract stops it).
+  if (p.persona === 'careful' && rj !== 'None') return { ...hold(`HOLD: Guardian dry-run says "${REJECT_TEXT[rj] ?? rj}", so the careful agent does not submit.`), guardian: plan.guardian };
+  return plan;
 }

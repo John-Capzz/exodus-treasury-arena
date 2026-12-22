@@ -1,13 +1,14 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import type { TreasuryView } from '@orbit/core/view-types';
-import { useOrbit } from '@/lib/config';
+import type { TreasuryView } from '@exodus-arena/core/view-types';
+import { useExodus } from '@/lib/config';
 import { useApi } from '@/lib/use-api';
 import { useWallet } from '@/lib/wallet';
 import { domainName, fmtDuration, fmtUsdc, links, shortAddr } from '@/lib/format';
 import { EvmConnect, useEvmAddress } from '@/components/evm-connect';
 import { LimitsScale, TreasuryStats } from '@/components/treasury-summary';
+import { AgentActivation } from '@/components/agent-activation';
 import { AddExistingTreasury, AgentsPanel, CreateTreasuryForm, DepositForm, ManualProposalForm, PolicyForm, RecipientsPanel, WithdrawForm } from '@/components/treasury-forms';
 import { TreasurySelector } from '@/components/shell';
 import { Icon, type IconName } from '@/components/glyphs';
@@ -16,11 +17,11 @@ import { Addr, Callout, Card, Chip, EmptyState, ErrorState, ExtLink, KV, PageHea
 function SectionHead({ id, icon, tint, title, children }: { id: string; icon: IconName; tint: string; title: string; children?: ReactNode }) {
   return (
     <div className="mb-5 flex items-start gap-3.5">
-      <span aria-hidden className={`grid size-10 shrink-0 place-items-center rounded-2xl ${tint}`}>
+      <span aria-hidden className={`grid size-10 shrink-0 place-items-center rounded-lg ${tint}`}>
         <Icon name={icon} size={20} />
       </span>
       <div>
-        <h2 id={id} className="text-[1.75rem] leading-tight font-bold tracking-[-0.03em]">
+        <h2 id={id} className="text-[1.75rem] leading-tight font-medium tracking-[-0.015em]">
           {title}
         </h2>
         {children && <p className="mt-1 max-w-2xl text-sm text-fg-muted">{children}</p>}
@@ -47,7 +48,7 @@ function HeroSkeleton() {
 }
 
 export function TreasuryPageView() {
-  const { treasuryId } = useOrbit();
+  const { treasuryId } = useExodus();
   const { address } = useWallet();
   const evm = useEvmAddress();
   const q = useApi<TreasuryView>(treasuryId ? `/api/treasury/${treasuryId}` : null, { interval: 10000 });
@@ -157,6 +158,11 @@ export function TreasuryPageView() {
               </Card>
               <Card title="Authorised agents">
                 <AgentsPanel t={t} isOwner={isOwner} />
+              </Card>
+            </div>
+            <div className="mt-6 scroll-mt-24" id="agent-activation-h">
+              <Card title="Activate an agent on this treasury" eyebrow="Your agent key · Guardian-checked · you approve">
+                <AgentActivation t={t} />
               </Card>
             </div>
             <div className="mt-6">

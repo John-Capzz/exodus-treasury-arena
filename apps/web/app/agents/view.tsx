@@ -1,9 +1,9 @@
 'use client';
 
 import { useMemo, useState, type ReactNode } from 'react';
-import type { AgentView, AuditEvent, SignalView } from '@orbit/core/view-types';
+import type { AgentView, AuditEvent, SignalView } from '@exodus-arena/core/view-types';
 import { useApi } from '@/lib/use-api';
-import { useOrbit } from '@/lib/config';
+import { useExodus } from '@/lib/config';
 import { fmtDate } from '@/lib/format';
 import { AgentCard, CycleRunner } from '@/components/agents';
 import { AuditTimeline } from '@/components/feed';
@@ -66,7 +66,7 @@ function roleStatus(id: RoleId, agents: AgentView[] | undefined, agentsLoading: 
     return {
       text: (
         <>
-          {latest.name} chose <span className="font-bold">{latest.lastDecision.strategy}</span>
+          {latest.name} chose <span className="font-semibold">{latest.lastDecision.strategy}</span>
         </>
       ),
       sub: <Ago at={latest.lastDecision.at} />,
@@ -94,11 +94,11 @@ function roleStatus(id: RoleId, agents: AgentView[] | undefined, agentsLoading: 
 
 function CrewPipeline({ agents, agentsLoading, signals, signalsLoading }: { agents?: AgentView[]; agentsLoading: boolean; signals?: SignalView[]; signalsLoading: boolean }) {
   return (
-    <section aria-labelledby="pipeline-h" data-tour="agents-pipeline" className="starfield relative overflow-hidden rounded-[2rem] bg-paper p-5 shadow-[var(--shadow-soft)] ring-1 ring-line sm:p-8">
+    <section aria-labelledby="pipeline-h" data-tour="agents-pipeline" className="starfield relative overflow-hidden rounded-xl bg-paper p-5 shadow-[var(--shadow-soft)] ring-1 ring-line sm:p-8">
       <div className="mb-7 flex flex-wrap items-end justify-between gap-3 sm:mb-9">
         <div>
-          <p className="mb-2 text-sm font-semibold text-lavender-ink">The crew</p>
-          <h2 id="pipeline-h" className="text-[1.75rem] leading-tight font-bold tracking-[-0.03em] sm:text-[2.25rem]">
+          <p className="smallcaps mb-3 text-lavender-ink">The crew</p>
+          <h2 id="pipeline-h" className="text-[1.75rem] leading-tight font-medium tracking-[-0.015em] sm:text-[2.25rem]">
             Five roles, one relay
           </h2>
         </div>
@@ -108,7 +108,7 @@ function CrewPipeline({ agents, agentsLoading, signals, signalsLoading }: { agen
       <ol className="relative grid gap-0 lg:grid-cols-5 lg:gap-4">
         {/* Desktop orbit path behind the planets */}
         <svg aria-hidden className="pointer-events-none absolute top-0 left-[10%] hidden h-16 w-[80%] lg:block" viewBox="0 0 800 64" preserveAspectRatio="none">
-          <path d="M0 32 C 100 4, 300 4, 400 32 S 700 60, 800 32" fill="none" stroke="#ddd4c3" strokeWidth="2" strokeDasharray="4 8" vectorEffect="non-scaling-stroke" />
+          <path d="M0 32 C 100 4, 300 4, 400 32 S 700 60, 800 32" fill="none" stroke="#cfc6b1" strokeWidth="2" strokeDasharray="4 8" vectorEffect="non-scaling-stroke" />
         </svg>
         {ROLES.map((r, i) => {
           const st = roleStatus(r.id, agents, agentsLoading, signals, signalsLoading);
@@ -121,11 +121,11 @@ function CrewPipeline({ agents, agentsLoading, signals, signalsLoading }: { agen
               </div>
               <div className="flex min-w-0 flex-1 flex-col lg:items-center">
                 <p className="text-xs font-semibold text-fg-faint">Step {i + 1}</p>
-                <h3 className="mt-0.5 text-[1.25rem] font-bold tracking-[-0.02em]">{r.name}</h3>
+                <h3 className="mt-0.5 text-[1.25rem] font-medium tracking-[-0.02em]">{r.name}</h3>
                 <p className={cx('mt-1 text-xs font-semibold', onchain ? 'text-ok' : 'text-fg-faint')}>{r.where}</p>
                 <p className="mt-2 text-sm leading-relaxed text-fg-muted">{r.job}</p>
                 {st && (
-                  <div className={cx('mt-3 inline-flex max-w-full items-start gap-2 rounded-2xl px-3 py-2 text-left text-[0.8125rem] lg:mt-auto lg:w-full', ACCENT[r.accent].soft)} role="status">
+                  <div className={cx('mt-3 inline-flex max-w-full items-start gap-2 rounded-lg px-3 py-2 text-left text-[0.8125rem] lg:mt-auto lg:w-full', ACCENT[r.accent].soft)} role="status">
                     {st === 'loading' ? (
                       <Skeleton className="h-8 w-32" />
                     ) : (
@@ -151,7 +151,7 @@ function CrewPipeline({ agents, agentsLoading, signals, signalsLoading }: { agen
 export function AgentsView() {
   const agents = useApi<AgentView[]>('/api/agents', { interval: 15000 });
   const signals = useApi<SignalView[]>('/api/signals', { interval: 30000 });
-  const { treasury, treasuryId } = useOrbit();
+  const { treasury, treasuryId } = useExodus();
   const audit = useApi<AuditEvent[]>(treasuryId ? `/api/audit?treasury=${treasuryId}&limit=300` : '/api/audit?limit=300', { interval: 15000 });
   const [who, setWho] = useState<string>('all');
 
@@ -174,8 +174,8 @@ export function AgentsView() {
       <section aria-labelledby="agents-h">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div className="max-w-2xl">
-            <p className="mb-2 text-sm font-semibold text-lavender-ink">The strategists</p>
-            <h2 id="agents-h" className="text-[1.75rem] leading-tight font-bold tracking-[-0.03em] sm:text-[2.25rem]">
+            <p className="smallcaps mb-3 text-lavender-ink">The strategists</p>
+            <h2 id="agents-h" className="text-[1.75rem] leading-tight font-medium tracking-[-0.015em] sm:text-[2.25rem]">
               Same role, different temperaments
             </h2>
             <p className="mt-2 text-fg-muted">Each strategist reads the same signals and proposes to the same Guardian. Their reputation shows whose judgement holds up.</p>
@@ -227,7 +227,7 @@ export function AgentsView() {
       <section aria-labelledby="crew-log-h" id="crew-log" className="scroll-mt-24">
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 id="crew-log-h" className="text-[1.75rem] leading-tight font-bold tracking-[-0.03em]">
+            <h2 id="crew-log-h" className="text-[1.75rem] leading-tight font-medium tracking-[-0.015em]">
               Crew log
             </h2>
             <p className="mt-1 text-sm text-fg-muted">What each strategist decided, and what then happened to its proposals.</p>

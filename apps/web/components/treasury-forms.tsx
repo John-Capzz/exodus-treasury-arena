@@ -1,8 +1,8 @@
 'use client';
 
 import { useId, useState, type ReactNode } from 'react';
-import type { PolicyView, RecipientView, TreasuryView } from '@orbit/core/view-types';
-import { useOrbit } from '@/lib/config';
+import type { PolicyView, RecipientView, TreasuryView } from '@exodus-arena/core/view-types';
+import { useExodus } from '@/lib/config';
 import { deployTreasury, depositUsdc, isStellarAddress, parseRecipient, recipientFromView, treasury as tc, type PolicyArg } from '@/lib/contracts';
 import { domainName, fmtUsdc, links, parseUsdc, shortAddr, stroopsToInput } from '@/lib/format';
 import { apiPost } from '@/lib/api';
@@ -112,7 +112,7 @@ function PolicyFields({ d, set, disabled }: { d: PolicyDraft; set: (d: PolicyDra
                 disabled={disabled}
                 checked={d.domains.includes(dom)}
                 onChange={(e) => set({ ...d, domains: e.target.checked ? [...d.domains, dom] : d.domains.filter((x) => x !== dom) })}
-                className="size-4 accent-[#2b45e0]"
+                className="size-4 accent-[#1f4d3d]"
               />
               {domainName(dom)} <span className="num text-xs font-medium opacity-70">domain {dom}</span>
             </label>
@@ -202,7 +202,7 @@ export function RecipientsPanel({ t, isOwner, evmAddress }: { t: TreasuryView; i
   return (
     <div className="space-y-4">
       {t.recipients.length === 0 ? (
-        <p className="rounded-2xl bg-sunken/70 px-4 py-4 text-sm text-fg-faint">No recipients on the allowlist. Proposals to any destination will be rejected by the Guardian.</p>
+        <p className="rounded-lg bg-sunken/70 px-4 py-4 text-sm text-fg-faint">No recipients on the allowlist. Proposals to any destination will be rejected by the Guardian.</p>
       ) : (
         <ul className="divide-y divide-line">
           {t.recipients.map((r) => (
@@ -283,7 +283,7 @@ export function AgentsPanel({ t, isOwner }: { t: TreasuryView; isOwner: boolean 
   return (
     <div className="space-y-3">
       {t.agents.length === 0 ? (
-        <p className="rounded-2xl bg-sunken/70 px-4 py-4 text-sm text-fg-faint">No agents authorised. Nobody can propose.</p>
+        <p className="rounded-lg bg-sunken/70 px-4 py-4 text-sm text-fg-faint">No agents authorised. Nobody can propose.</p>
       ) : (
         <ul className="divide-y divide-line">
           {t.agents.map((a) => (
@@ -419,7 +419,7 @@ function unixNow(): number {
 }
 
 /** Same canonical form as the server (sorted keys), so the browser's sha256 equals the on-chain reason_hash. */
-function canonicalJson(v: unknown): string {
+export function canonicalJson(v: unknown): string {
   const sort = (x: unknown): unknown =>
     Array.isArray(x) ? x.map(sort) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x as object).sort().map((k) => [k, sort((x as Record<string, unknown>)[k])])) : x;
   return JSON.stringify(sort(v));
@@ -431,7 +431,7 @@ function canonicalJson(v: unknown): string {
  */
 export function ManualProposalForm({ t }: { t: TreasuryView }) {
   const { address } = useWallet();
-  const { config } = useOrbit();
+  const { config } = useExodus();
   const tx = useTxRunner();
   const u = useId();
   const allowed = t.recipients.filter((r) => r.allowed);
@@ -486,7 +486,7 @@ export function ManualProposalForm({ t }: { t: TreasuryView }) {
     >
       <p className="text-sm text-fg-muted">
         Try the whole loop yourself: as owner, authorise your own wallet as an agent (Agents panel), then propose here. The Guardian checks it on-chain exactly like Vega’s or Rigel’s, and you
-        approve, reject or execute it as owner. Labelled “manual”: no ORBIT agent produced it.
+        approve, reject or execute it as owner. Labelled “manual”: no EXODUS agent produced it.
       </p>
       <Field id={u + 'r'} label="Recipient (allowed by the owner)">
         <select id={u + 'r'} className="field" value={pick} onChange={(e) => setPick(Number(e.target.value))} disabled={!isAgent || allowed.length === 0}>
@@ -518,9 +518,9 @@ export function ManualProposalForm({ t }: { t: TreasuryView }) {
 // ---------------------------------------------------------------- create / add
 
 export function CreateTreasuryForm() {
-  const { config, addCustomTreasury } = useOrbit();
+  const { config, addCustomTreasury } = useExodus();
   const { address } = useWallet();
-  const [name, setName] = useState('My ORBIT Treasury');
+  const [name, setName] = useState('My EXODUS Treasury');
   const [d, setD] = useState<PolicyDraft>(() => draftFromPolicy());
   const [err, setErr] = useState<string | null>(null);
   const [created, setCreated] = useState<string | null>(null);
@@ -580,7 +580,7 @@ export function CreateTreasuryForm() {
 }
 
 export function AddExistingTreasury() {
-  const { addCustomTreasury } = useOrbit();
+  const { addCustomTreasury } = useExodus();
   const [id, setId] = useState('');
   const [name, setName] = useState('');
   const [err, setErr] = useState<string | null>(null);

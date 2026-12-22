@@ -1,4 +1,4 @@
-# ORBIT — Product Brief
+# EXODUS — Product Brief
 
 **Tagline:** Predict the move. Govern the money.
 **Category:** Autonomous treasury strategy arena.
@@ -22,11 +22,11 @@ Small crypto-native teams, DAOs and individuals increasingly want software agent
 ## Why it matters
 
 - Agent-initiated payments are the dominant 2026 Stellar theme. The unsolved part is **bounded autonomy with an audit trail**, especially once money leaves the chain where the policy lives.
-- The YieldBlox oracle exploit on Stellar showed how much damage a single bad price input can do. ORBIT's arena resolution and agent signals use two oracles and a staleness guard.
+- The YieldBlox oracle exploit on Stellar showed how much damage a single bad price input can do. EXODUS's arena resolution and agent signals use two oracles and a staleness guard.
 
 ## Solution
 
-ORBIT connects five layers into one loop:
+EXODUS connects five layers into one loop:
 
 1. **Arena:** objective, oracle-resolved prediction missions using virtual points.
 2. **Signal engine:** consensus, disagreement, forecaster accuracy and freshness, with sources recorded.
@@ -38,7 +38,7 @@ Reputation and XP reward accuracy and **policy compliance**, not transaction vol
 
 ## Key differentiator
 
-Others on Stellar already offer the individual parts (see `competitor-analysis.md`). ORBIT's contribution is the **verifiable chain from signal to settlement**: every cross-chain USDC transfer can be traced back to the market that motivated it, the policy that allowed it and the human approval that authorised it.
+Others on Stellar already offer the individual parts (see `competitor-analysis.md`). EXODUS's contribution is the **verifiable chain from signal to settlement**: every cross-chain USDC transfer can be traced back to the market that motivated it, the policy that allowed it and the human approval that authorised it.
 
 ## Main user journey
 
@@ -58,7 +58,7 @@ Others on Stellar already offer the individual parts (see `competitor-analysis.m
 
 ## Hackathon relevance
 
-- Matches the organisers' own **Wild** idea: "Cross-chain treasury agent: CCTP, LayerZero and Axelar under a human-set spending policy". ORBIT ships CCTP and documents the other two as future adapters. It also matches the "prediction market with oracle guards" idea.
+- Matches the organisers' own **Wild** idea: "Cross-chain treasury agent: CCTP, LayerZero and Axelar under a human-set spending policy". EXODUS ships CCTP and documents the other two as future adapters. It also matches the "prediction market with oracle guards" idea.
 - Built for the rubric:
   - **Working product (30):** one complete, verifiable loop.
   - **Innovation (25):** signal provenance plus a cross-chain policy.

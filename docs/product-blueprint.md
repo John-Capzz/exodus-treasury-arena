@@ -43,7 +43,7 @@ Each module consumes the previous module's output. If you remove one, the loop b
 
 | Screen | Key content | MVP depth |
 |---|---|---|
-| Overview | Balances, active mission, agent status, pending approvals, latest transfers, signals, the orbital chain map | Full |
+| Overview | Balances, active mission, agent status, pending approvals, latest transfers, signals, the cross-chain flow map | Full |
 | Arena | Active markets, YES/NO bars, close countdown, forecast history, resolution with both oracle readings | Full |
 | Missions | Mission cards: objective, window, scoring, evidence links | Basic |
 | Agents | Agent identity cards: role, rank, reputation breakdown, proposals, compliance rate | Full |
@@ -55,7 +55,7 @@ Each module consumes the previous module's output. If you remove one, the loop b
 
 ## 4. Visual direction
 
-*Superseded on 2026-12-18 by the "Daylight Orbit" redesign. The full system is in `apps/web/DESIGN.md`.*
+*Superseded on 2026-12-18 by the "Daylight" redesign, and again on 2026-12-22 by "Paper & Forest". The current system is in `apps/web/DESIGN.md`.*
 - Light-first: a warm ivory canvas, white surfaces and navy ink.
 - Colour roles:
   - cobalt for brand and action;
@@ -63,7 +63,7 @@ Each module consumes the previous module's output. If you remove one, the loop b
   - lavender for agents;
   - sky for Base;
   - green, amber and red for status.
-- Signature element: an illustrated planetary orbit. The treasury is a cobalt planet, and each step of the loop (Forecast, Strategise, Guard, Approve, Execute, Verify) is its own coloured world. Live proposals and transfers travel along it.
+- Signature element: an illustrated planetary flow map. The treasury is the central planet (forest green since 2026-12-22), and each step of the loop (Forecast, Strategise, Guard, Approve, Execute, Verify) is its own coloured world. Live proposals and transfers travel along it.
 - Mission cards, agent crew identities and clean timelines. No neon, no glassmorphism, no generic dashboard tiles.
 - Every simulated or unverified element carries a `SIMULATED` or `UNVERIFIED` badge.
 

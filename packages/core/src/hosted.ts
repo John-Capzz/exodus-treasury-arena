@@ -8,7 +8,7 @@
  * refresh: index new contract events, discover CCTP burns, poll Circle's public attestation API
  * and verify mints on Base Sepolia — all read-only.
  *
- * Enabled with ORBIT_MODE=hosted, and by default on Vercel (VERCEL=1) unless ORBIT_MODE=local.
+ * Enabled with EXODUS_MODE=hosted, and by default on Vercel (VERCEL=1) unless EXODUS_MODE=local.
  */
 import { kv, now } from './db.ts';
 import { indexOnce } from './indexer.ts';
@@ -16,7 +16,7 @@ import { relayOnce } from './relayer.ts';
 import { clearMemo } from './views.ts';
 
 export function isHosted(): boolean {
-  const mode = process.env.ORBIT_MODE;
+  const mode = (process.env.EXODUS_MODE ?? process.env.ORBIT_MODE);
   if (mode === 'hosted') return true;
   if (mode === 'local') return false;
   return !!process.env.VERCEL;

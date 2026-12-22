@@ -1,8 +1,8 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import type { TreasuryView } from '@orbit/core/view-types';
-import { useOrbit } from '@/lib/config';
+import type { TreasuryView } from '@exodus-arena/core/view-types';
+import { useExodus } from '@/lib/config';
 import { useApi } from '@/lib/use-api';
 import { useWallet } from '@/lib/wallet';
 import { links, shortAddr } from '@/lib/format';
@@ -17,11 +17,11 @@ function Section({ id, icon, tint, title, sub, children }: { id: string; icon: I
   return (
     <section aria-labelledby={id} className="grid gap-5 lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10">
       <div className="flex items-start gap-3 lg:flex-col">
-        <span aria-hidden className={`grid size-10 shrink-0 place-items-center rounded-2xl ${tint}`}>
+        <span aria-hidden className={`grid size-10 shrink-0 place-items-center rounded-lg ${tint}`}>
           <Icon name={icon} size={20} />
         </span>
         <div>
-          <h2 id={id} className="text-[1.375rem] leading-tight font-bold tracking-[-0.02em]">
+          <h2 id={id} className="text-[1.375rem] leading-tight font-medium tracking-[-0.02em]">
             {title}
           </h2>
           <p className="mt-1 text-sm text-fg-faint">{sub}</p>
@@ -35,14 +35,14 @@ function Section({ id, icon, tint, title, sub, children }: { id: string; icon: I
 export function SettingsView() {
   const w = useWallet();
   const tour = useTour();
-  const { config, configError, configLoading, retryConfig, treasuryId } = useOrbit();
+  const { config, configError, configLoading, retryConfig, treasuryId } = useExodus();
   const t = useApi<TreasuryView>(treasuryId ? `/api/treasury/${treasuryId}` : null, { interval: 15000 });
   const isOwner = !!w.address && t.data?.owner === w.address;
 
   return (
     <div>
       <PageHeader eyebrow="Settings" accent="cobalt" title="Wallet, treasury & network">
-        ORBIT is testnet-only. Your wallet signs; ORBIT never holds keys. Selections are stored in this browser.
+        EXODUS is testnet-only. Your wallet signs; EXODUS never holds keys. Selections are stored in this browser.
       </PageHeader>
 
       <div className="space-y-12 divide-y divide-line [&>*:not(:last-child)]:pb-12">
@@ -107,7 +107,7 @@ export function SettingsView() {
               </div>
             ) : (
               <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-                <Planet colors={['#7d8ffa', '#2b45e0']} icon="lock" size={56} ring className="mx-2" />
+                <Planet colors={['#4f7a68', '#1f4d3d']} icon="lock" size={56} ring className="mx-2" />
                 <div className="min-w-0 flex-1 space-y-3">
                   <p className="text-sm text-fg-muted">No wallet connected. Everything is viewable read-only; connect to sign testnet transactions.</p>
                   <Button variant="gold" onClick={() => void w.connect()} loading={w.connecting} data-testid="settings-connect">
@@ -126,7 +126,7 @@ export function SettingsView() {
         </Section>
 
         {/* Treasury */}
-        <Section id="s-treasury" icon="vault" tint="bg-cobalt-soft text-cobalt" title="Treasury" sub="Which treasury ORBIT shows. Stored in this browser.">
+        <Section id="s-treasury" icon="vault" tint="bg-cobalt-soft text-cobalt" title="Treasury" sub="Which treasury EXODUS shows. Stored in this browser.">
           <Card title="Selected treasury">
             <div className="space-y-4">
               <TreasurySelector />
@@ -145,7 +145,7 @@ export function SettingsView() {
           {t.data && (
             <div className="flex flex-col gap-4 rounded-[1.25rem] border border-danger/20 bg-danger-dim/40 p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6">
               <div className="max-w-md">
-                <p className="font-display text-[1.125rem] font-bold text-danger">Emergency pause</p>
+                <p className="font-display text-[1.125rem] font-medium text-danger">Emergency pause</p>
                 <p className="mt-1 text-sm text-fg-muted">Immediately blocks all proposals and executions on-chain. Withdrawals remain available to the owner.</p>
               </div>
               <PauseControl t={t.data} />
@@ -158,7 +158,7 @@ export function SettingsView() {
           <section className="card overflow-hidden" data-tour="settings-tour" aria-label="Guided tour">
             <div className="grid gap-6 p-5 sm:p-7 md:grid-cols-[1fr_auto] md:items-center">
               <div>
-                <p className="font-display text-[1.25rem] font-bold text-navy">Take the tour again</p>
+                <p className="font-display text-[1.25rem] font-medium text-navy">Take the tour again</p>
                 <p className="mt-1.5 text-sm text-fg-muted">
                   Six short stops: the treasury, the Arena, the agents, approvals and cross-chain execution. It runs once on your first visit; restart it any time here or with the{' '}
                   <span className="font-semibold text-navy">?</span> button in the header.

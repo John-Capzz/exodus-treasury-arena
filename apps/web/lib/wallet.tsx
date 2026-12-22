@@ -2,10 +2,10 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { errorMessage } from './api';
-import { useOrbit } from './config';
+import { useExodus } from './config';
 
 const TESTNET_PASSPHRASE = 'Test SDF Network ; September 2015';
-const CONNECTED_FLAG = 'orbit.wallet';
+const CONNECTED_FLAG = 'exodus.wallet';
 
 type KitModule = typeof import('@creit.tech/stellar-wallets-kit');
 
@@ -65,7 +65,7 @@ function normaliseWalletError(e: unknown): string {
 }
 
 export function WalletProvider({ children }: { children: ReactNode }) {
-  const { config } = useOrbit();
+  const { config } = useExodus();
   const [address, setAddress] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);

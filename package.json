@@ -1,5 +1,5 @@
 {
-  "name": "orbit",
+  "name": "exodus",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
@@ -14,7 +14,7 @@
     "demo": "tsx scripts/demo.ts",
     "dev": "tsx scripts/demo.ts --dev",
     "worker": "tsx scripts/worker.ts",
-    "build": "npm run build -w @orbit/web",
+    "build": "npm run build -w @exodus-arena/web",
     "test": "vitest run --root packages/core && cd contracts && cargo test",
     "typecheck": "tsc --noEmit -p packages/core && cd apps/web && next typegen && tsc --noEmit -p .",
     "deploy": "tsx scripts/deploy.ts",

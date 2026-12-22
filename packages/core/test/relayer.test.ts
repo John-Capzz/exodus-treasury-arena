@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import fixture from './fixtures/proof-b-burn.json' with { type: 'json' };
 
-process.env.ORBIT_DB = join(mkdtempSync(join(tmpdir(), 'orbit-relayer-')), 'test.sqlite');
+process.env.EXODUS_DB = join(mkdtempSync(join(tmpdir(), 'exodus-relayer-')), 'test.sqlite');
 
 const iris = vi.hoisted(() => ({ fetchIrisMessages: vi.fn() }));
 const evm = vi.hoisted(() => ({

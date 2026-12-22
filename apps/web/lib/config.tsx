@@ -6,7 +6,7 @@ import { useApi } from './use-api';
 export type TreasuryRef = { id: string; name: string; owner: string };
 
 /** Shape of GET /api/config (public, non-secret deployment data). */
-export type OrbitConfig = {
+export type ExodusConfig = {
   /** 'hosted' = public keyless demo (all writes signed by the visitor's wallet); 'local' = operator instance with server keys. */
   mode?: 'hosted' | 'local';
   network: string;
@@ -14,6 +14,8 @@ export type OrbitConfig = {
   passphrase: string;
   arena: string;
   arenaAdmin: string;
+  /** Arena v2 (recurring rounds). Markets ≥ firstMarket live here; players register and predict here. */
+  arenaV2?: { id: string; firstMarket: number; firstMission: number; templates: { id: number; missionId: number; asset: string; label: string; durationSecs: number; requireTwoSources: boolean; length: 'short' | 'medium' | 'long' }[] } | null;
   treasuryWasmHash: string;
   usdcSac: string;
   treasuries: TreasuryRef[];
@@ -22,8 +24,8 @@ export type OrbitConfig = {
   explorer: { [k: string]: unknown };
 };
 
-const SELECTED_KEY = 'orbit.treasury';
-const CUSTOM_KEY = 'orbit.customTreasuries';
+const SELECTED_KEY = 'exodus.treasury';
+const CUSTOM_KEY = 'exodus.customTreasuries';
 
 // ---------------------------------------------------------------- localStorage store
 const listeners = new Set<() => void>();
@@ -57,7 +59,7 @@ function readCustomRaw(): string {
 }
 
 type Ctx = {
-  config: OrbitConfig | undefined;
+  config: ExodusConfig | undefined;
   configError: string | undefined;
   configLoading: boolean;
   retryConfig: () => void;
@@ -71,7 +73,7 @@ type Ctx = {
 const ConfigContext = createContext<Ctx | null>(null);
 
 export function ConfigProvider({ children }: { children: ReactNode }) {
-  const { data, error, loading, refresh } = useApi<OrbitConfig>('/api/config');
+  const { data, error, loading, refresh } = useApi<ExodusConfig>('/api/config');
   const selected = useSyncExternalStore(subscribe, readSelected, () => null);
   const customRaw = useSyncExternalStore(subscribe, readCustomRaw, () => '[]');
 
@@ -128,13 +130,13 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
   return <ConfigContext.Provider value={value}>{children}</ConfigContext.Provider>;
 }
 
-export function useOrbit(): Ctx {
+export function useExodus(): Ctx {
   const ctx = useContext(ConfigContext);
-  if (!ctx) throw new Error('useOrbit must be used inside ConfigProvider');
+  if (!ctx) throw new Error('useExodus must be used inside ConfigProvider');
   return ctx;
 }
 
 /** True on the public keyless deployment: server-key (operator) actions are unavailable there. */
 export function useHosted(): boolean {
-  return useOrbit().config?.mode === 'hosted';
+  return useExodus().config?.mode === 'hosted';
 }

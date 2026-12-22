@@ -29,17 +29,17 @@
 6. **Consumer winners are gamified or speculative** (Kale Predict, ARS Price Arena, Cowchain Farm).
 7. **Cross-chain is rare among winners** even though CCTP and Axelar are live. CCTP reached Stellar mainnet only in May 2026, and no verified winner has used it.
 
-## 3. What this means for ORBIT
+## 3. What this means for EXODUS
 
-- **Policy-gated agent spending alone is not novel.** It has won several times and is shipped in production by Eunomia and A-Identity. ORBIT must not pitch it as new.
-- **Cross-chain execution under an on-chain policy is underused**, and the organisers explicitly list it as a Wild idea. This is ORBIT's strongest innovation lever, *if the transfer actually works on testnet with verifiable hashes*.
+- **Policy-gated agent spending alone is not novel.** It has won several times and is shipped in production by Eunomia and A-Identity. EXODUS must not pitch it as new.
+- **Cross-chain execution under an on-chain policy is underused**, and the organisers explicitly list it as a Wild idea. This is EXODUS's strongest innovation lever, *if the transfer actually works on testnet with verifiable hashes*.
 - **Prediction markets on Stellar are hackathon-grade only.** We found no live mainnet market. A market whose resolution is oracle-guarded (two feeds, a staleness check) and whose output is consumed by something downstream is still fresh.
 - **Composability:** reading Reflector, cross-checking against RedStone, and moving funds through Circle's Stellar CCTP contracts fits the pattern judges have rewarded.
-- **Working beats ambitious:** "A sharp, working 'mild' project beats an unfinished moonshot." ORBIT's MVP must prove one complete loop end to end, rather than five half-built layers.
+- **Working beats ambitious:** "A sharp, working 'mild' project beats an unfinished moonshot." EXODUS's MVP must prove one complete loop end to end, rather than five half-built layers.
 
-## 4. Ecosystem building blocks ORBIT can use (all verified 2026-12-18)
+## 4. Ecosystem building blocks EXODUS can use (all verified 2026-12-18)
 
-| Building block | Use in ORBIT | Status |
+| Building block | Use in EXODUS | Status |
 |---|---|---|
 | Circle CCTP on Stellar (domain 27) | Primary USDC execution rail | Testnet live; see `cctp-integration-research.md` |
 | Reflector Pulse feed (testnet) | ETH/BTC/XLM price resolution | Live, free, SEP-40, 5-min resolution, 24 h history |

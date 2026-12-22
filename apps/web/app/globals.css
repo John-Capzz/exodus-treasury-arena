@@ -1,103 +1,105 @@
 @import "tailwindcss";
 
 /*
- * ORBIT design system: "Daylight Orbit". Full reference: apps/web/DESIGN.md
+ * EXODUS design system: "Paper & Forest". Full reference: apps/web/DESIGN.md
  *
- * Light-first. Warm ivory canvas, white surfaces, navy ink.
- * Brand     cobalt: primary actions, links, the treasury planet, focus.
- * Energy    coral: the Arena, XP, highlights. Use it sparingly.
- * Money ok  green: verified, approved, healthy.
- * Agents    lavender: agent identity and strategy.
- * Remote    sky: Base Sepolia, the remote chain.
- * Status    amber = waiting, red = rejected / failed / paused.
+ * One ink, one paper. Off-white laid paper with a faint grain; a single deep forest green does
+ * the work of brand, links, primary actions and headings. Everything else is quiet.
+ *   Brand     forest   (token names cobalt-*): actions, links, focus, the treasury.
+ *   Accent    brass    (coral-*): the Arena and points. One accent per screen at most.
+ *   Agents    plum-grey (lavender-*).   Remote chain   slate (sky-*).
+ *   Status    sage/green = verified, ochre = waiting, oxblood = rejected / failed / paused.
+ * Token names are kept from the previous system so every component reads the new palette.
  *
- * Legacy token names (ink-*, fg-*, champagne, gold, remote…) are kept as aliases so every
- * component reads the same palette:
- *   ink-* are surfaces, fg-* are text, champagne = cobalt, gold = coral.
- *
- * Type: Bricolage Grotesque (display), Inter (UI), JetBrains Mono (hashes and addresses only).
- * Radii: control 12px · card 20px · hero 28px · pill 999px
- * Motion: 160ms hover, 280ms enter, 600ms layout; ease-out-expo; all off under prefers-reduced-motion.
+ * Type: Bodoni Moda (display, a high-contrast Didone), Pinyon Script (a single accent word, never
+ * body copy), Jost (UI), JetBrains Mono (hashes and addresses only).
+ * Radii: control 6px · card 10px · panel 14px · pill only for status chips.
+ * Motion: 160ms hover, 280ms enter; ease-out-expo; all off under prefers-reduced-motion.
  */
 @theme {
   --font-sans: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-heading), var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-heading), "Didot", "Bodoni 72", Georgia, serif;
+  --font-script: var(--font-script), "Snell Roundhand", cursive;
   --font-mono: var(--font-code), ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --text-xs: 0.75rem;
   --text-xs--line-height: 1.1rem;
   --text-sm: 0.875rem;
-  --text-sm--line-height: 1.35rem;
+  --text-sm--line-height: 1.4rem;
   --text-base: 0.9375rem;
-  --text-base--line-height: 1.5rem;
+  --text-base--line-height: 1.55rem;
   --text-lg: 1.0625rem;
-  --text-lg--line-height: 1.6rem;
+  --text-lg--line-height: 1.65rem;
 
-  /* Canvas and surfaces (legacy ink-* names; light values). */
-  --color-ivory: #fbf8f1;
-  --color-paper: #ffffff;
-  --color-sunken: #f4efe4;
-  --color-ink-950: #ffffff;
-  --color-ink-900: #fbf8f1;
-  --color-ink-850: #ffffff;
-  --color-ink-800: #f7f3ea;
-  --color-ink-750: #f1ece1;
-  --color-ink-700: #e8e2d5;
-  --color-line: #ece6da;
-  --color-edge: #ddd4c3;
+  /* Paper and surfaces. */
+  --color-ivory: #f4f1e8;
+  --color-paper: #fbf9f3;
+  --color-sunken: #eeeadf;
+  --color-ink-950: #fbf9f3;
+  --color-ink-900: #f4f1e8;
+  --color-ink-850: #fbf9f3;
+  --color-ink-800: #f1eee4;
+  --color-ink-750: #ebe7db;
+  --color-ink-700: #e2ddcf;
+  --color-line: #e3ddcd;
+  --color-edge: #cfc7b3;
 
-  /* Text. */
-  --color-navy: #131a3a;
-  --color-fg: #131a3a;
-  --color-fg-muted: #4b5372;
-  --color-fg-faint: #676d8a;
-  --color-silver: #2e3658;
-  --color-silver-dim: #8a90a8;
+  /* Ink: a green-black, never pure black. */
+  --color-navy: #17322a;
+  --color-fg: #1c2f28;
+  --color-fg-muted: #46564e;
+  --color-fg-faint: #6b756d;
+  --color-silver: #2a3d35;
+  --color-silver-dim: #8b928a;
 
-  /* Brand. */
-  --color-cobalt: #2b45e0;
-  --color-cobalt-deep: #1c2fa8;
-  --color-cobalt-soft: #e9edff;
-  --color-coral: #ff6b3d;
-  --color-coral-ink: #c9440f;
-  --color-coral-soft: #ffece3;
-  --color-lavender: #7c6cf2;
-  --color-lavender-ink: #5643d1;
-  --color-lavender-soft: #efecff;
-  --color-sky: #38a3ee;
-  --color-sky-ink: #1673b8;
-  --color-sky-soft: #e3f2fd;
-  --color-mint: #22b46e;
-  --color-mint-soft: #e2f6eb;
+  /* Forest (brand). */
+  --color-cobalt: #1f4d3d;
+  --color-cobalt-deep: #143529;
+  --color-cobalt-soft: #e2e9e1;
+  /* Brass (accent). */
+  --color-coral: #a7742f;
+  --color-coral-ink: #7d5418;
+  --color-coral-soft: #f1e7d3;
+  /* Plum-grey (agents). */
+  --color-lavender: #6e5d7e;
+  --color-lavender-ink: #574869;
+  --color-lavender-soft: #ebe6ec;
+  /* Slate (remote chain). */
+  --color-sky: #4a6f86;
+  --color-sky-ink: #355a71;
+  --color-sky-soft: #e3eaee;
+  /* Sage (healthy). */
+  --color-mint: #3f7a58;
+  --color-mint-soft: #e3ece4;
 
-  /* Legacy brand aliases. */
-  --color-champagne: #2b45e0;
-  --color-champagne-dim: #e9edff;
-  --color-stellar: #131a3a;
+  --color-champagne: #1f4d3d;
+  --color-champagne-dim: #e2e9e1;
+  --color-stellar: #17322a;
 
-  /* Semantic status (text-safe on white). */
-  --color-ok: #0e7f4a;
-  --color-ok-dim: #e2f6eb;
-  --color-warn: #a86200;
-  --color-warn-dim: #fff2d9;
-  --color-danger: #cc3326;
-  --color-danger-dim: #fde9e6;
-  --color-gold: #c9440f;
-  --color-gold-dim: #ffece3;
-  --color-remote: #1673b8;
-  --color-remote-dim: #e3f2fd;
+  /* Status (text-safe on paper). */
+  --color-ok: #2c6a46;
+  --color-ok-dim: #e3ece4;
+  --color-warn: #8c6216;
+  --color-warn-dim: #f4ead4;
+  --color-danger: #a23b2c;
+  --color-danger-dim: #f5e2dd;
+  --color-gold: #7d5418;
+  --color-gold-dim: #f1e7d3;
+  --color-remote: #355a71;
+  --color-remote-dim: #e3eaee;
 
-  --radius-card: 1.25rem;
-  --radius-control: 0.75rem;
+  --radius-card: 0.625rem;
+  --radius-control: 0.375rem;
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --shadow-soft: 0 1px 2px rgb(19 26 58 / 0.04), 0 6px 20px -10px rgb(19 26 58 / 0.14);
-  --shadow-lift: 0 2px 4px rgb(19 26 58 / 0.05), 0 18px 40px -18px rgb(19 26 58 / 0.28);
-  --shadow-pop: 0 24px 60px -20px rgb(19 26 58 / 0.35);
+  /* Elevation is a hairline plus the faintest lift: paper on paper, not floating glass. */
+  --shadow-soft: 0 1px 0 rgb(23 50 42 / 0.04);
+  --shadow-lift: 0 1px 0 rgb(23 50 42 / 0.05), 0 10px 24px -16px rgb(23 50 42 / 0.22);
+  --shadow-pop: 0 1px 0 rgb(23 50 42 / 0.06), 0 24px 48px -24px rgb(23 50 42 / 0.32);
 
-  --animate-orbit: orbit-dash 2.4s linear infinite;
+  --animate-exodus: exodus-dash 2.4s linear infinite;
   --animate-enter: enter 480ms var(--ease-out-expo) both;
   --animate-fade: fade 240ms ease-out both;
   --animate-pop: pop 420ms var(--ease-spring) both;
@@ -106,7 +108,7 @@
   --animate-float: float 6s ease-in-out infinite;
   --animate-revolve: spin 60s linear infinite;
 
-  @keyframes orbit-dash {
+  @keyframes exodus-dash {
     to {
       stroke-dashoffset: -40;
     }
@@ -176,13 +178,14 @@
     -webkit-text-size-adjust: 100%;
   }
 
+  /* Laid-paper grain: a static, very low-contrast noise tile. No images are fetched. */
   body {
-    background: var(--color-ivory);
+    background-color: var(--color-ivory);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .2 0 0 0 0 .16 0 0 0 .055 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     color: var(--color-fg);
     font-family: var(--font-sans);
     font-size: var(--text-base);
-    line-height: 1.55;
-    font-feature-settings: "cv11", "ss03";
+    line-height: 1.6;
     text-rendering: optimizeLegibility;
   }
 
@@ -191,7 +194,8 @@
   h3,
   h4 {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    font-weight: 500;
+    letter-spacing: -0.012em;
     text-wrap: balance;
     color: var(--color-navy);
   }
@@ -201,18 +205,17 @@
   }
 
   :focus-visible {
-    outline: 2.5px solid var(--color-cobalt);
+    outline: 2px solid var(--color-cobalt);
     outline-offset: 2px;
-    border-radius: 8px;
+    border-radius: 4px;
   }
 
   ::selection {
-    background: #2b45e033;
+    background: rgb(31 77 61 / 0.18);
   }
 
   dialog::backdrop {
-    background: rgb(19 26 58 / 0.38);
-    backdrop-filter: blur(4px);
+    background: rgb(23 50 42 / 0.32);
   }
 
   * {
@@ -245,31 +248,29 @@
 
   /* Tinted feature surface: a colour-washed panel for one hero element per screen. */
   .panel-cobalt {
-    background:
-      radial-gradient(120% 140% at 100% 0%, #3d5af1 0%, transparent 55%),
-      linear-gradient(160deg, #2b45e0 0%, #1c2fa8 100%);
-    color: #fff;
-    border-radius: 1.75rem;
-    box-shadow: 0 30px 60px -30px rgb(43 69 224 / 0.6);
+    background-color: var(--color-cobalt);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    color: #f4f1e8;
+    border-radius: 0.875rem;
   }
   .panel-cobalt h1,
   .panel-cobalt h2,
   .panel-cobalt h3 {
-    color: #fff;
+    color: #f4f1e8;
   }
 
   /* Recessed area inside a card (not a nested card). */
   .inset {
     background: var(--color-sunken);
     border: 1px solid transparent;
-    border-radius: 0.875rem;
+    border-radius: 0.5rem;
   }
 
   .field {
     width: 100%;
     min-height: 2.75rem;
     background: var(--color-paper);
-    border: 1.5px solid var(--color-edge);
+    border: 1px solid var(--color-edge);
     border-radius: var(--radius-control);
     padding: 0.5rem 0.85rem;
     font-size: 0.9rem;
@@ -279,19 +280,19 @@
       box-shadow 160ms ease;
   }
   .field::placeholder {
-    color: #8a90a8;
+    color: #8b928a;
   }
   .field:hover:not(:disabled) {
-    border-color: #c5baa5;
+    border-color: #b9af98;
   }
   .field:focus {
     outline: none;
     border-color: var(--color-cobalt);
-    box-shadow: 0 0 0 4px rgb(43 69 224 / 0.14);
+    box-shadow: 0 0 0 3px rgb(31 77 61 / 0.12);
   }
   .field[aria-invalid="true"] {
     border-color: var(--color-danger);
-    box-shadow: 0 0 0 4px rgb(204 51 38 / 0.1);
+    box-shadow: 0 0 0 3px rgb(162 59 44 / 0.1);
   }
   .field:disabled {
     opacity: 0.55;
@@ -301,7 +302,7 @@
   select.field {
     appearance: none;
     padding-right: 2.25rem;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' stroke='%234b5372' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M3 4.5l3 3 3-3' stroke='%2346564e' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.85rem center;
   }
@@ -309,16 +310,16 @@
   .label {
     display: block;
     font-size: 0.8125rem;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--color-fg);
     margin-bottom: 0.4rem;
   }
 
   /* Small section kicker. Use at most once per section, never on every card. */
   .eyebrow {
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.18em;
     text-transform: uppercase;
     color: var(--color-fg-faint);
   }
@@ -332,9 +333,10 @@
   .figure {
     font-family: var(--font-display);
     font-variant-numeric: tabular-nums;
-    font-weight: 700;
-    letter-spacing: -0.035em;
+    font-weight: 500;
+    letter-spacing: -0.01em;
     line-height: 1;
+    font-variant-numeric: lining-nums tabular-nums;
   }
   /* Machine strings: hashes, addresses, ids. */
   .mono {
@@ -346,8 +348,8 @@
   .link {
     color: var(--color-cobalt);
     text-decoration: underline;
-    text-decoration-color: rgb(43 69 224 / 0.3);
-    text-decoration-thickness: 1.5px;
+    text-decoration-color: rgb(31 77 61 / 0.35);
+    text-decoration-thickness: 1px;
     text-underline-offset: 3px;
     transition:
       color 160ms ease,
@@ -359,10 +361,10 @@
   }
 
   .skeleton {
-    background: linear-gradient(90deg, #f1ece1 0%, #f8f4ec 50%, #f1ece1 100%);
+    background: linear-gradient(90deg, #ece7da 0%, #f5f2ea 50%, #ece7da 100%);
     background-size: 200% 100%;
     animation: shimmer 1.6s linear infinite;
-    border-radius: 0.75rem;
+    border-radius: 0.375rem;
   }
 
   /* Modal: native <dialog> with an entry transition. */
@@ -373,7 +375,7 @@
     background: var(--color-paper);
     color: var(--color-fg);
     border: 1px solid var(--color-line);
-    border-radius: 1.5rem;
+    border-radius: 0.75rem;
     padding: 0;
     box-shadow: var(--shadow-pop);
   }
@@ -381,19 +383,48 @@
     animation: pop 360ms var(--ease-spring) both;
   }
 
-  /* Dotted ivory canvas used behind the signature orbit. */
+  /* Dotted ivory canvas used behind the signature flow map. */
   .starfield {
-    background-image: radial-gradient(circle at 1px 1px, rgb(19 26 58 / 0.09) 1px, transparent 0);
+    background-image: radial-gradient(circle at 1px 1px, rgb(23 50 42 / 0.08) 1px, transparent 0);
     background-size: 22px 22px;
   }
 
-  .orbit-node {
+  /* Wordmark: Didone capitals with generous tracking, as on the brand reference. */
+  .wordmark {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--color-cobalt);
+    line-height: 1;
+  }
+  /* The script accent: one word per screen, at most. Never for anything that must be read quickly. */
+  .script {
+    font-family: var(--font-script);
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  /* Small-caps label in the UI face, for kickers and table heads. */
+  .smallcaps {
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  /* Hairline rule used between editorial sections. */
+  .rule {
+    border: 0;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .exodus-node {
     transition:
       transform 240ms var(--ease-out-expo),
       border-color 160ms ease,
       background-color 160ms ease;
   }
-  .orbit-node:hover {
+  .exodus-node:hover {
     transform: translate(-50%, -50%) scale(1.04);
   }
 }

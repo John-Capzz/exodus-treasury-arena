@@ -1,5 +1,5 @@
-import { HttpError, ensureTreasury } from '@orbit/core/api';
-import { storeVerifiedExplanation } from '@orbit/core/agents';
+import { HttpError, ensureTreasury } from '@exodus-arena/core/api';
+import { storeVerifiedExplanation } from '@exodus-arena/core/agents';
 import { body, handle, intParam, rateLimit } from '../_lib/respond';
 
 /**

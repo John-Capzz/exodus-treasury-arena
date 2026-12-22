@@ -11,7 +11,7 @@ flowchart LR
     WK[Stellar Wallets Kit]
   end
 
-  subgraph Node["ORBIT server (Node 22+, local)"]
+  subgraph Node["EXODUS server (Node 22+, local)"]
     API[Route handlers / API]
     IDX[Event indexer<br/>Soroban RPC getEvents]
     DB[(SQLite<br/>read model only)]

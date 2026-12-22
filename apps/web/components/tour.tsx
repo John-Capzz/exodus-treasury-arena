@@ -13,20 +13,20 @@ import { StagePlanet, type StageId } from './glyphs';
  * - Non-blocking: the page stays usable; Esc closes, ←/→ move between steps.
  */
 
-export const TOUR_KEY = 'orbit.tour.v1';
+export const TOUR_KEY = 'exodus.tour.v1';
 
 type Step = { id: string; title: string; body: ReactNode; route?: string; target?: string; art: StageId[]; accent: Accent };
 
-/** Six short stops, in the order of the ORBIT loop. Plain language; the page itself carries the detail. */
+/** Six short stops, in the order of the EXODUS loop. Plain language; the page itself carries the detail. */
 export const TOUR_STEPS: Step[] = [
   {
     id: 'welcome',
-    title: 'Welcome to ORBIT',
+    title: 'Welcome to EXODUS',
     art: ['arena', 'agents', 'guardian', 'approval', 'cctp', 'base'],
     accent: 'cobalt',
     body: (
       <>
-        <p>ORBIT is a treasury that thinks ahead but never acts alone. People forecast, agents suggest moves, and you stay in charge of the money.</p>
+        <p>EXODUS is a treasury that thinks ahead but never acts alone. People forecast, agents suggest moves, and you stay in charge of the money.</p>
         <p className="mt-2 text-fg-faint">Six quick stops. Everything runs on testnet, so nothing here is real money.</p>
       </>
     ),
@@ -76,7 +76,7 @@ export const TOUR_STEPS: Step[] = [
     accent: 'sky',
     body: (
       <p>
-        Approved USDC is burned on Stellar and minted on Base through Circle CCTP. It only says “Completed” once ORBIT has checked the mint itself. Replay this tour any time with the{' '}
+        Approved USDC is burned on Stellar and minted on Base through Circle CCTP. It only says “Completed” once EXODUS has checked the mint itself. Replay this tour any time with the{' '}
         <span className="font-semibold text-navy">?</span> button.
       </p>
     ),
@@ -281,17 +281,17 @@ function TourOverlay({ i, go, close }: { i: number; go: (i: number) => void; clo
       {rect ? (
         <div
           aria-hidden
-          className="fixed rounded-3xl ring-1 ring-cobalt/60 transition-all duration-500 ease-[var(--ease-out-expo)]"
+          className="fixed rounded-xl ring-1 ring-cobalt/60 transition-all duration-500 ease-[var(--ease-out-expo)]"
           style={{
             top: rect.top - pad,
             left: rect.left - pad,
             width: rect.width + pad * 2,
             height: rect.height + pad * 2,
-            boxShadow: '0 0 0 4px rgb(43 69 224 / 0.25), 0 0 0 9999px rgb(19 26 58 / 0.42)',
+            boxShadow: '0 0 0 4px rgb(31 77 61 / 0.25), 0 0 0 9999px rgb(23 50 42 / 0.42)',
           }}
         />
       ) : (
-        <div aria-hidden className="fixed inset-0 animate-fade bg-[rgb(19_26_58/0.38)] backdrop-blur-[2px]" />
+        <div aria-hidden className="fixed inset-0 animate-fade bg-[rgb(23_50_42/0.38)] backdrop-blur-[2px]" />
       )}
 
       <div
@@ -302,7 +302,7 @@ function TourOverlay({ i, go, close }: { i: number; go: (i: number) => void; clo
         aria-describedby="tour-body"
         tabIndex={-1}
         key={step.id}
-        className="pointer-events-auto fixed animate-pop overflow-hidden rounded-[1.75rem] bg-paper shadow-[var(--shadow-pop)] ring-1 ring-line outline-none"
+        className="pointer-events-auto fixed animate-pop overflow-hidden rounded-xl bg-paper shadow-[var(--shadow-pop)] ring-1 ring-line outline-none"
         style={cardStyle}
         data-testid="tour-card"
         data-step={step.id}
@@ -334,7 +334,7 @@ function TourOverlay({ i, go, close }: { i: number; go: (i: number) => void; clo
         <p className="text-xs font-semibold text-fg-faint">
           Step {i + 1} of {TOUR_STEPS.length}
         </p>
-        <h2 id="tour-title" className="mt-1 text-[1.5rem] leading-tight font-bold tracking-[-0.02em] text-navy">
+        <h2 id="tour-title" className="mt-1 text-[1.5rem] leading-tight font-medium tracking-[-0.02em] text-navy">
           {step.title}
         </h2>
         <div id="tour-body" className="mt-2 text-[0.9375rem] leading-relaxed text-fg-muted">

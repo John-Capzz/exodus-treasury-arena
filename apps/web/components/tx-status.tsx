@@ -41,7 +41,7 @@ export function TxStatusLine({ tx }: { tx: TxLike }) {
           ? 'border-ok/25 bg-ok-dim/70'
           : 'border-cobalt/15 bg-cobalt-soft/60';
   return (
-    <div role="status" aria-live="polite" className={cx('w-full max-w-md animate-fade space-y-2 rounded-2xl border px-3.5 py-2.5 text-xs', box)} data-testid="tx-status">
+    <div role="status" aria-live="polite" className={cx('w-full max-w-md animate-fade space-y-2 rounded-lg border px-3.5 py-2.5 text-xs', box)} data-testid="tx-status">
       {!failed && (
         <ol className="flex items-center gap-1.5" aria-label="Transaction progress">
           {STEPS.map((s, i) => {

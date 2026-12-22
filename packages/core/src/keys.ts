@@ -1,6 +1,6 @@
 /**
  * Testnet-only key loading. Secrets are never logged.
- * Stellar: env var (e.g. ORBIT_AGENT_SECRET) or a Stellar CLI identity
+ * Stellar: env var (e.g. EXODUS_AGENT_SECRET) or a Stellar CLI identity
  *   (`stellar keys generate <name>`), resolved via `stellar keys secret`.
  * EVM: env EVM_RELAYER_PRIVATE_KEY or ~/.orbit/evm-relayer.key (outside the repo).
  */
@@ -36,7 +36,7 @@ export function stellarAddress(identity: string, envVar?: string): string {
 export function evmRelayerKey(): `0x${string}` {
   const env = process.env.EVM_RELAYER_PRIVATE_KEY?.trim();
   if (env) return env as `0x${string}`;
-  const file = join(process.env.ORBIT_KEYS_DIR ?? join(homedir(), '.orbit'), 'evm-relayer.key');
+  const file = join((process.env.EXODUS_KEYS_DIR ?? process.env.ORBIT_KEYS_DIR) ?? join(homedir(), '.orbit'), 'evm-relayer.key');
   if (!existsSync(file)) throw new Error('No EVM relayer key. Run: npx tsx scripts/gen-evm-key.ts');
   return readFileSync(file, 'utf8').trim() as `0x${string}`;
 }

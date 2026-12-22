@@ -1,6 +1,6 @@
-# ORBIT Smart-Contract Review
+# EXODUS Smart-Contract Review
 
-**This is not a professional audit.** It is an internal review of the two ORBIT Soroban contracts: a manual read of the code plus a larger unit-test suite. The reviewer is part of the project team. Nothing here is a guarantee of security. ORBIT runs on Stellar **testnet** only and holds no real funds.
+**This is not a professional audit.** It is an internal review of the two EXODUS Soroban contracts: a manual read of the code plus a larger unit-test suite. The reviewer is part of the project team. Nothing here is a guarantee of security. EXODUS runs on Stellar **testnet** only and holds no real funds.
 
 | | |
 |---|---|

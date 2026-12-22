@@ -98,6 +98,20 @@ sequenceDiagram
 - This shows the reputation system: the Aggressive agent proposes more and gets more Guardian rejections, and ranks lower.
 - The agents are **configured personas, not independent AI**. The UI and README say so.
 
+## 4a. Owner-activated browser agent (hosted demo, 2026-12-22)
+
+The public demo holds no keys, so Vega and Rigel cannot run there. Instead, an owner can activate an agent on **their own** treasury from the browser (**Treasury → Activate an agent**, `apps/web/components/agent-activation.tsx`):
+
+1. The browser generates a testnet key, stores it in `localStorage` (`exodus.agentKey.<treasury>`) and funds it with Friendbot.
+2. The owner signs `set_agent` to authorise it.
+3. `/api/agent/plan` (keyless, signs nothing) runs the same deterministic pipeline: Scout → Strategist → Guardian dry-run, and returns the plan with its explanation.
+4. The agent key signs `propose`. The **on-chain Guardian** rules on it exactly as for Vega and Rigel; the explanation hash is the `reason_hash`.
+5. The owner approves or rejects. **Revoke** (`set_agent(…, false)`) removes the agent; the contract then refuses its proposals (`NotAgent`).
+
+The agent key is never the owner identity and is used only to propose; like any agent key it cannot approve, withdraw, change policy or unpause. It is a testnet hot key in browser storage; the invariant above still holds because every proposal goes through the contract.
+
+Verified on 2026-12-22 (browser journeys, `apps/web/e2e/journeys.mjs`): an aggressive plan proposed 13 USDC to Base, tagged mission 15 with Arena v2 market #105 as its signal, and was **Rejected by the Guardian (CapPerTx)** with a verified explanation hash; while paused, a second aggressive proposal was rejected and the careful agent chose HOLD; after revoke, the agent could no longer propose. See `testing-report.md`.
+
 ## 5. Optional LLM (future, never required)
 
 - An optional, user-supplied local model could rephrase explanations. It would never generate amounts or bypass the deterministic Strategist.

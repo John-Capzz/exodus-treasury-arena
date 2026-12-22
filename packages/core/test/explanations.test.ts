@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 
-process.env.ORBIT_DB = join(mkdtempSync(join(tmpdir(), 'orbit-expl-')), 'test.sqlite');
+process.env.EXODUS_DB = join(mkdtempSync(join(tmpdir(), 'exodus-expl-')), 'test.sqlite');
 
 const chain = vi.hoisted(() => ({ read: vi.fn() }));
 vi.mock('../src/chain.ts', () => ({ read: chain.read, write: vi.fn(), treasuryClient: () => ({}), arenaClient: () => ({}), latestLedger: async () => 1 }));

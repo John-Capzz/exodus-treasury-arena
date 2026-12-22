@@ -1,4 +1,4 @@
-// One command: starts the ORBIT worker (indexer, relayer, resolver, executor, agents) and the Next.js app.
+// One command: starts the EXODUS worker (indexer, relayer, resolver, executor, agents) and the Next.js app.
 // Usage: npm run demo   (production build)   |   npm run dev   (Next dev server)
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -8,7 +8,7 @@ const root = join(import.meta.dirname, '..');
 const dev = process.argv.includes('--dev');
 const port = process.env.PORT ?? '3100';
 // Loopback only by default: privileged API routes sign with server-held testnet keys.
-const host = process.env.ORBIT_HOST ?? '127.0.0.1';
+const host = (process.env.EXODUS_HOST ?? process.env.ORBIT_HOST) ?? '127.0.0.1';
 const isWin = process.platform === 'win32';
 const procs: ChildProcess[] = [];
 
@@ -44,4 +44,4 @@ else {
   const b = spawn(npx, ['next', 'build'], { cwd: web, stdio: 'inherit', shell: isWin });
   b.on('exit', (code) => (code === 0 ? run('web', npx, ['next', 'start', '-p', port, '-H', host], web) : shutdown(code ?? 1)));
 }
-console.log(`[demo] ORBIT on http://${host === '127.0.0.1' ? 'localhost' : host}:${port}  (Stellar testnet; Ctrl+C to stop)`);
+console.log(`[demo] EXODUS on http://${host === '127.0.0.1' ? 'localhost' : host}:${port}  (Stellar testnet; Ctrl+C to stop)`);

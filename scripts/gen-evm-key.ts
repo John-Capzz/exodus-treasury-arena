@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-const dir = process.env.ORBIT_KEYS_DIR ?? join(homedir(), '.orbit');
+const dir = (process.env.EXODUS_KEYS_DIR ?? process.env.ORBIT_KEYS_DIR) ?? join(homedir(), '.orbit');
 const file = join(dir, 'evm-relayer.key');
 mkdirSync(dir, { recursive: true });
 if (!existsSync(file)) writeFileSync(file, generatePrivateKey(), { mode: 0o600 });

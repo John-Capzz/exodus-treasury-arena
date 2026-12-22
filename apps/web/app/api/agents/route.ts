@@ -1,4 +1,4 @@
-import { agentsView } from '@orbit/core/api';
+import { agentsView } from '@exodus-arena/core/api';
 import { handle } from '../_lib/respond';
 
 export async function GET() {

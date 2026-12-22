@@ -7,8 +7,17 @@ Tags: **[MVP]** must ship · **[Stretch]** only if MVP is done · **[Future]** a
 The plan below was written in Phase 0. Phases 1–5 and most of Phase 6 were completed early, on 2026-12-18:
 - Spikes A–C passed; S17 (contract-as-caller CCTP burn) works. Both contracts are deployed on Testnet.
 - The treasury, the arena, the agents, the indexer, the resolver and the CCTP relayer are built and tested. Two Stellar → Base Sepolia transfers were minted and verified.
-- The UI went through two redesigns. The second, "Daylight Orbit" (`apps/web/DESIGN.md`), is light-first, with an illustrated planetary orbit, an Overview dashboard, a decision room for approvals, the agent crew, an Arena with missions and markets, and a six-stop tour. Browser smoke: 33/33.
+- The UI went through two redesigns. The second, "Daylight" (2026-12-18), was light-first, with an illustrated planetary flow map, an Overview dashboard, a decision room for approvals, the agent crew, an Arena with missions and markets, and a six-stop tour. It was **superseded on 2026-12-22 by "Paper & Forest"** (`apps/web/DESIGN.md`: off-white paper, forest green, Bodoni Moda / Pinyon Script / Jost / JetBrains Mono). Logo and favicon unchanged. Browser smoke: 33/33.
 - Status: `implementation-status.md`. Tests: `testing-report.md`. Open items: `open-issues.md`.
+
+## Progress record (updated 2026-12-22)
+- **2026-12-20: Arena v2 deployed** (`CDZYB5K5…DOULS`): recurring rounds from four templates, permissionless open/resolve/void, missions 11–15, round ids from 101.
+- **Keeper:** `.github/workflows/arena-keeper.yml` runs `scripts/keeper-once.ts` every ~10 min with a throwaway testnet key and no secrets.
+- **Browser agent activation** on a user's own treasury (testnet key in the browser, owner-signed `set_agent`, keyless `/api/agent/plan`, revocable).
+- **2026-12-22: renamed ORBIT → EXODUS** (on-chain and local legacy identifiers keep the old name; see README "Known limitations") and restyled to "Paper & Forest".
+- Regression on a local hosted-mode production build: cargo, vitest 73/73, smoke 33/33, wallet-signed journeys 7/7 (`testing-report.md`).
+
+Remaining before submission: deploy under the new repo and URL, then re-verify the hosted production site; re-export the evidence snapshot; DoraHacks registration and submission; optional demo video.
 
 Remaining before submission (dates are targets):
 - **User:** wallet-signed browser test (`testing-report.md`, manual script); decide on proposals #4 and #6; extend contract TTL (it expires around 2026-12-24); licence; repo publication; DoraHacks registration, eligibility and KYC; demo video.
@@ -51,7 +60,7 @@ Exit: three spike reports with hashes, and a go/no-go per risk. If B fails → d
 - [Stretch] Inbound Base Sepolia → Stellar via CctpForwarder (treasury top-up).
 
 ## Phase 5 — Gamification & polish (target 12-25 → 12-27)
-- [MVP] XP, agent reputation, ranks, Leaderboard (human vs agent), Missions, Activity/Audit trail, Overview with the orbital map.
+- [MVP] XP, agent reputation, ranks, Leaderboard (human vs agent), Missions, Activity/Audit trail, Overview with the flow map.
 - [MVP] Visual polish, empty, loading and error states, `SIMULATED` badges.
 - [Stretch] ML-DSA second approval for high-value proposals (CAP-87).
 - [Stretch] Muxed-contract deposit attribution per mission (CAP-84).

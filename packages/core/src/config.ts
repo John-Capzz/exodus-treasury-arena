@@ -1,7 +1,7 @@
 /**
  * Network configuration. Every address here was verified against an official
  * source on 2026-12-18 (see docs/cctp-integration-research.md and
- * research/technical-feasibility.md). Deployed ORBIT contract IDs live in
+ * research/technical-feasibility.md). Deployed EXODUS contract IDs live in
  * config/testnet.json, which deploy scripts write.
  */
 export const STELLAR = {
@@ -57,7 +57,7 @@ export const ORACLES = {
   redstoneDecimals: 8,
 } as const;
 
-/** Destination chains ORBIT knows how to reach, keyed by CCTP domain. */
+/** Destination chains EXODUS knows how to reach, keyed by CCTP domain. */
 export const DOMAINS: Record<number, { name: string; kind: 'stellar' | 'evm' }> = {
   27: { name: 'Stellar Testnet', kind: 'stellar' },
   6: { name: 'Base Sepolia', kind: 'evm' },

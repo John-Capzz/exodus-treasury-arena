@@ -1,7 +1,7 @@
 // Smoke test of the API facade against live testnet (read-only).
-import { agentsView, auditEvents, leaderboard, marketDetail, overview, proposalDetail, publicConfig } from '@orbit/core/api';
-import { indexOnce } from '@orbit/core/indexer';
-import { toJson } from '@orbit/core/json';
+import { agentsView, auditEvents, leaderboard, marketDetail, overview, proposalDetail, publicConfig } from '@exodus-arena/core/api';
+import { indexOnce } from '@exodus-arena/core/indexer';
+import { toJson } from '@exodus-arena/core/json';
 
 const t0 = Date.now();
 console.log('indexed', await indexOnce());

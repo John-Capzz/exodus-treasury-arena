@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import type { AuditEvent, Evidence } from '@orbit/core/view-types';
-import { useOrbit } from '@/lib/config';
+import type { AuditEvent, Evidence } from '@exodus-arena/core/view-types';
+import { useExodus } from '@/lib/config';
 import { useApi } from '@/lib/use-api';
 import { fmtDate } from '@/lib/format';
 import { DataState, EmptyState, EvidenceBadge, PageHeader, Tabs } from '@/components/ui';
@@ -125,7 +125,7 @@ function EventRow({ e, more, last }: { e: AuditEvent; more: AuditEvent[]; last: 
 }
 
 export function ActivityView() {
-  const { treasuryId } = useOrbit();
+  const { treasuryId } = useExodus();
   const q = useApi<AuditEvent[]>(treasuryId ? `/api/audit?treasury=${treasuryId}&limit=100` : '/api/audit?limit=100', { interval: 10000 });
   const [group, setGroup] = useState('all');
   const [evidence, setEvidence] = useState<'all' | Evidence>('all');
@@ -137,7 +137,7 @@ export function ActivityView() {
     <div className="space-y-8">
       <PageHeader eyebrow="Activity" accent="coral" title="Everything that happened">
         Every event carries its evidence level: <strong className="font-semibold text-ok">on-chain</strong> (a transaction you can open),{' '}
-        <strong className="font-semibold text-silver">off-chain computed</strong> (derived by ORBIT from on-chain data) or <strong className="font-semibold text-warn">SIMULATED</strong>.
+        <strong className="font-semibold text-silver">off-chain computed</strong> (derived by EXODUS from on-chain data) or <strong className="font-semibold text-warn">SIMULATED</strong>.
       </PageHeader>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -159,7 +159,7 @@ export function ActivityView() {
               {groupByDay(list).map((day) => (
                 <section key={day.key} aria-label={`${dayLabel(day.at)}, ${day.events.length} events`} className="animate-enter">
                   <div className="mb-3 flex items-baseline gap-3">
-                    <h2 className="text-[1.25rem] font-bold tracking-[-0.02em]">{dayLabel(day.at)}</h2>
+                    <h2 className="text-[1.25rem] font-medium tracking-[-0.02em]">{dayLabel(day.at)}</h2>
                     <span className="text-sm text-fg-faint">
                       {day.events.length} event{day.events.length === 1 ? '' : 's'}
                     </span>

@@ -1,8 +1,8 @@
 // Owner actions with the local TESTNET owner identity (the UI does the same via the owner's wallet).
 // Usage: npx tsx scripts/owner.ts approve|reject <proposalId> | pause | unpause   [treasuryId]
-import { treasuryClient, write } from '@orbit/core/chain';
-import { deployment } from '@orbit/core/deployment';
-import { stellarKeypair } from '@orbit/core/keys';
+import { treasuryClient, write } from '@exodus-arena/core/chain';
+import { deployment } from '@exodus-arena/core/deployment';
+import { stellarKeypair } from '@exodus-arena/core/keys';
 
 const [action, arg, tArg] = process.argv.slice(2);
 const treasury = (action === 'pause' || action === 'unpause' ? arg : tArg) ?? deployment().treasuries[0]!.id;

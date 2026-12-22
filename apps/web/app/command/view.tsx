@@ -1,20 +1,20 @@
 'use client';
 
 import Link from 'next/link';
-import type { MarketView, OverviewView, ProposalView, TransferView } from '@orbit/core/view-types';
-import { useHosted, useOrbit } from '@/lib/config';
+import type { MarketView, OverviewView, ProposalView, TransferView } from '@exodus-arena/core/view-types';
+import { useHosted, useExodus } from '@/lib/config';
 import { useApi, useNow } from '@/lib/use-api';
 import { fmtEth, fmtNum, fmtUsdc, pct, relTime, shortAddr, toBigInt } from '@/lib/format';
 import { AgentAvatar, Icon, StagePlanet, type IconName } from '@/components/glyphs';
 import { SignalsList } from '@/components/feed';
-import { flowProposals } from '@/components/orbit-hero';
-import { OrbitFlow } from '@/components/orbital-map';
+import { flowProposals } from '@/components/exodus-hero';
+import { ExodusFlow } from '@/components/flow-map';
 import { ProposalStatusChip, TransferStateChip } from '@/components/status';
 import { Ago, Countdown } from '@/components/time';
 import { ButtonLink, Callout, Chip, cx, Dot, EmptyState, ErrorState, ExtLink, Skeleton, type Tone } from '@/components/ui';
 
 export function CommandView() {
-  const { treasuryId, treasury, configLoading, configError } = useOrbit();
+  const { treasuryId, treasury, configLoading, configError } = useExodus();
   const ov = useApi<OverviewView>(treasuryId ? `/api/overview?treasury=${treasuryId}` : null, { interval: 8000 });
   const o = ov.data;
   const pending = o?.pending ?? [];
@@ -28,7 +28,7 @@ export function CommandView() {
           <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-cobalt-soft px-3 py-1 text-xs font-semibold text-cobalt">
             <Dot tone="ok" live /> Live overview
           </p>
-          <h1 className="text-[2rem] leading-[1.05] font-bold tracking-[-0.03em] sm:text-[2.75rem]">{name}</h1>
+          <h1 className="text-[2rem] leading-[1.05] font-medium tracking-[-0.015em] sm:text-[2.75rem]">{name}</h1>
           <p className="mt-2 text-base text-fg-muted">Everything moving through your treasury, read live from Stellar testnet and Base Sepolia.</p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -73,16 +73,16 @@ export function CommandView() {
           {/* Hero: money on the left, the live loop on the right. */}
           <div className="grid items-stretch gap-5 lg:grid-cols-[0.85fr_1.15fr]">
             {o.treasury ? <BalancePanel o={o} /> : <EmptyState title="Treasury state unavailable">The API returned no treasury for this id.</EmptyState>}
-            <section className="starfield relative flex flex-col justify-center rounded-[1.75rem] bg-sunken/60 p-4 ring-1 ring-line sm:p-6" data-tour="orbit" aria-labelledby="loop-h">
+            <section className="starfield relative flex flex-col justify-center rounded-xl bg-sunken/60 p-4 ring-1 ring-line sm:p-6" data-tour="exodus" aria-labelledby="loop-h">
               <div className="mb-1 flex items-center justify-between gap-3">
-                <h2 id="loop-h" className="text-[1.125rem] font-bold">
+                <h2 id="loop-h" className="text-[1.125rem] font-medium">
                   The loop, live
                 </h2>
                 <Link href="/crosschain" className="text-[0.8125rem] font-semibold text-cobalt hover:underline">
                   Cross-chain →
                 </Link>
               </div>
-              <OrbitFlow
+              <ExodusFlow
                 proposals={flowProposals(o)}
                 transfers={o.transfers}
                 pendingCount={o.pending.length}
@@ -118,10 +118,10 @@ function DashboardSkeleton() {
   return (
     <div className="space-y-6" role="status" aria-label="Loading the overview">
       <div className="grid gap-5 lg:grid-cols-[0.85fr_1.15fr]">
-        <Skeleton className="h-[26rem] rounded-[1.75rem]" />
-        <Skeleton className="h-[26rem] rounded-[1.75rem]" />
+        <Skeleton className="h-[26rem] rounded-xl" />
+        <Skeleton className="h-[26rem] rounded-xl" />
       </div>
-      <Skeleton className="h-48 rounded-[1.75rem]" />
+      <Skeleton className="h-48 rounded-xl" />
       <span className="sr-only">Loading live data from testnet…</span>
     </div>
   );
@@ -141,7 +141,7 @@ function Ring({ value, size = 112, stroke = 12 }: { value: number; size?: number
         cy={size / 2}
         r={r}
         fill="none"
-        stroke="#8ff0c0"
+        stroke="#b3cfbb"
         strokeWidth={stroke}
         strokeLinecap="round"
         strokeDasharray={`${(c * v) / 100} ${c}`}
@@ -164,46 +164,46 @@ function BalancePanel({ o }: { o: OverviewView }) {
         <circle cx="100" cy="100" r="30" fill="#fff" fillOpacity="0.5" />
       </svg>
       <div className="relative flex items-center justify-between gap-3">
-        <h2 id="treasury-h" className="text-[0.9375rem] font-semibold text-white/85">
+        <h2 id="treasury-h" className="text-[0.9375rem] font-medium text-[#f4f1e8]/85">
           Treasury balance
         </h2>
         {t.paused ? (
-          <span className="rounded-full bg-[#ffd6d1] px-3 py-1 text-xs font-bold text-danger">Paused</span>
+          <span className="rounded-full bg-[#efe3cf] px-3 py-1 text-xs font-semibold text-danger">Paused</span>
         ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-[#f4f1e8]">
             <Icon name="shield" size={14} /> Guardian active
           </span>
         )}
       </div>
       <p className="relative mt-4">
-        <span className="figure text-[3.5rem] text-white sm:text-[4.5rem]">{fmtUsdc(t.balance)}</span>
-        <span className="ml-2 text-lg font-semibold text-white/70">USDC</span>
+        <span className="figure text-[3.5rem] text-[#f4f1e8] sm:text-[4.5rem]">{fmtUsdc(t.balance)}</span>
+        <span className="ml-2 text-lg font-semibold text-[#f4f1e8]/70">USDC</span>
       </p>
-      <p className="relative mt-1 text-sm text-white/70">
+      <p className="relative mt-1 text-sm text-[#f4f1e8]/70">
         Held by the treasury contract on Stellar testnet ·{' '}
-        <a href={t.explorerUrl} target="_blank" rel="noreferrer noopener" className="font-semibold text-white underline decoration-white/40 underline-offset-2 hover:decoration-white">
+        <a href={t.explorerUrl} target="_blank" rel="noreferrer noopener" className="font-semibold text-[#f4f1e8] underline decoration-white/40 underline-offset-2 hover:decoration-white">
           view on Stellar Expert ↗<span className="sr-only"> (opens in a new tab)</span>
         </a>
       </p>
 
-      <div className="relative mt-8 flex items-center gap-5 rounded-3xl bg-white/10 p-4">
+      <div className="relative mt-8 flex items-center gap-5 rounded-xl bg-white/10 p-4">
         <div className="relative grid shrink-0 place-items-center">
           <Ring value={used} />
           <span className="absolute text-center">
-            <span className="figure block text-[1.375rem] text-white">{used}%</span>
-            <span className="block text-[0.6875rem] text-white/70">used today</span>
+            <span className="figure block text-[1.375rem] text-[#f4f1e8]">{used}%</span>
+            <span className="block text-[0.6875rem] text-[#f4f1e8]/70">used today</span>
           </span>
         </div>
         <div className="min-w-0">
-          <p className="text-sm text-white/75">Still available today</p>
-          <p className="figure mt-1 text-[2rem] text-white">{fmtUsdc(available)}</p>
-          <p className="mt-1 text-xs text-white/65">
+          <p className="text-sm text-[#f4f1e8]/75">Still available today</p>
+          <p className="figure mt-1 text-[2rem] text-[#f4f1e8]">{fmtUsdc(available)}</p>
+          <p className="mt-1 text-xs text-[#f4f1e8]/65">
             {fmtUsdc(spent)} of the {fmtUsdc(limit)} daily limit spent · resets 00:00 UTC
           </p>
         </div>
       </div>
 
-      <dl className="relative mt-4 grid grid-cols-3 gap-2 text-white">
+      <dl className="relative mt-4 grid grid-cols-3 gap-2 text-[#f4f1e8]">
         {(
           [
             ['Max per move', fmtUsdc(t.policy.maxPerTx)],
@@ -211,13 +211,13 @@ function BalancePanel({ o }: { o: OverviewView }) {
             ['Policy', `v${t.policy.version}`],
           ] as const
         ).map(([k, v]) => (
-          <div key={k} className="rounded-2xl bg-white/10 px-3 py-2.5">
-            <dt className="text-[0.6875rem] leading-tight text-white/70">{k}</dt>
+          <div key={k} className="rounded-lg bg-white/10 px-3 py-2.5">
+            <dt className="text-[0.6875rem] leading-tight text-[#f4f1e8]/70">{k}</dt>
             <dd className="figure mt-1 text-lg">{v}</dd>
           </div>
         ))}
       </dl>
-      <Link href="/treasury" className="relative mt-5 inline-flex items-center gap-1 self-start text-sm font-semibold text-white hover:underline">
+      <Link href="/treasury" className="relative mt-5 inline-flex items-center gap-1 self-start text-sm font-semibold text-[#f4f1e8] hover:underline">
         Policy, limits and owner controls <Icon name="arrow" size={16} />
       </Link>
     </section>
@@ -234,7 +234,7 @@ function NeedsYou({ pending, o }: { pending: ProposalView[]; o: OverviewView }) 
         <div className="flex items-center gap-3">
           <StagePlanet id="approval" size={40} />
           <div>
-            <h2 id="approvals-h" className="text-[1.5rem] leading-tight font-bold tracking-[-0.02em]">
+            <h2 id="approvals-h" className="text-[1.5rem] leading-tight font-medium tracking-[-0.02em]">
               {pending.length === 0 ? 'Nothing needs you right now' : `${pending.length} move${pending.length > 1 ? 's' : ''} waiting for your decision`}
             </h2>
             <p className="text-sm text-fg-muted">
@@ -256,7 +256,7 @@ function NeedsYou({ pending, o }: { pending: ProposalView[]; o: OverviewView }) 
             const agent = o.agents.find((a) => a.name === p.agentName);
             return (
               <li key={p.id}>
-                <Link href={`/proposals/${p.id}`} className="card card-interactive group flex h-full flex-col border-[#f6d79a] p-5">
+                <Link href={`/proposals/${p.id}`} className="card card-interactive group flex h-full flex-col border-[#e6d3a6] p-5">
                   <div className="flex items-center gap-3">
                     <AgentAvatar name={p.agentName} style={agent?.style ?? 'careful'} size={36} />
                     <div className="min-w-0 flex-1">
@@ -308,10 +308,10 @@ function PulseHead({ icon, tint, title, id, href, link }: { icon: IconName; tint
   return (
     <div className="mb-5 flex items-center justify-between gap-3">
       <div className="flex items-center gap-3">
-        <span className={cx('grid size-10 place-items-center rounded-2xl', tint)}>
+        <span className={cx('grid size-10 place-items-center rounded-lg', tint)}>
           <Icon name={icon} size={20} />
         </span>
-        <h2 id={id} className="text-[1.125rem] font-bold tracking-[-0.01em]">
+        <h2 id={id} className="text-[1.125rem] font-medium tracking-[-0.01em]">
           {title}
         </h2>
       </div>
@@ -365,7 +365,7 @@ function ArenaPulse({ o }: { o: OverviewView }) {
         ))}
       </dl>
       {top ? (
-        <Link href={`/arena/${top.id}`} className="group mt-5 block rounded-2xl p-1 transition-colors hover:bg-ivory">
+        <Link href={`/arena/${top.id}`} className="group mt-5 block rounded-lg p-1 transition-colors hover:bg-ivory">
           <p className="text-xs font-semibold text-fg-faint">
             Market #{top.id} · closes in <Countdown to={top.close} past="closing" />
           </p>
@@ -496,7 +496,7 @@ function CrossChainPulse({ transfers }: { transfers: TransferView[] }) {
         <ul className="space-y-4">
           {list.map((t) => (
             <li key={t.id}>
-              <Link href="/crosschain" className="group block rounded-2xl p-1 transition-colors hover:bg-ivory">
+              <Link href="/crosschain" className="group block rounded-lg p-1 transition-colors hover:bg-ivory">
                 <p className="flex items-center justify-between gap-2">
                   <span>
                     <span className="figure text-xl text-navy">{fmtUsdc(t.burned || t.amount)}</span> <span className="text-xs font-semibold text-fg-faint">USDC → {t.destChain}</span>
@@ -537,7 +537,7 @@ function RecentMoves({ proposals, transfers }: { proposals: ProposalView[]; tran
               <li key={`${p.treasuryId}-${p.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5">
                 <span
                   className={cx(
-                    'grid size-10 shrink-0 place-items-center rounded-2xl',
+                    'grid size-10 shrink-0 place-items-center rounded-lg',
                     stopped ? 'bg-danger-dim text-danger' : p.status === 'Executed' ? 'bg-mint-soft text-ok' : p.status === 'AwaitingApproval' ? 'bg-warn-dim text-warn' : 'bg-ink-750 text-navy',
                   )}
                   aria-hidden
@@ -603,7 +603,7 @@ function SystemStrip({ o }: { o: OverviewView }) {
   ];
   return (
     <section aria-labelledby="health-h" data-tour="health">
-      <h2 id="health-h" className="mb-3 text-sm font-semibold text-fg-faint">
+      <h2 id="health-h" className="mb-3 text-sm font-medium text-fg-faint">
         System health
       </h2>
       <ul className="flex flex-wrap gap-2">

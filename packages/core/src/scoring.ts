@@ -96,11 +96,14 @@ function playerRank(xp: number): Rank {
  *  streak of 3 correct: +15 ; completed mission (forecast in every market, all resolved): +25 ; incorrect: 0
  */
 export function forecasters(marketInfo: Map<number, { open: number; close: number; yesPoints: number; noPoints: number; outcome: boolean | null; missionId: number; status: string }>, missionMarkets: Map<number, number[]>, owners: Set<string>, ownerActions: Map<string, { at: number; tx: string; kind: string }[]>): ForecasterView[] {
-  const arena = deployment().arena;
-  const evs = events({ contract: arena });
+  // Both arenas: v1 history and v2 rounds (market ids never overlap: v2 starts at 101).
+  const d = deployment();
+  const arenas = new Set([d.arena, ...(d.arenaV2 ? [d.arenaV2.id] : [])]);
+  const evs = events().filter((e) => arenas.has(e.contract));
   const players = new Map<string, { points: number; preds: { market: number; yes: boolean; points: number; at: number; tx: string }[] }>();
   for (const e of evs) {
     if (e.name === 'registered') players.set(String(e.topics[1]), { points: Number(e.data.points), preds: players.get(String(e.topics[1]))?.preds ?? [] });
+    // events() is ordered by ledger, so v1 and v2 predictions merge chronologically.
     if (e.name === 'predicted') {
       const p = players.get(String(e.topics[2])) ?? { points: 0, preds: [] };
       p.preds.push({ market: Number(e.topics[1]), yes: Boolean(e.data.yes), points: Number(e.data.points), at: e.closed_at, tx: e.tx_hash });

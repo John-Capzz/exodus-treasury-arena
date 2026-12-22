@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { errorMessage, syncAndRefresh } from './api';
-import { useOrbit } from './config';
+import { useExodus } from './config';
 import type { TxContext, TxProgress, TxResult } from './contracts';
 import { ContractCallError } from './contracts';
 import { useWallet } from './wallet';
@@ -53,7 +53,7 @@ export function useTxLog() {
  * then POST /api/sync and a global refetch.
  */
 export function useTxRunner() {
-  const { config } = useOrbit();
+  const { config } = useExodus();
   const wallet = useWallet();
   const log = useTxLog();
   const [phase, setPhase] = useState<TxPhase>('idle');

@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import type { TransferState, TransferView } from '@orbit/core/view-types';
-import { useOrbit } from '@/lib/config';
+import type { TransferState, TransferView } from '@exodus-arena/core/view-types';
+import { useExodus } from '@/lib/config';
 import { useApi } from '@/lib/use-api';
 import { TransferCard } from '@/components/transfers';
 import { Icon, StagePlanet } from '@/components/glyphs';
@@ -49,7 +49,7 @@ function Node({ planet, name, sub, line, children }: { planet: ReactNode; name: 
   return (
     <div className="flex flex-col items-center px-2 text-center">
       {planet}
-      <p className="mt-4 font-display text-[1.125rem] font-bold text-navy">{name}</p>
+      <p className="mt-4 font-display text-[1.125rem] font-medium text-navy">{name}</p>
       <p className="text-xs font-semibold text-fg-faint">{sub}</p>
       <p className="mt-1.5 max-w-[15rem] text-sm text-fg-muted">{line}</p>
       {children}
@@ -61,8 +61,8 @@ function Link2({ label, code }: { label: string; code: string }) {
   return (
     <div className="flex flex-col items-center justify-center py-2 md:py-0 md:pt-6" aria-hidden>
       <svg viewBox="0 0 160 30" preserveAspectRatio="none" className="hidden h-7 w-full md:block">
-        <path d="M4 22 C 50 2, 110 2, 156 22" fill="none" stroke="#2b45e0" strokeOpacity="0.4" strokeWidth="2" strokeDasharray="4 6" className="animate-orbit" />
-        <circle cx="156" cy="22" r="3.5" fill="#2b45e0" fillOpacity="0.6" />
+        <path d="M4 22 C 50 2, 110 2, 156 22" fill="none" stroke="#1f4d3d" strokeOpacity="0.4" strokeWidth="2" strokeDasharray="4 6" className="animate-exodus" />
+        <circle cx="156" cy="22" r="3.5" fill="#1f4d3d" fillOpacity="0.6" />
       </svg>
       <span className="h-8 w-0.5 bg-[repeating-linear-gradient(180deg,#9aa6f0_0_4px,transparent_4px_9px)] md:hidden" />
       <p className="mt-1 text-xs font-semibold text-fg-muted">{label}</p>
@@ -72,7 +72,7 @@ function Link2({ label, code }: { label: string; code: string }) {
 }
 
 export function CrosschainView() {
-  const { treasuryId } = useOrbit();
+  const { treasuryId } = useExodus();
   const [scope, setScope] = useState<Scope>('treasury');
   const path = scope === 'all' ? '/api/transfers' : treasuryId ? `/api/transfers?treasury=${treasuryId}` : null;
   const q = useApi<TransferView[]>(path, { interval: 6000 });
@@ -97,7 +97,7 @@ export function CrosschainView() {
         <section className="card starfield animate-enter overflow-hidden p-5 sm:p-8" data-tour="cctp-flow" aria-labelledby="route-h">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 id="route-h" className="text-[1.5rem] font-bold tracking-[-0.02em]">
+              <h2 id="route-h" className="text-[1.5rem] font-medium tracking-[-0.02em]">
                 The route every transfer takes
               </h2>
               <p className="text-sm text-fg-faint">Live counts from the indexer for the {scope === 'all' ? 'whole deployment' : 'selected treasury'}.</p>
@@ -135,15 +135,15 @@ export function CrosschainView() {
                 ['Failed', failed, 'text-danger', 'bg-danger-dim/60'],
               ] as const
             ).map(([k, v, c, bg]) => (
-              <div key={k} className={cx('rounded-2xl px-3 py-4 text-center sm:px-5', bg)}>
+              <div key={k} className={cx('rounded-lg px-3 py-4 text-center sm:px-5', bg)}>
                 <dd className={cx('figure text-[2rem]', c)}>{q.data ? v : '–'}</dd>
                 <dt className="mt-1 text-xs font-semibold text-fg-muted">{k}</dt>
               </div>
             ))}
           </dl>
 
-          <div className="mt-6 rounded-2xl bg-paper/90 p-4 ring-1 ring-line sm:p-5">
-            <h3 className="mb-3 text-sm font-semibold text-fg-muted">How a transfer moves</h3>
+          <div className="mt-6 rounded-lg bg-paper/90 p-4 ring-1 ring-line sm:p-5">
+            <h3 className="mb-3 text-sm font-medium text-fg-muted">How a transfer moves</h3>
             <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
               {STEPS.map((s, i) => (
                 <li key={s.k} className="flex gap-2.5">
@@ -167,7 +167,7 @@ export function CrosschainView() {
       <section aria-labelledby="tr-h" className="space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 id="tr-h" className="text-[1.75rem] leading-tight font-bold tracking-[-0.03em]">
+            <h2 id="tr-h" className="text-[1.75rem] leading-tight font-medium tracking-[-0.015em]">
               Transfers
             </h2>
             <p className="mt-1 text-sm text-fg-faint">Newest first, each with its full lifecycle and explorer evidence.</p>

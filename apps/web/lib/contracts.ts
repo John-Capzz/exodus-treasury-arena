@@ -4,8 +4,8 @@
  * signed. All amounts are bigint stroops; u64 args are bigint; u32 args are number.
  */
 import { contract, rpc, xdr, StrKey } from '@stellar/stellar-sdk';
-import { TREASURY_SPEC, ARENA_SPEC } from '@orbit/core/specs';
-import type { OrbitConfig } from './config';
+import { TREASURY_SPEC, ARENA_SPEC, ARENA_V2_SPEC } from '@exodus-arena/core/specs';
+import type { ExodusConfig } from './config';
 import { errorMessage } from './api';
 
 export type Signer = (
@@ -13,7 +13,7 @@ export type Signer = (
   opts?: { networkPassphrase?: string; address?: string },
 ) => Promise<{ signedTxXdr: string; signerAddress?: string }>;
 
-export type TxContext = { config: OrbitConfig; publicKey: string; signTransaction: Signer };
+export type TxContext = { config: ExodusConfig; publicKey: string; signTransaction: Signer };
 
 export type TxResult<T = unknown> = { hash: string; result?: T };
 
@@ -44,6 +44,17 @@ export const ARENA_ERRORS: Record<number, [string, string]> = {
   10: ['AlreadyClaimed', 'Already claimed.'],
   11: ['NotSettled', 'The market is not settled yet (resolved or void required).'],
   12: ['NoSecondSource', 'No second oracle source configured.'],
+};
+
+export const ARENA_V2_ERRORS: Record<number, [string, string]> = {
+  ...ARENA_ERRORS,
+  13: ['TemplateNotFound', 'Round template not found.'],
+  14: ['TemplateInactive', 'This round template is paused.'],
+  15: ['RoundLive', 'A round of this template is already live. Forecast on it instead; the next one opens when it closes.'],
+  16: ['MissionClosed', 'The mission is not running (not started, ended or cancelled), or the round would end after it.'],
+  17: ['NoOpeningPrice', 'Reflector returned no price for this asset, so no opening reference can be set. Try again shortly.'],
+  18: ['StaleOpeningPrice', 'Reflector\'s latest price is too old to be an honest opening reference. Try again after the next oracle update (every 5 minutes).'],
+  19: ['InvalidTemplate', 'Invalid template.'],
 };
 
 const TOKEN_ERRORS: Record<number, [string, string]> = {
@@ -295,20 +306,45 @@ export function depositUsdc(ctx: TxContext, treasuryId: string, amount: bigint, 
 
 // ------------------------------------------------------------------ arena (player)
 
+/** Market ids select the contract: v2 rounds start at 101; lower ids are the original (v1) arena. */
+function arenaFor(config: ExodusConfig, market?: number): { spec: string[]; errors: Record<number, [string, string]>; id: string } {
+  const v2 = config.arenaV2;
+  if (v2 && (market === undefined || market >= v2.firstMarket)) return { spec: ARENA_V2_SPEC, errors: ARENA_V2_ERRORS, id: v2.id };
+  return { spec: ARENA_SPEC, errors: ARENA_ERRORS, id: config.arena };
+}
+
 export const arena = {
-  register: (ctx: TxContext, p?: TxProgress) =>
-    call<bigint>(ARENA_SPEC, ARENA_ERRORS, ctx.config.arena, 'register', { player: ctx.publicKey }, ctx, p),
-  predict: (ctx: TxContext, market: number, yes: boolean, points: bigint, p?: TxProgress) =>
-    call(ARENA_SPEC, ARENA_ERRORS, ctx.config.arena, 'predict', { player: ctx.publicKey, market: BigInt(market), yes, points }, ctx, p),
-  claim: (ctx: TxContext, market: number, p?: TxProgress) =>
-    call<bigint>(ARENA_SPEC, ARENA_ERRORS, ctx.config.arena, 'claim', { player: ctx.publicKey, market: BigInt(market) }, ctx, p),
+  /** Registers in the arena where play happens now (v2 once deployed). */
+  register: (ctx: TxContext, p?: TxProgress) => {
+    const a = arenaFor(ctx.config);
+    return call<bigint>(a.spec, a.errors, a.id, 'register', { player: ctx.publicKey }, ctx, p);
+  },
+  predict: (ctx: TxContext, market: number, yes: boolean, points: bigint, p?: TxProgress) => {
+    const a = arenaFor(ctx.config, market);
+    return call(a.spec, a.errors, a.id, 'predict', { player: ctx.publicKey, market: BigInt(market), yes, points }, ctx, p);
+  },
+  claim: (ctx: TxContext, market: number, p?: TxProgress) => {
+    const a = arenaFor(ctx.config, market);
+    return call<bigint>(a.spec, a.errors, a.id, 'claim', { player: ctx.publicKey, market: BigInt(market) }, ctx, p);
+  },
+  /** Permissionless: open the next round of a template. The contract reads the opening reference from Reflector itself. */
+  openRound: (ctx: TxContext, templateId: number, p?: TxProgress) => {
+    const a = arenaFor(ctx.config);
+    return call<bigint>(a.spec, a.errors, a.id, 'open_round', { caller: ctx.publicKey, template_id: templateId }, ctx, p);
+  },
+  /** Permissionless: settle a round after its close time. The contract reads the oracles itself. */
+  resolve: (ctx: TxContext, market: number, p?: TxProgress) => {
+    const a = arenaFor(ctx.config, market);
+    return call<number>(a.spec, a.errors, a.id, 'resolve', { market: BigInt(market) }, ctx, p);
+  },
 };
 
 /** Read-only: a player's remaining virtual points (simulation only, no signature). */
-export async function readPoints(config: OrbitConfig, player: string): Promise<bigint | null> {
+export async function readPoints(config: ExodusConfig, player: string): Promise<bigint | null> {
   try {
-    const c = new contract.Client(new contract.Spec(ARENA_SPEC), {
-      contractId: config.arena,
+    const a = arenaFor(config);
+    const c = new contract.Client(new contract.Spec(a.spec), {
+      contractId: a.id,
       networkPassphrase: config.passphrase,
       rpcUrl: config.rpcUrl,
       publicKey: player,

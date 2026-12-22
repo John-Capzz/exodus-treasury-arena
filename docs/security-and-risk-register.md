@@ -34,7 +34,7 @@ Severity: **Critical / High / Medium / Low**. "Residual" is the risk left after 
 | P3 | Rust 1.88 locally; soroban-sdk 30 needs 1.91+ | Medium | Upgrade in Phase 1, with the human's approval |
 | P4 | Testnet reset or RPC event retention | Medium | No 2026 resets scheduled; persist indexed events; keep a redeploy script |
 | P5 | Competing entries with the same concept (Leash; organisers' Wild idea) | Medium | Lead with signal provenance and verifiable CCTP evidence |
-| P6 | Name clash ("OrbitEscrow" in the same hackathon) | Low | Human decision (open question) |
+| P6 | Name clash ("OrbitEscrow" in the same hackathon) | Low | **Resolved 2026-12-22** by renaming the project to EXODUS (not affiliated with the unrelated Exodus wallet company; npm scope `@exodus-arena/*`) |
 | P7 | Windows tooling friction (stellar-cli, native Node modules) | Medium | Use the winget install; prefer pure-JS deps; WSL as a fallback |
 
 ## Unresolved questions

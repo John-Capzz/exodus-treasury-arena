@@ -2,15 +2,15 @@
 
 import Link from 'next/link';
 import { useId, useState } from 'react';
-import type { ForecasterView, MarketView, MissionView } from '@orbit/core/view-types';
+import type { ForecasterView, MarketView, MissionView } from '@exodus-arena/core/view-types';
 import { actionErrorMessage, ApiError, apiPost, syncAndRefresh } from '@/lib/api';
 import { toast } from '@/lib/toast';
 import { arena } from '@/lib/contracts';
-import { fmtNum, fmtUsd, links } from '@/lib/format';
+import { fmtDate, fmtNum, fmtUsd, links } from '@/lib/format';
 import { useTxRunner } from '@/lib/tx';
-import { useApi } from '@/lib/use-api';
+import { useApi, useNow } from '@/lib/use-api';
 import { useWallet } from '@/lib/wallet';
-import { MarketStatusChip } from './status';
+import { MarketPhaseChip } from './status';
 import { TxStatusLine } from './proposals';
 import { Button, Callout, cx, ExtLink, FormField } from './ui';
 import { Icon, Planet } from './glyphs';
@@ -28,21 +28,30 @@ export function fmtPrice(n: number | null | undefined): string {
   return '$' + n.toLocaleString('en-US', { maximumFractionDigits: 4, minimumFractionDigits: 2 });
 }
 
+/** v2 rounds compare against the opening reference read on-chain; v1 markets used a fixed strike. */
+export const refLabel = (m: MarketView) => (m.arena === 'v2' ? 'opening reference' : 'strike');
+const cap = (s: string) => s[0]!.toUpperCase() + s.slice(1);
+
+/** Oracle coverage, stated plainly. */
+export function sourceLabel(m: MarketView): string {
+  return m.oracle.requireTwoSources ? 'Reflector + RedStone' : 'Reflector only (single source)';
+}
+
 const pct = (n: number) => `${Math.round(Math.max(0, Math.min(100, n)))}%`;
 
 // ---------------------------------------------------------------- identity
 
 const ASSET_COLORS: Record<string, [string, string]> = {
-  ETH: ['#b3a9ff', '#7c6cf2'],
-  BTC: ['#ffd27a', '#f0a020'],
-  XLM: ['#7d8ffa', '#2b45e0'],
+  ETH: ['#a597b3', '#6e5d7e'],
+  BTC: ['#dcc086', '#b58325'],
+  XLM: ['#4f7a68', '#1f4d3d'],
 };
 
 /** The market's asset as a small planet carrying its ticker. */
 export function AssetCoin({ asset, size = 40 }: { asset: string; size?: number }) {
   return (
-    <Planet colors={ASSET_COLORS[asset] ?? ['#8fd0ff', '#38a3ee']} size={size}>
-      <span className="font-display font-bold tracking-tight" style={{ fontSize: Math.round(size * (asset.length > 3 ? 0.24 : 0.3)) }}>
+    <Planet colors={ASSET_COLORS[asset] ?? ['#96b0c0', '#4a6f86']} size={size}>
+      <span className="font-display font-medium tracking-tight" style={{ fontSize: Math.round(size * (asset.length > 3 ? 0.24 : 0.3)) }}>
         {asset}
       </span>
     </Planet>
@@ -55,7 +64,7 @@ export function VirtualPointsNote({ className }: { className?: string }) {
     <p className={cx('flex items-start gap-2 rounded-xl bg-cobalt-soft px-3 py-2.5 text-xs leading-relaxed text-cobalt-deep', className)}>
       <Icon name="lock" size={15} className="mt-px" />
       <span>
-        <strong className="font-semibold">Virtual points, no real money.</strong> Points are non-redeemable. Correct forecasts earn XP; ORBIT is not a betting product.
+        <strong className="font-semibold">Virtual points, no real money.</strong> Points are non-redeemable. Correct forecasts earn XP; EXODUS is not a betting product.
       </span>
     </p>
   );
@@ -195,7 +204,7 @@ function gaugeData(m: MarketView): { points: GaugePoint[]; snapshot: boolean } {
 export function StrikeGauge({ m, compact }: { m: MarketView; compact?: boolean }) {
   const { points, snapshot } = gaugeData(m);
   if (points.length === 0 || !(m.strikeUsd > 0)) {
-    return <p className="text-xs text-fg-faint">No oracle price available yet to compare with the {fmtPrice(m.strikeUsd)} strike.</p>;
+    return <p className="text-xs text-fg-faint">No oracle price available yet to compare with the {fmtPrice(m.strikeUsd)} {refLabel(m)}.</p>;
   }
   const strike = m.strikeUsd;
   const maxDelta = Math.max(...points.map((p) => Math.abs(p.price - strike)), strike * 0.005);
@@ -210,7 +219,7 @@ export function StrikeGauge({ m, compact }: { m: MarketView; compact?: boolean }
   return (
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
-        <span className="font-medium text-fg-muted">{snapshot ? 'Price at resolution vs strike' : 'Live price vs strike'}</span>
+        <span className="font-medium text-fg-muted">{snapshot ? `Price at resolution vs ${refLabel(m)}` : `Current price vs ${refLabel(m)}`}</span>
         <span className={cx('num font-semibold', yesSide ? 'text-ok' : 'text-coral-ink')}>
           {delta >= 0 ? '+' : '−'}
           {Math.abs(delta).toFixed(2)}% · {yesSide ? 'YES side' : 'NO side'}
@@ -219,14 +228,14 @@ export function StrikeGauge({ m, compact }: { m: MarketView; compact?: boolean }
       <div
         className={cx('relative mt-2 rounded-full', compact ? 'h-7' : 'h-9')}
         role="img"
-        aria-label={`Strike ${fmtPrice(strike)}. ${describe}. ${snapshot ? 'At resolution' : 'Currently'} ${Math.abs(delta).toFixed(2)} percent ${above ? 'above' : 'below'} the strike, on the ${yesSide ? 'YES' : 'NO'} side.`}
+        aria-label={`${cap(refLabel(m))} ${fmtPrice(strike)}. ${describe}. ${snapshot ? 'At resolution' : 'Currently'} ${Math.abs(delta).toFixed(2)} percent ${above ? 'above' : 'below'} the ${refLabel(m)}, on the ${yesSide ? 'YES' : 'NO'} side.`}
       >
         <div className="absolute inset-0 flex overflow-hidden rounded-full">
           <div className={cx('h-full w-1/2', yesRight ? 'bg-coral-soft' : 'bg-mint-soft')} />
           <div className={cx('h-full w-1/2', yesRight ? 'bg-mint-soft' : 'bg-coral-soft')} />
         </div>
-        <span className={cx('absolute top-1/2 -translate-y-1/2 text-[0.6875rem] font-bold', yesRight ? 'left-3 text-coral-ink/70' : 'left-3 text-ok/70')}>{yesRight ? 'NO' : 'YES'}</span>
-        <span className={cx('absolute top-1/2 right-3 -translate-y-1/2 text-[0.6875rem] font-bold', yesRight ? 'text-ok/70' : 'text-coral-ink/70')}>{yesRight ? 'YES' : 'NO'}</span>
+        <span className={cx('absolute top-1/2 -translate-y-1/2 text-[0.6875rem] font-semibold', yesRight ? 'left-3 text-coral-ink/70' : 'left-3 text-ok/70')}>{yesRight ? 'NO' : 'YES'}</span>
+        <span className={cx('absolute top-1/2 right-3 -translate-y-1/2 text-[0.6875rem] font-semibold', yesRight ? 'text-ok/70' : 'text-coral-ink/70')}>{yesRight ? 'YES' : 'NO'}</span>
         {/* strike line */}
         <span aria-hidden className="absolute inset-y-[-4px] left-1/2 w-[3px] -translate-x-1/2 rounded-full bg-navy" />
         {points.map((p, i) => (
@@ -235,7 +244,7 @@ export function StrikeGauge({ m, compact }: { m: MarketView; compact?: boolean }
             aria-hidden
             title={`${p.source} ${fmtPrice(p.price)}`}
             className={cx(
-              'absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white shadow-[0_2px_6px_rgb(19_26_58/0.3)] transition-[left] duration-700 ease-[var(--ease-out-expo)]',
+              'absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white shadow-[0_2px_6px_rgb(23_50_42/0.3)] transition-[left] duration-700 ease-[var(--ease-out-expo)]',
               compact ? 'size-4' : 'size-5',
               i === 0 ? 'bg-cobalt' : 'bg-sky',
               !p.fresh && 'opacity-50',
@@ -256,7 +265,7 @@ export function StrikeGauge({ m, compact }: { m: MarketView; compact?: boolean }
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span aria-hidden className="h-3 w-[3px] rounded-full bg-navy" />
-          Strike <span className="num font-semibold text-navy">{fmtPrice(strike)}</span>
+          {cap(refLabel(m))} <span className="num font-semibold text-navy">{fmtPrice(strike)}</span>
         </span>
       </div>
     </div>
@@ -267,18 +276,25 @@ export function StrikeGauge({ m, compact }: { m: MarketView; compact?: boolean }
 
 /** One line telling you where the market is in its life. */
 export function MarketWhen({ m }: { m: MarketView }) {
-  if (m.status === 'Open')
+  if (m.phase === 'Opening soon')
+    return (
+      <span className="inline-flex items-center gap-1.5">
+        <Icon name="clock" size={15} className="text-fg-faint" />
+        opens <Countdown to={m.open} prefix="in" past="now" />
+      </span>
+    );
+  if (m.phase === 'Live')
     return (
       <span className="inline-flex items-center gap-1.5">
         <Icon name="clock" size={15} className="text-coral-ink" />
         closes <Countdown to={m.close} prefix="in" past="now" />
       </span>
     );
-  if (m.status === 'Closed')
+  if (m.phase === 'Closed' || m.phase === 'Awaiting resolution')
     return (
       <span className="inline-flex items-center gap-1.5">
         <Icon name="clock" size={15} className="text-warn" />
-        resolves <Countdown to={m.resolveAt} prefix="in" past="now (pending oracles)" />
+        resolves <Countdown to={m.resolveAt} prefix="in" past="now (anyone can resolve)" />
       </span>
     );
   if (m.outcome !== null)
@@ -286,10 +302,27 @@ export function MarketWhen({ m }: { m: MarketView }) {
       <span className="inline-flex items-center gap-1.5">
         <Icon name="flag" size={15} className="text-fg-faint" />
         outcome{' '}
-        <span className={cx('rounded-full px-2 py-px text-xs font-bold', m.outcome ? 'bg-mint-soft text-ok' : 'bg-coral-soft text-coral-ink')}>{m.outcome ? 'YES' : 'NO'}</span>
+        <span className={cx('rounded-full px-2 py-px text-xs font-semibold', m.outcome ? 'bg-mint-soft text-ok' : 'bg-coral-soft text-coral-ink')}>{m.outcome ? 'YES' : 'NO'}</span>
       </span>
     );
-  return <span>{m.status}</span>;
+  return <span>{m.phase}</span>;
+}
+
+/** Opening reference recorded on-chain when a v2 round opened. */
+export function OpeningRef({ m, className }: { m: MarketView; className?: string }) {
+  if (!m.opening) return null;
+  const o = m.opening;
+  return (
+    <p className={cx('text-xs text-fg-faint', className)}>
+      Opening reference <span className="num font-semibold text-navy">{fmtPrice(o.reflectorPrice)}</span> · Reflector observation {fmtDate(o.reflectorTs)}
+      {o.tx && (
+        <>
+          {' '}
+          · <ExtLink href={o.tx.url}>tx ↗</ExtLink>
+        </>
+      )}
+    </p>
+  );
 }
 
 export function MarketCard({ m, mission }: { m: MarketView; mission?: MissionView }) {
@@ -299,19 +332,25 @@ export function MarketCard({ m, mission }: { m: MarketView; mission?: MissionVie
         <AssetCoin asset={m.asset} size={40} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <MarketStatusChip status={m.status} />
+            <MarketPhaseChip phase={m.phase} />
+            {m.template && <span className="rounded-full bg-sunken px-2 py-0.5 text-xs font-semibold text-fg-muted">{m.template.label}</span>}
+            {m.arena === 'v1' && <span className="rounded-full bg-sunken px-2 py-0.5 text-xs font-semibold text-fg-faint">Arena v1</span>}
             <span className="num text-xs text-fg-faint">#{m.id}</span>
           </div>
           {mission && <p className="mt-1 truncate text-xs font-semibold text-coral-ink">{mission.title}</p>}
         </div>
       </header>
-      <h3 className="mt-4 text-[1.1875rem] leading-snug font-bold tracking-[-0.02em]">
+      <h3 className="mt-4 text-[1.1875rem] leading-snug font-medium tracking-[-0.02em]">
         <Link href={`/arena/${m.id}`} className="transition-colors after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] hover:text-cobalt">
           {m.question}
         </Link>
       </h3>
       <p className="mt-1 text-sm text-fg-muted">
         YES if {m.comparator === 'Above' ? 'above' : 'below'} <span className="num font-semibold text-navy">{fmtPrice(m.strikeUsd)}</span>
+        {m.arena === 'v2' ? ' (opening reference)' : ''}
+      </p>
+      <p className="mt-1 text-xs text-fg-faint">
+        Settles from {sourceLabel(m)} at {fmtDate(m.resolveAt)}
       </p>
       <div className="mt-5">
         <YesNoSplit m={m} />
@@ -351,7 +390,7 @@ export function PlayerPanel({ stacked }: { stacked?: boolean } = {}) {
     return (
       <div className={cx('flex flex-col gap-3', !stacked && 'sm:flex-row sm:items-center sm:justify-between')}>
         <div className="flex items-center gap-3">
-          <Planet colors={['#ffa07f', '#ff6b3d']} icon="forecast" size={40} />
+          <Planet colors={['#c9a36a', '#a7742f']} icon="forecast" size={40} />
           <p className="text-sm text-fg-muted">Connect a Stellar testnet wallet to register and forecast. Browsing needs no wallet.</p>
         </div>
         <Button variant="gold" size="sm" onClick={() => void wallet.connect()} disabled={wallet.connecting} className={cx('self-start', !stacked && 'sm:self-auto')}>
@@ -360,11 +399,12 @@ export function PlayerPanel({ stacked }: { stacked?: boolean } = {}) {
       </div>
     );
   }
-  const registered = me.data !== undefined && me.data !== null;
+  const registered = me.data !== undefined && me.data !== null && me.data.registered !== false;
+  const legacy = me.data && me.data.registered === false; // has history in the original arena, not yet in v2
   return (
     <div className={cx('flex flex-col gap-3', !stacked && 'sm:flex-row sm:items-center sm:justify-between')}>
       <div className="flex min-w-0 items-center gap-3 text-sm">
-        <Planet colors={['#ffa07f', '#ff6b3d']} icon="forecast" size={40} />
+        <Planet colors={['#c9a36a', '#a7742f']} icon="forecast" size={40} />
         <div className="min-w-0">
           {wallet.accountStatus === 'unfunded' ? (
             <p className="text-warn">
@@ -387,6 +427,10 @@ export function PlayerPanel({ stacked }: { stacked?: boolean } = {}) {
                 <span className="figure text-[1.375rem] text-navy">{fmtNum(me.data!.xp)}</span> XP
               </span>
               <span className="font-semibold text-navy">{me.data!.rank}</span>
+            </p>
+          ) : legacy ? (
+            <p className="text-fg-muted">
+              Your history ({fmtNum(me.data!.xp)} XP) carries over. Register once in the new recurring Arena to receive 1,000 virtual, non-redeemable points.
             </p>
           ) : (
             <p className="text-fg-muted">Register once to receive 1,000 virtual, non-redeemable points.</p>
@@ -419,11 +463,11 @@ export function PredictForm({ m }: { m: MarketView }) {
   const [points, setPoints] = useState('100');
   const [err, setErr] = useState<string | null>(null);
 
-  if (m.status !== 'Open') return null;
+  if (m.phase !== 'Live') return null;
   if (m.myPrediction) {
     return (
       <div className="space-y-3">
-        <p className="rounded-2xl bg-coral-soft px-4 py-3 text-sm font-semibold text-coral-ink">
+        <p className="rounded-lg bg-coral-soft px-4 py-3 text-sm font-semibold text-coral-ink">
           You forecast {m.myPrediction.yes ? 'YES' : 'NO'} with {fmtNum(m.myPrediction.points)} points.
         </p>
         <VirtualPointsNote />
@@ -459,18 +503,18 @@ export function PredictForm({ m }: { m: MarketView }) {
                 aria-pressed={on}
                 onClick={() => setSide(v)}
                 className={cx(
-                  'flex min-h-[5.5rem] flex-col items-center justify-center gap-0.5 rounded-2xl border-2 px-3 py-3 transition-[background-color,border-color,color,transform,box-shadow] duration-200 ease-[var(--ease-out-expo)] active:scale-[0.97]',
+                  'flex min-h-[5.5rem] flex-col items-center justify-center gap-0.5 rounded-lg border-2 px-3 py-3 transition-[background-color,border-color,color,transform,box-shadow] duration-200 ease-[var(--ease-out-expo)] active:scale-[0.97]',
                   v
                     ? on
-                      ? 'border-mint bg-mint text-white shadow-[0_10px_24px_-12px_rgb(34_180_110/0.9)]'
+                      ? 'border-mint bg-mint text-[#f4f1e8] shadow-[0_10px_24px_-12px_rgb(63_122_88/0.9)]'
                       : 'border-mint/30 bg-mint-soft text-ok hover:-translate-y-px hover:border-mint'
                     : on
-                      ? 'border-coral bg-coral text-white shadow-[0_10px_24px_-12px_rgb(255_107_61/0.9)]'
+                      ? 'border-coral bg-coral text-[#f4f1e8] shadow-[0_10px_24px_-12px_rgb(167_116_47/0.9)]'
                       : 'border-coral/30 bg-coral-soft text-coral-ink hover:-translate-y-px hover:border-coral',
                 )}
               >
-                <span className="font-display text-[1.75rem] leading-none font-extrabold tracking-[-0.03em]">{v ? 'YES' : 'NO'}</span>
-                <span className={cx('text-xs font-medium', on ? 'text-white/90' : 'opacity-80')}>{v ? `ends ${word} strike` : `not ${word} strike`}</span>
+                <span className="font-display text-[1.75rem] leading-none font-medium tracking-[-0.015em]">{v ? 'YES' : 'NO'}</span>
+                <span className={cx('text-xs font-medium', on ? 'text-[#f4f1e8]/90' : 'opacity-80')}>{v ? `ends ${word} ${refLabel(m)}` : `not ${word} ${refLabel(m)}`}</span>
               </button>
             );
           })}
@@ -512,6 +556,43 @@ export function ClaimButton({ m }: { m: MarketView }) {
       </Button>
       <TxStatusLine tx={tx} />
     </div>
+  );
+}
+
+/**
+ * Permissionless settlement: any wallet can ask the contract to resolve a round after its observation
+ * time. The caller only pays the network fee; the contract reads the oracles itself.
+ */
+export function ResolveButton({ m }: { m: MarketView }) {
+  const tx = useTxRunner();
+  const now = useNow(5000);
+  const due = (m.phase === 'Awaiting resolution' || m.phase === 'Disputed') && now !== null && now >= m.resolveAt;
+  if (!due) return null;
+  return (
+    <div className="space-y-1">
+      <Button variant="secondary" size="sm" disabled={tx.busy || !!tx.blocker} title={tx.blocker ?? undefined} onClick={() => void tx.run(`Resolve market #${m.id}`, (ctx, p) => arena.resolve(ctx, m.id, p))}>
+        Resolve now (permissionless)
+      </Button>
+      <p className="text-xs text-fg-faint">Anyone may trigger settlement; the contract reads the oracle price for {fmtDate(m.resolveAt)} itself. A local operator worker may also resolve it, but browsing never submits a transaction.</p>
+      <TxStatusLine tx={tx} />
+    </div>
+  );
+}
+
+/** Permissionless: open the next round of a template whose previous round has closed. */
+export function OpenRoundButton({ templateId, label }: { templateId: number; label: string }) {
+  const tx = useTxRunner();
+  const open = () => {
+    if (!window.confirm(`Open the next ${label} round? The contract will capture a fresh Reflector price as its opening reference. You will be asked to sign the Testnet transaction in your wallet.`)) return;
+    void tx.run(`Open next ${label} round`, (ctx, p) => arena.openRound(ctx, templateId, p));
+  };
+  return (
+    <span className="inline-flex flex-col gap-1">
+      <Button variant="secondary" size="sm" disabled={tx.busy || !!tx.blocker} title={tx.blocker ?? 'Opens the next round; the contract reads the opening reference from Reflector itself.'} onClick={open}>
+        Open next round
+      </Button>
+      <TxStatusLine tx={tx} />
+    </span>
   );
 }
 
@@ -612,7 +693,7 @@ export function CreateMarketForm({ missions }: { missions: MissionView[] }) {
       <div className="space-y-3 sm:col-span-2 lg:col-span-3">
         <div className="inset px-4 py-3 text-sm">
           <p className="text-xs font-semibold text-fg-faint">Preview</p>
-          <p className="mt-0.5 font-display text-[1.0625rem] font-semibold text-navy">
+          <p className="mt-0.5 font-display text-[1.0625rem] font-medium text-navy">
             “Will {asset} be {comparator.toLowerCase()} ${strike.trim() || 'X'} at resolve time?”
           </p>
           <p className="mt-1 text-xs text-fg-faint">

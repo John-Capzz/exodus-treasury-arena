@@ -3,11 +3,11 @@
 import Link from 'next/link';
 import { AgentAvatar, Icon, type IconName } from './glyphs';
 import { useState, type ReactNode } from 'react';
-import type { AgentView, ProposalView, StrategyExplanation } from '@orbit/core/view-types';
+import type { AgentView, ProposalView, StrategyExplanation } from '@exodus-arena/core/view-types';
 import { actionErrorMessage, ApiError, apiPost, syncAndRefresh } from '@/lib/api';
 import { toast } from '@/lib/toast';
 import { fmtDate, links } from '@/lib/format';
-import { useHosted, useOrbit } from '@/lib/config';
+import { useHosted, useExodus } from '@/lib/config';
 import { RankBadge } from './status';
 import { ProposalStatusChip } from './status';
 import { Addr, Button, Callout, Chip, cx, ExtLink, Meter, Spinner, TxLink } from './ui';
@@ -27,9 +27,9 @@ export function AgentMonogram({ name, style }: { name: string; style: AgentView[
 
 /** Status colour for a 0–1000 reputation: colour carries status (DESIGN.md). */
 function repTone(rep: number): { hex: string; text: string; word: string } {
-  if (rep >= 700) return { hex: '#22b46e', text: 'text-ok', word: 'Trusted' };
-  if (rep >= 400) return { hex: '#f0a020', text: 'text-warn', word: 'Mixed record' };
-  return { hex: '#cc3326', text: 'text-danger', word: 'Low trust' };
+  if (rep >= 700) return { hex: '#3f7a58', text: 'text-ok', word: 'Trusted' };
+  if (rep >= 400) return { hex: '#b58325', text: 'text-warn', word: 'Mixed record' };
+  return { hex: '#a23b2c', text: 'text-danger', word: 'Low trust' };
 }
 
 /** Reputation gauge: a ring filled to reputation / 1000, the figure in the middle. */
@@ -50,7 +50,7 @@ export function ReputationRing({ value, size = 104, provisional }: { value: numb
         style={{ width: size, height: size }}
       >
         <svg viewBox="0 0 100 100" className="absolute inset-0 -rotate-90" aria-hidden>
-          <circle cx="50" cy="50" r={r} fill="none" stroke="#f1ece1" strokeWidth="9" />
+          <circle cx="50" cy="50" r={r} fill="none" stroke="#ece7da" strokeWidth="9" />
           <circle
             cx="50"
             cy="50"
@@ -173,11 +173,11 @@ export function AgentCard({ a, children, aside }: { a: AgentView; children?: Rea
       <header className={cx('relative flex items-start gap-4 px-5 pt-6 pb-5 sm:px-7', careful ? 'bg-lavender-soft/60' : 'bg-coral-soft/60')}>
         <AgentAvatar name={a.name} style={a.style} size={60} />
         <div className="min-w-0 flex-1 pl-1">
-          <h3 id={`agent-${a.id}-h`} className="text-[1.5rem] leading-tight font-bold tracking-[-0.02em] text-navy">
+          <h3 id={`agent-${a.id}-h`} className="text-[1.5rem] leading-tight font-medium tracking-[-0.02em] text-navy">
             {a.name}
           </h3>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            <span className={cx('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold', careful ? 'bg-lavender text-white' : 'bg-coral text-white')}>
+            <span className={cx('inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold', careful ? 'bg-lavender text-[#f4f1e8]' : 'bg-coral text-[#f4f1e8]')}>
               {careful ? 'Careful' : 'Aggressive'}
             </span>
             <RankBadge rank={a.rank} />
@@ -249,7 +249,7 @@ export function AgentCard({ a, children, aside }: { a: AgentView; children?: Rea
         {/* Track record */}
         <section aria-label={`${a.name}'s track record`}>
           <p className="mb-3 text-sm font-semibold text-navy">Track record</p>
-          <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-2xl bg-line ring-1 ring-line">
+          <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-lg bg-line ring-1 ring-line">
             {stats.map((x) => (
               <div key={x.k} className="flex flex-col-reverse bg-paper px-3 py-3 text-center">
                 <dt className="mt-1 text-[0.6875rem] leading-tight text-fg-faint sm:text-xs">{x.k}</dt>
@@ -268,8 +268,8 @@ export function AgentCard({ a, children, aside }: { a: AgentView; children?: Rea
             ) : (
               <ul className="space-y-2">
                 {a.achievements.map((ach) => (
-                  <li key={ach.id} className="flex items-start gap-3 rounded-2xl bg-coral-soft/60 px-3.5 py-3">
-                    <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-xl bg-coral text-white">
+                  <li key={ach.id} className="flex items-start gap-3 rounded-lg bg-coral-soft/60 px-3.5 py-3">
+                    <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-xl bg-coral text-[#f4f1e8]">
                       <Icon name="trophy" size={16} strokeWidth={2} />
                     </span>
                     <div className="min-w-0 flex-1">
@@ -383,7 +383,7 @@ function bodyDecision(e: unknown): StrategyExplanation | undefined {
 
 /** Runs Scout → Strategist → Guardian pre-check → on-chain propose for one agent. Never auto-retried. */
 export function CycleRunner({ agent }: { agent: AgentView }) {
-  const { treasuryId } = useOrbit();
+  const { treasuryId } = useExodus();
   const hosted = useHosted();
   const [state, setState] = useState<CycleState>({ phase: 'idle' });
   const run = async () => {
@@ -418,7 +418,7 @@ export function CycleRunner({ agent }: { agent: AgentView }) {
       <div className="border-t border-line pt-5" data-testid={`cycle-${agent.id}-hosted`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-sm text-xs leading-relaxed text-fg-faint">
-            Agent cycles sign with the agent’s server-held testnet key, so they run only on the operator’s local ORBIT instance (<code className="mono">npm run demo</code>). This public demo holds no keys.
+            Agent cycles sign with the agent’s server-held testnet key, so they run only on the operator’s local EXODUS instance (<code className="mono">npm run demo</code>). This public demo holds no keys.
           </p>
           <Button variant="secondary" size="md" disabled title="Local operator instance only">
             <Icon name="lock" size={16} />

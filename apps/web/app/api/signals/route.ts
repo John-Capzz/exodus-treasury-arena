@@ -1,4 +1,4 @@
-import { recentSignals } from '@orbit/core/api';
+import { recentSignals } from '@exodus-arena/core/api';
 import { handle } from '../_lib/respond';
 
 export async function GET() {

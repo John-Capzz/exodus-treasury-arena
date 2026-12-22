@@ -46,6 +46,14 @@ The goal is that judges can trust the code (Code quality, 20) and that every cla
   - A missing price → `Unresolvable`.
 - `claim`: pro-rata payout and rounding.
 
+### `orbit_arena_v2` (recurring rounds)
+
+- `open_round` is permissionless, stores the Reflector `lastprice` as the opening reference, and refuses a second live round for the same template.
+- `resolve` is permissionless; a two-oracle template with a stale secondary ends Disputed.
+- `void` is permissionless only after the 24 h grace; the admin may void Disputed/Unresolved rounds earlier; voids refund stakes.
+
+Current counts (2026-12-22): arena_v2 22, treasury 30, arena 42 (`cargo test` in `contracts/`).
+
 ## 2. TypeScript unit tests (Vitest)
 
 - Encoding helpers:
@@ -57,11 +65,20 @@ The goal is that judges can trust the code (Code quality, 20) and that every cla
 - Strategist: deterministic output for fixed inputs (snapshot tests).
 - Reputation and XP formulas: fixture-based, including the anti-volume cases.
 - Relayer state machine: transitions, idempotency on a duplicate nonce, resume after a restart.
+- Arena v2 (`arena-v2.test.ts`): market ids ≥ 101 route to Arena v2, visitor-facing round phases, the mission catalogue and templates, and keeper cursors never leaking into the public evidence snapshot. The keeper itself (`packages/core/src/keeper.ts`) is exercised live by `scripts/keeper-once.ts`.
+
+Current count (2026-12-22): 73 vitest tests.
 
 ## 3. Integration tests (local)
 
 - `stellar container start` (local quickstart network), or the Testnet: deploy both contracts, run the scripted scenario, and assert the events.
 - The Iris client runs against recorded fixtures, with no network access in CI.
+
+## 3b. Browser tests (Chrome, against a running instance)
+
+- `apps/web/e2e/smoke.mjs`: 33 checks, every route on desktop and mobile, tour, verifier, form validation, hosted labels; regenerates `docs/screenshots/`.
+- `apps/web/e2e/journeys.mjs`: wallet-signed journeys with fresh testnet keys (visitor sees live rounds; register and forecast; deploy a treasury, allow a Base recipient, activate an agent; Guardian rejection; paused treasury; revoked agent; 390 px mobile overflow). Run against a local production build in hosted mode (`EXODUS_MODE=hosted`).
+- Hosted production (`EXODUS_URL=https://exodus-treasury-arena.vercel.app`) is re-run after each deploy.
 
 ## 4. Live testnet acceptance (manual, recorded as evidence)
 

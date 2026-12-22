@@ -1269,6 +1269,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orbit-arena-v2"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
 name = "orbit-treasury"
 version = "0.1.0"
 dependencies = [

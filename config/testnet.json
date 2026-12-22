@@ -10,7 +10,7 @@
   "treasuries": [
     {
       "id": "CDDCFWW6TAVQN6DHHCMISBQG2YTWIIOEA5UW2C64SNSQV6DRVK4FCOPR",
-      "name": "ORBIT Demo Treasury",
+      "name": "EXODUS Demo Treasury",
       "owner": "GA7YM3Y3ML4C22NKCD3KCRDO6NYS4STZSJQUDPVIJYZ4Q4Q44KXELFAG"
     }
   ],
@@ -43,5 +43,96 @@
     "set_recipient_base": "7bbf382661e1c4f33b31324e62882975bd9370cbf0890892ae138c8bf4429429",
     "set_recipient_local_owner": "cf43aebdf446c0d7e4a9444114351733b544819256a82df4b0c02ebf6c620da7",
     "fund_treasury_60_usdc": "b4bd9e46c51725e76db3a98f4583c726c61468b4dc8d9c86a1d1cc2481120b6a"
+  },
+  "arenaV2": {
+    "id": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "admin": "GA4VUR4KJQJU6EFMXJWVAULO5ZYFXI7DNOCM7NN3DYIXHNUGZ3XIZBWJ",
+    "wasmHash": "5a7751ea7c9f55bb1fdf240a24726084efdd48c76476278859a7a8f776dcf6b2",
+    "deployedAt": "2026-12-20T10:13:49.317Z",
+    "missions": [
+      {
+        "id": 11,
+        "slug": "eth-price",
+        "title": "ETH Price Challenge",
+        "kind": "MarketForecast"
+      },
+      {
+        "id": 12,
+        "slug": "btc-direction",
+        "title": "Bitcoin Direction Challenge",
+        "kind": "MarketForecast"
+      },
+      {
+        "id": 13,
+        "slug": "stellar-market",
+        "title": "Stellar Market Challenge",
+        "kind": "MarketForecast"
+      },
+      {
+        "id": 14,
+        "slug": "cross-chain-strategy",
+        "title": "Cross-chain Strategy Challenge",
+        "kind": "CrossChainExecution"
+      },
+      {
+        "id": 15,
+        "slug": "treasury-risk",
+        "title": "Treasury Risk Challenge",
+        "kind": "RiskManagement"
+      }
+    ],
+    "templates": [
+      {
+        "id": 1,
+        "missionId": 11,
+        "asset": "ETH",
+        "label": "ETH Sprint",
+        "durationSecs": 1800,
+        "requireTwoSources": false,
+        "length": "short"
+      },
+      {
+        "id": 2,
+        "missionId": 13,
+        "asset": "XLM",
+        "label": "XLM Session",
+        "durationSecs": 7200,
+        "requireTwoSources": false,
+        "length": "medium"
+      },
+      {
+        "id": 3,
+        "missionId": 12,
+        "asset": "BTC",
+        "label": "BTC Direction",
+        "durationSecs": 14400,
+        "requireTwoSources": false,
+        "length": "medium"
+      },
+      {
+        "id": 4,
+        "missionId": 11,
+        "asset": "ETH",
+        "label": "ETH Daily (two oracles)",
+        "durationSecs": 86400,
+        "requireTwoSources": true,
+        "length": "long"
+      }
+    ],
+    "deployTxs": {
+      "upload_arena_v2_wasm": "8a4bd36367a64e9a3a3d954a7d1d29c5986769fc77d61314449cad54d1d46b01",
+      "deploy_arena_v2": "3ff0c71ee818017aa4dbe4d153bdc5b934714404cbe11ad1ac8ab6732141337b",
+      "arena_v2_set_redstone_ETH": "f088415e92679aee42af7aa9456b94dd5f0819f6f77cf8ae2855e2b50e0597fd",
+      "arena_v2_set_redstone_BTC": "692ff22904e22e1e9536b7a60fca4e746fa5c1f7d7da303a1bef9d5b30c020f5",
+      "mission_eth-price": "900a36b5f9256ca3134287fda255b0422319c8bd91e68cb913a616c65fa797e0",
+      "mission_btc-direction": "6330008554611203a8b86c8b645d9a5c033d5057b89da18b515fc2c04f9982ec",
+      "mission_stellar-market": "87a01fa38d866ce1cb65baa45f543decd51ad16bc4b3701a300caf5c300d3294",
+      "mission_cross-chain-strategy": "e938357cba384780d631275ca7805c0a6666d5daeaa3c88b42ed8d9836c40e1e",
+      "mission_treasury-risk": "1e4416938a2fd4a69049d2d3fc92c5d102c7ba47249fc7225ad6ad040267be5f",
+      "template_eth_sprint": "98d80aae65c6492bd04753048724577ac8a9387b5bc3c3c6c9f4d8ded9438519",
+      "template_xlm_session": "29647fac6980abbead8f4ee08f97384041df1b0a30bfe6a34f30ed19e54c934e",
+      "template_btc_direction": "444be82f66bde8a073338598df865d67823701e1cd267236ab7bce578215c137",
+      "template_eth_daily_two_oracles_": "9ce7ae080f655587420eb7f022eb019ff986aab0ef1a54c2322e4a3177ecc9be"
+    }
   }
 }

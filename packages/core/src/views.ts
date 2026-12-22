@@ -5,15 +5,16 @@
 import { createHash } from 'node:crypto';
 import { StrKey } from '@stellar/stellar-sdk';
 import { BASE_SEPOLIA, DOMAINS, ORACLES, STELLAR } from './config.ts';
-import { arenaClient, read, treasuryClient } from './chain.ts';
+import { arenaClient, arenaV2Client, read, treasuryClient } from './chain.ts';
 import { getDb, kv } from './db.ts';
 import { deployment } from './deployment.ts';
 import { events, type StoredEvent } from './indexer.ts';
 import { liveReadings } from './oracle.ts';
+import { MISSION_CATALOG } from './missions.ts';
 import { parseCctpMessage } from './cctp/message.ts';
 import { reputation, forecasters } from './scoring.ts';
 import type {
-  AuditEvent, MarketView, MissionView, PolicyView, ProposalView, RecipientView, StrategyExplanation,
+  AuditEvent, MarketPhase, MarketView, MissionView, PolicyView, ProposalView, RecipientView, StrategyExplanation,
   TransferView, TreasuryView, TxRef,
 } from './view-types.ts';
 
@@ -222,14 +223,62 @@ export function canonicalJson(v: unknown): string {
 
 // ------------------------------------------------------------------ arena
 
-type RawMarket = {
-  id: bigint; spec: { mission_id: bigint; question: string; asset: string; strike: bigint; comparator: number; open: bigint; close: bigint; resolve_at: bigint; max_staleness_secs: bigint; max_skew_secs: bigint; tolerance_bps: number; require_two_sources: boolean; reward_points: number };
+/** Arena v2 numbering starts above v1's: markets ≥ 101, missions ≥ 11. Ids alone select the contract. */
+export const V2_FIRST_MARKET = 101;
+export const V2_FIRST_MISSION = 11;
+export function arenaForMarket(id: number): { version: 'v1' | 'v2'; id: string } {
+  const d = deployment();
+  return d.arenaV2 && id >= V2_FIRST_MARKET ? { version: 'v2', id: d.arenaV2.id } : { version: 'v1', id: d.arena };
+}
+export function arenaContracts(): string[] {
+  const d = deployment();
+  return d.arenaV2 ? [d.arena, d.arenaV2.id] : [d.arena];
+}
+/** The arena where new players register and play (v2 when deployed). */
+export function playArena(): string {
+  const d = deployment();
+  return d.arenaV2?.id ?? d.arena;
+}
+const clientFor = (id: number) => {
+  const a = arenaForMarket(id);
+  return a.version === 'v2' ? arenaV2Client(a.id) : arenaClient(a.id);
+};
+
+export type RawMarket = {
+  id: bigint; template_id?: number;
+  opening?: { reflector_price: bigint; reflector_ts: bigint; redstone_price: bigint; redstone_ts: bigint; opened_by: string };
+  spec: { mission_id: bigint; question: string; asset: string; strike: bigint; comparator: number; open: bigint; close: bigint; resolve_at: bigint; max_staleness_secs: bigint; max_skew_secs: bigint; tolerance_bps: number; require_two_sources: boolean; reward_points: number };
   status: number; outcome?: boolean | null; yes_points: bigint; no_points: bigint; yes_count: number; no_count: number;
   snapshot: { reflector_price: bigint; reflector_ts: bigint; redstone_price: bigint; redstone_ts: bigint; deviation_bps: number; sources: number }; last_check: number;
 };
 
+const settledMarkets = new Map<number, RawMarket>();
 export async function rawMarket(id: number): Promise<RawMarket | undefined> {
-  return read<RawMarket | undefined>(arenaClient(deployment().arena), 'market', { id: BigInt(id) });
+  const hit = settledMarkets.get(id);
+  if (hit) return hit;
+  const m = await read<RawMarket | undefined>(clientFor(id), 'market', { id: BigInt(id) });
+  // Resolved and Void are final: cache them (v1's history never changes again).
+  if (m && (n(m.status) === 1 || n(m.status) === 4)) settledMarkets.set(id, m);
+  return m;
+}
+
+export function marketPhase(status: MarketView['status'], now: number, open: number, close: number, resolveAt: number): MarketPhase {
+  switch (status) {
+    case 'Resolved': return 'Resolved';
+    case 'Disputed': return 'Disputed';
+    case 'Void': return 'Cancelled';
+    case 'Unresolved': return 'Awaiting resolution';
+    default:
+      if (now < open) return 'Opening soon';
+      if (now < close) return 'Live';
+      return now < resolveAt ? 'Closed' : 'Awaiting resolution';
+  }
+}
+
+function templateMeta(id: number | undefined) {
+  if (id === undefined) return undefined;
+  const t = deployment().arenaV2?.templates.find((x) => x.id === id);
+  return t ? { id, label: t.label, length: t.length, durationSecs: t.durationSecs } : { id, label: `Template ${id}`, length: 'medium' as const, durationSecs: 0 };
 }
 
 const liveCache = new Map<string, { at: number; v: Awaited<ReturnType<typeof liveReadings>> }>();
@@ -252,14 +301,26 @@ export async function marketView(m: RawMarket, player?: string, withLive = true)
   if (status === 'Open' && now >= n(m.spec.close)) status = 'Closed';
   const snap = m.snapshot;
   const id = n(m.id);
-  const evs = events({ contract: deployment().arena }).filter((e) => (e.name === 'market_created' || e.name === 'market_resolved' || e.name === 'predicted' || e.name === 'scored') && n(e.topics[1]) === id);
+  const where = arenaForMarket(id);
+  const evs = events({ contract: where.id }).filter((e) => (e.name === 'market_created' || e.name === 'round_opened' || e.name === 'market_resolved' || e.name === 'predicted' || e.name === 'scored') && n(e.topics[1]) === id);
   let myPrediction: MarketView['myPrediction'] = null;
   if (player && StrKey.isValidEd25519PublicKey(player)) {
-    const p = await read<{ yes: boolean; points: bigint; claimed: boolean } | undefined>(arenaClient(deployment().arena), 'prediction', { market: BigInt(id), player }).catch(() => undefined);
+    const p = await read<{ yes: boolean; points: bigint; claimed: boolean } | undefined>(clientFor(id), 'prediction', { market: BigInt(id), player }).catch(() => undefined);
     myPrediction = p ? { yes: p.yes, points: n(p.points), claimed: p.claimed } : null;
   }
+  const openTx = evs.find((e) => e.name === 'round_opened' || e.name === 'market_created');
+  const o = m.opening;
   return {
-    id, missionId: n(m.spec.mission_id), question: m.spec.question, asset: m.spec.asset, strikeUsd: n(m.spec.strike) / 1e14,
+    id, arena: where.version, arenaId: where.id,
+    phase: marketPhase(status, now, n(m.spec.open), n(m.spec.close), n(m.spec.resolve_at)),
+    template: templateMeta(m.template_id === undefined ? undefined : n(m.template_id)),
+    opening: o ? {
+      reflectorPrice: n(o.reflector_price) / 1e14, reflectorTs: n(o.reflector_ts),
+      redstonePrice: n(o.redstone_price) > 0 ? n(o.redstone_price) / 1e14 : null, redstoneTs: n(o.redstone_ts) > 0 ? n(o.redstone_ts) : null,
+      openedBy: String(o.opened_by), tx: openTx ? stellarTx(openTx.tx_hash, 'Round opened') : undefined,
+    } : undefined,
+    rewardPoints: n(m.spec.reward_points),
+    missionId: n(m.spec.mission_id), question: m.spec.question, asset: m.spec.asset, strikeUsd: n(m.spec.strike) / 1e14,
     comparator: n(m.spec.comparator) === 0 ? 'Above' : 'Below', open: n(m.spec.open), close: n(m.spec.close), resolveAt: n(m.spec.resolve_at),
     status, outcome: m.outcome ?? null,
     stats: { yesPoints: yesP, noPoints: noP, yesCount: yc, noCount: nc, participants: parts, pointsYesPct, participantsYesPct,
@@ -274,7 +335,7 @@ export async function marketView(m: RawMarket, player?: string, withLive = true)
     },
     live: withLive ? await cachedReadings(m.spec.asset) : [],
     myPrediction,
-    txs: evs.map((e) => stellarTx(e.tx_hash, e.name === 'market_created' ? 'Created' : e.name === 'market_resolved' ? 'Resolution' : e.name === 'predicted' ? 'Forecast' : 'Settlement')).slice(0, 40),
+    txs: evs.filter((e) => e.name !== 'round_opened').map((e) => stellarTx(e.tx_hash, e.name === 'market_created' ? (where.version === 'v2' ? 'Round opened' : 'Created') : e.name === 'market_resolved' ? 'Resolution' : e.name === 'predicted' ? 'Forecast' : 'Settlement')).slice(0, 40),
   };
 }
 
@@ -282,25 +343,71 @@ export function markets(player?: string): Promise<MarketView[]> {
   return memo(`markets:${player ?? ''}`, 4000, () => loadMarkets(player));
 }
 
+/** Market ids of both arenas, newest first (v2 rounds, then v1 history). */
+export async function marketIds(): Promise<number[]> {
+  const d = deployment();
+  const [, n1] = await read<[bigint, bigint]>(arenaClient(d.arena), 'counts');
+  const v1 = Array.from({ length: n(n1) }, (_, i) => n(n1) - i);
+  if (!d.arenaV2) return v1;
+  const [, n2] = await read<[bigint, bigint, number]>(arenaV2Client(d.arenaV2.id), 'counts');
+  const v2 = Array.from({ length: n(n2) }, (_, i) => V2_FIRST_MARKET + n(n2) - 1 - i);
+  return [...v2, ...v1];
+}
+
 async function loadMarkets(player?: string): Promise<MarketView[]> {
-  const [, nm] = await read<[bigint, bigint]>(arenaClient(deployment().arena), 'counts');
-  const ids = Array.from({ length: n(nm) }, (_, i) => n(nm) - i);
-  const raws = await Promise.all(ids.map(rawMarket));
+  const raws = await Promise.all((await marketIds()).map(rawMarket));
   return Promise.all(raws.filter((m): m is RawMarket => !!m).map((m) => marketView(m, player)));
 }
 
-export async function missions(allProposals: ProposalView[] = []): Promise<MissionView[]> {
-  const a = arenaClient(deployment().arena);
-  const [nmis] = await read<[bigint, bigint]>(a, 'counts');
+type RawMission = { id: bigint; title: string; kind: number; start: bigint; end: bigint; markets?: bigint[]; cancelled?: boolean };
+
+/** Missions of both arenas: the live v2 programme first, then v1 history. */
+export function missions(allProposals: ProposalView[] = [], ms?: MarketView[]): Promise<MissionView[]> {
+  return memo(`missions:${allProposals.length}:${ms?.length ?? -1}`, 10_000, () => loadMissions(allProposals, ms));
+}
+
+async function loadMissions(allProposals: ProposalView[], given?: MarketView[]): Promise<MissionView[]> {
+  const d = deployment();
   const now = Math.floor(Date.now() / 1000);
+  const ms = given ?? (await markets(undefined).catch(() => [] as MarketView[]));
   const out: MissionView[] = [];
+  if (d.arenaV2) {
+    const c = arenaV2Client(d.arenaV2.id);
+    const [raws, tpls] = await Promise.all([
+      Promise.all(d.arenaV2.missions.map((m) => read<RawMission | undefined>(c, 'mission', { id: BigInt(m.id) }).catch(() => undefined))),
+      Promise.all(d.arenaV2.templates.map((t) => read<{ active: boolean } | undefined>(c, 'template', { id: t.id }).catch(() => undefined))),
+    ]);
+    d.arenaV2.missions.forEach((meta, i) => {
+      const m = raws[i];
+      if (!m) return;
+      const cat = MISSION_CATALOG[meta.slug];
+      const templates = d.arenaV2!.templates.map((t, k) => ({ t, active: tpls[k]?.active ?? false })).filter(({ t }) => t.missionId === meta.id).map(({ t, active }) => {
+        const live = ms.find((x) => x.template?.id === t.id && x.phase === 'Live');
+        return { id: t.id, label: t.label, length: t.length, durationSecs: t.durationSecs, asset: t.asset, requireTwoSources: t.requireTwoSources, liveMarketId: live?.id ?? null, active };
+      });
+      const marketIdsOf = ms.filter((x) => x.arena === 'v2' && x.missionId === meta.id).map((x) => x.id);
+      const objective = cat?.objectiveKind ?? (n(m.kind) === 0 ? 'markets' : 'treasury');
+      // Never "Active" without something usable right now: a live round, or (objective missions) an open window.
+      const usable = objective === 'treasury' ? true : templates.some((t) => t.liveMarketId !== null);
+      const status: MissionView['status'] = m.cancelled ? 'Cancelled' : now < n(m.start) ? 'Published' : now >= n(m.end) ? 'Expired' : usable ? 'Active' : 'Published';
+      out.push({
+        id: meta.id, title: m.title, kind: KIND[n(m.kind)] ?? 'MarketForecast', start: n(m.start), end: n(m.end), status, arena: 'v2',
+        marketIds: marketIdsOf, proposalIds: allProposals.filter((p) => p.missionId === meta.id).map((p) => p.id), rewardXp: cat?.rewardXp ?? 25,
+        slug: meta.slug, description: cat?.description, category: cat?.category, difficulty: cat?.difficulty, objective: cat?.objective,
+        resolutionRules: cat?.resolutionRules, oracleSources: cat?.oracleSources, templates, objectiveKind: objective, featured: !!cat?.featured,
+      });
+    });
+  }
+  const a = arenaClient(d.arena);
+  const [nmis] = await read<[bigint, bigint]>(a, 'counts');
   for (let id = n(nmis); id >= 1; id--) {
-    const m = await read<{ id: bigint; title: string; kind: number; start: bigint; end: bigint; markets: bigint[] } | undefined>(a, 'mission', { id: BigInt(id) });
+    const m = await memo(`v1mission:${id}`, 600_000, () => read<RawMission | undefined>(a, 'mission', { id: BigInt(id) }));
     if (!m) continue;
     out.push({
-      id, title: m.title, kind: KIND[n(m.kind)] ?? 'MarketForecast', start: n(m.start), end: n(m.end),
+      id, title: m.title, kind: KIND[n(m.kind)] ?? 'MarketForecast', start: n(m.start), end: n(m.end), arena: 'v1',
       status: now < n(m.start) ? 'Upcoming' : now > n(m.end) ? 'Completed' : 'Active',
-      marketIds: m.markets.map(n), proposalIds: allProposals.filter((p) => p.missionId === id).map((p) => p.id), rewardXp: 25,
+      marketIds: (m.markets ?? []).map(n), proposalIds: allProposals.filter((p) => p.missionId === id).map((p) => p.id), rewardXp: 25,
+      objectiveKind: 'markets',
     });
   }
   return out;
@@ -314,7 +421,7 @@ export function auditEvents(treasury?: string): AuditEvent[] {
   const d = deployment();
   const out: AuditEvent[] = [];
   for (const e of events()) {
-    if (treasury && e.contract !== treasury && e.contract !== d.arena) continue;
+    if (treasury && e.contract !== treasury && !arenaContracts().includes(e.contract)) continue;
     const base = { id: e.id, at: e.closed_at, tx: stellarTx(e.tx_hash), evidence: 'onchain' as const };
     const t = e.topics;
     switch (e.name) {
@@ -357,7 +464,10 @@ export function auditEvents(treasury?: string): AuditEvent[] {
         out.push({ ...base, type: 'policy_set', title: 'Treasury created', detail: `Owner ${String(t[1])}` });
         break;
       case 'market_created':
-        out.push({ ...base, type: 'market_created', marketId: n(t[1]), missionId: n(t[2]), title: `Market #${n(t[1])} opened`, detail: `${e.data.asset} strike $${(n(e.data.strike) / 1e14).toLocaleString('en-US')}` });
+        out.push({ ...base, type: 'market_created', marketId: n(t[1]), missionId: n(t[2]), title: `Market #${n(t[1])} opened`, detail: `${e.data.asset} ${e.contract === d.arena ? 'strike' : 'opening reference'} $${(n(e.data.strike) / 1e14).toLocaleString('en-US', { maximumFractionDigits: 6 })}` });
+        break;
+      case 'round_opened':
+        // market_created (same tx) already records the round; the opening reference is shown on the market page.
         break;
       case 'predicted':
         out.push({ ...base, type: 'predicted', marketId: n(t[1]), actor: String(t[2]), title: `Forecast on market #${n(t[1])}`, detail: `${e.data.yes ? 'YES' : 'NO'} · ${e.data.points} pts` });

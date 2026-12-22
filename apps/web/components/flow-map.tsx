@@ -2,12 +2,12 @@
 
 import Link from 'next/link';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { ProposalView, TransferView } from '@orbit/core/view-types';
+import type { ProposalView, TransferView } from '@exodus-arena/core/view-types';
 import { cx } from './ui';
 import { Planet, stage, type StageId } from './glyphs';
 
 /*
- * ORBIT flow diagram.
+ * EXODUS flow diagram.
  *
  * Route: Stellar Treasury (core) → Arena → Agents → Guardian → Owner approval → Circle CCTP ⇢ Base Sepolia.
  * Everything that moves is derived from REAL data (overview: recent proposals, pending, transfers):
@@ -30,14 +30,14 @@ const DEG = Math.PI / 180;
 
 type NodeId = 'arena' | 'agents' | 'guardian' | 'approval' | 'cctp' | 'base';
 const ANGLES = { arena: 160, agents: 215, guardian: 270, approval: 325, cctp: 380 } as const;
-const onOrbit = (deg: number) => ({ x: C.x + RX * Math.cos(deg * DEG), y: C.y + RY * Math.sin(deg * DEG) });
+const onRing = (deg: number) => ({ x: C.x + RX * Math.cos(deg * DEG), y: C.y + RY * Math.sin(deg * DEG) });
 
 const P = {
-  arena: onOrbit(ANGLES.arena),
-  agents: onOrbit(ANGLES.agents),
-  guardian: onOrbit(ANGLES.guardian),
-  approval: onOrbit(ANGLES.approval),
-  cctp: onOrbit(ANGLES.cctp),
+  arena: onRing(ANGLES.arena),
+  agents: onRing(ANGLES.agents),
+  guardian: onRing(ANGLES.guardian),
+  approval: onRing(ANGLES.approval),
+  cctp: onRing(ANGLES.cctp),
   base: { x: 676, y: 398 },
 };
 const BRIDGE_CTRL = { x: 760, y: 300 };
@@ -52,14 +52,14 @@ function routePoint(u: number): { x: number; y: number } {
   const seg = Math.floor(s);
   const t = s - seg;
   if (seg === 0) return { x: C.x + (P.arena.x - C.x) * t, y: C.y + (P.arena.y - C.y) * t };
-  if (seg <= 4) return onOrbit(ARC_FROM[seg - 1]! + (ARC_TO[seg - 1]! - ARC_FROM[seg - 1]!) * t);
+  if (seg <= 4) return onRing(ARC_FROM[seg - 1]! + (ARC_TO[seg - 1]! - ARC_FROM[seg - 1]!) * t);
   const a = P.cctp;
   const b = P.base;
   const m = 1 - t;
   return { x: m * m * a.x + 2 * m * t * BRIDGE_CTRL.x + t * t * b.x, y: m * m * a.y + 2 * m * t * BRIDGE_CTRL.y + t * t * b.y };
 }
 
-const COLORS = { warn: '#f0a020', danger: '#cc3326', ok: '#22b46e', base: '#38a3ee', gold: '#2b45e0', muted: '#8a90a8' } as const;
+const COLORS = { warn: '#b58325', danger: '#a23b2c', ok: '#3f7a58', base: '#4a6f86', gold: '#1f4d3d', muted: '#8b928a' } as const;
 type ToneKey = keyof typeof COLORS;
 
 type Token = { key: string; mode: 'hold' | 'bridge' | 'once'; stopU: number; tone: ToneKey; offset: number; bornAt: number };
@@ -164,7 +164,7 @@ const NODES: NodeDef[] = (Object.keys(LABELS) as NodeId[]).map((id) => {
 
 type Badge = { n: number; tone: ToneKey; text: string };
 
-export function OrbitFlow({
+export function ExodusFlow({
   proposals = [],
   transfers = [],
   pendingCount,
@@ -316,30 +316,21 @@ export function OrbitFlow({
   const desc = `Pipeline from the Stellar treasury through the Arena, agents, the on-chain Guardian, owner approval and Circle CCTP to Base Sepolia. ${status} Recent: ${sum.guardianRejects} stopped by the Guardian, ${sum.verified} transfers verified on Base Sepolia, ${sum.failed} failed.`;
 
   return (
-    <figure className={cx('relative', className)} data-testid="orbit-flow" data-idle={idle ? 'true' : 'false'}>
+    <figure className={cx('relative', className)} data-testid="exodus-flow" data-idle={idle ? 'true' : 'false'}>
       <div className="relative mx-auto aspect-[760/460] w-full max-w-[60rem]">
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby={`${uid}t ${uid}d`} className="absolute inset-0 h-full w-full overflow-visible">
-          <title id={`${uid}t`}>ORBIT treasury flow</title>
+          <title id={`${uid}t`}>EXODUS treasury flow</title>
           <desc id={`${uid}d`}>{desc}</desc>
           <defs>
-            <radialGradient id={`${uid}core`} cx="34%" cy="30%" r="78%">
-              <stop offset="0%" stopColor="#8396ff" />
-              <stop offset="55%" stopColor="#2b45e0" />
-              <stop offset="100%" stopColor="#16248a" />
-            </radialGradient>
-            <radialGradient id={`${uid}halo`} cx="50%" cy="50%" r="50%">
-              <stop offset="55%" stopColor="#2b45e0" stopOpacity="0.16" />
-              <stop offset="100%" stopColor="#2b45e0" stopOpacity="0" />
-            </radialGradient>
             <linearGradient id={`${uid}bridge`} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#2b45e0" />
-              <stop offset="100%" stopColor="#38a3ee" />
+              <stop offset="0%" stopColor="#1f4d3d" />
+              <stop offset="100%" stopColor="#4a6f86" />
             </linearGradient>
           </defs>
 
           {/* Outer guide ring and the main orbit. */}
           <ellipse cx={C.x} cy={C.y} rx={RX + 40} ry={RY + 34} fill="none" stroke="#e4dccc" strokeDasharray="1 8" strokeLinecap="round" strokeWidth={1.6} />
-          <ellipse cx={C.x} cy={C.y} rx={RX} ry={RY} fill="none" stroke="#ddd4c3" strokeWidth={2} />
+          <ellipse cx={C.x} cy={C.y} rx={RX} ry={RY} fill="none" stroke="#cfc6b1" strokeWidth={2} />
           {!reduced && (
             <ellipse
               cx={C.x}
@@ -347,33 +338,32 @@ export function OrbitFlow({
               rx={RX}
               ry={RY}
               fill="none"
-              stroke="#2b45e0"
+              stroke="#1f4d3d"
               strokeOpacity={idle ? 0.18 : 0.4}
               strokeWidth={2}
               strokeLinecap="round"
               strokeDasharray="2 22"
-              style={{ animation: `orbit-dash ${idle ? 9 : 3.2}s linear infinite` }}
+              style={{ animation: `exodus-dash ${idle ? 9 : 3.2}s linear infinite` }}
             />
           )}
-          <line x1={C.x} y1={C.y} x2={P.arena.x} y2={P.arena.y} stroke="#ffb59b" strokeWidth={2} strokeDasharray="2 7" strokeLinecap="round" />
+          <line x1={C.x} y1={C.y} x2={P.arena.x} y2={P.arena.y} stroke="#d8bd8f" strokeWidth={2} strokeDasharray="2 7" strokeLinecap="round" />
           <path d={`M ${P.cctp.x} ${P.cctp.y} Q ${BRIDGE_CTRL.x} ${BRIDGE_CTRL.y} ${P.base.x} ${P.base.y}`} fill="none" stroke={`url(#${uid}bridge)`} strokeOpacity={0.55} strokeWidth={2.5} strokeDasharray="6 6" strokeLinecap="round" />
 
           {/* Treasury planet. */}
-          <circle cx={C.x} cy={C.y} r={92} fill={`url(#${uid}halo)`} />
-          <ellipse cx={C.x} cy={C.y} rx={78} ry={20} fill="none" stroke="#131a3a" strokeOpacity={0.14} strokeWidth={2} transform={`rotate(-14 ${C.x} ${C.y})`} />
-          <circle cx={C.x} cy={C.y} r={50} fill={`url(#${uid}core)`} />
-          <ellipse cx={C.x - 16} cy={C.y - 22} rx={16} ry={9} fill="#ffffff" opacity={0.28} />
-          <path d={`M ${C.x - 77} ${C.y + 15} A 78 20 -14 0 0 ${C.x + 77} ${C.y - 22}`} fill="none" stroke="#131a3a" strokeOpacity={0.22} strokeWidth={2} transform={`rotate(0 ${C.x} ${C.y})`} />
+          <ellipse cx={C.x} cy={C.y} rx={78} ry={20} fill="none" stroke="#17322a" strokeOpacity={0.14} strokeWidth={2} transform={`rotate(-14 ${C.x} ${C.y})`} />
+          <circle cx={C.x} cy={C.y} r={50} fill="#1f4d3d" />
+          <circle cx={C.x} cy={C.y} r={45} fill="none" stroke="#b9ccc1" strokeOpacity={0.45} strokeWidth={1} />
+          <path d={`M ${C.x - 77} ${C.y + 15} A 78 20 -14 0 0 ${C.x + 77} ${C.y - 22}`} fill="none" stroke="#17322a" strokeOpacity={0.22} strokeWidth={2} transform={`rotate(0 ${C.x} ${C.y})`} />
 
           {sum.guardianRejects > 0 && (
             <g transform={`translate(${P.guardian.x + 30} ${P.guardian.y - 22})`}>
-              <circle r="10" fill="#ffffff" stroke="#cc3326" strokeWidth="1.6" />
-              <path d="M-3.5 -3.5 L3.5 3.5 M3.5 -3.5 L-3.5 3.5" stroke="#cc3326" strokeWidth="2" strokeLinecap="round" />
+              <circle r="10" fill="#fbf9f3" stroke="#a23b2c" strokeWidth="1.6" />
+              <path d="M-3.5 -3.5 L3.5 3.5 M3.5 -3.5 L-3.5 3.5" stroke="#a23b2c" strokeWidth="2" strokeLinecap="round" />
             </g>
           )}
           {sum.verified > 0 && (
             <g transform={`translate(${P.base.x + 34} ${P.base.y - 26})`}>
-              <circle r="11" fill="#22b46e" stroke="#ffffff" strokeWidth="2.5" />
+              <circle r="11" fill="#3f7a58" stroke="#ffffff" strokeWidth="2.5" />
               <path d="M-4.5 0 L-1.2 3.3 L4.5 -3" stroke="#ffffff" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
             </g>
           )}
@@ -406,8 +396,8 @@ export function OrbitFlow({
           style={{ top: `${(C.y / H) * 100}%`, left: `${(C.x / W) * 100}%`, transform: 'translate(-50%, -50%)' }}
           aria-label="Stellar treasury: open the treasury page"
         >
-          <span className="block leading-tight text-white">
-            <span className="hidden text-xs font-semibold tracking-wide text-white/80 uppercase sm:block">Treasury</span>
+          <span className="block leading-tight text-[#f4f1e8]">
+            <span className="hidden text-xs font-semibold tracking-wide text-[#f4f1e8]/80 uppercase sm:block">Treasury</span>
             {centerSub && <span className="figure block text-sm sm:text-[1.375rem]">{centerSub}</span>}
           </span>
         </Link>
@@ -421,7 +411,7 @@ export function OrbitFlow({
             <Link
               key={n.id}
               href={n.href}
-              className="group absolute flex flex-col items-center rounded-2xl outline-offset-4"
+              className="group absolute flex flex-col items-center rounded-lg outline-offset-4"
               style={{ left: `${(n.x / W) * 100}%`, top: `${(n.y / H) * 100}%`, transform: 'translate(-50%, -50%)' }}
               data-node={n.id}
             >
@@ -442,8 +432,8 @@ export function OrbitFlow({
       </div>
 
       <figcaption className="mt-3 space-y-3">
-        <p className="flex items-start gap-2 text-sm text-fg-muted" role="status" aria-live="polite" data-testid="orbit-status">
-          <span aria-hidden className={cx('mt-1.5 inline-block size-2 shrink-0 rounded-full', loading ? 'bg-silver-dim' : idle ? 'bg-mint' : 'animate-breathe bg-[#f0a020]')} />
+        <p className="flex items-start gap-2 text-sm text-fg-muted" role="status" aria-live="polite" data-testid="exodus-status">
+          <span aria-hidden className={cx('mt-1.5 inline-block size-2 shrink-0 rounded-full', loading ? 'bg-silver-dim' : idle ? 'bg-mint' : 'animate-breathe bg-[#b58325]')} />
           {status}
         </p>
         {showLegend && (
@@ -472,7 +462,7 @@ export function OrbitFlow({
 function NodeLabel({ n, verb, badges, below }: { n: NodeDef; verb: string; badges: Badge[]; below?: boolean }) {
   return (
     <span className={cx('flex flex-col items-center whitespace-nowrap', below ? 'mt-3' : 'mb-3')}>
-      <span className="rounded-full bg-paper/90 px-2 py-0.5 text-xs font-semibold text-navy shadow-[0_2px_8px_-2px_rgb(19_26_58/0.18)] ring-1 ring-line transition-colors group-hover:text-cobalt sm:px-2.5 sm:text-[0.8125rem]">
+      <span className="rounded-full bg-paper/90 px-2 py-0.5 text-xs font-semibold text-navy shadow-[0_2px_8px_-2px_rgb(23_50_42/0.18)] ring-1 ring-line transition-colors group-hover:text-cobalt sm:px-2.5 sm:text-[0.8125rem]">
         <span className="sm:hidden">{n.short}</span>
         <span className="hidden sm:inline">
           <span className="font-medium text-fg-faint">{verb} · </span>
@@ -482,7 +472,7 @@ function NodeLabel({ n, verb, badges, below }: { n: NodeDef; verb: string; badge
       {badges.length > 0 && (
         <span className="mt-1 hidden gap-1 sm:flex">
           {badges.map((b) => (
-            <span key={b.text} className="num rounded-full px-2 text-xs leading-[1.25rem] font-semibold" style={{ background: COLORS[b.tone], color: b.tone === 'warn' ? '#131a3a' : '#ffffff' }}>
+            <span key={b.text} className="num rounded-full px-2 text-xs leading-[1.25rem] font-semibold" style={{ background: COLORS[b.tone], color: b.tone === 'warn' ? '#17322a' : '#ffffff' }}>
               {b.n} {b.text}
             </span>
           ))}
@@ -493,6 +483,6 @@ function NodeLabel({ n, verb, badges, below }: { n: NodeDef; verb: string; badge
 }
 
 /** Backwards-compatible wrapper (transfers only). */
-export function OrbitalMap({ transfers = [] }: { transfers?: TransferView[] }) {
-  return <OrbitFlow transfers={transfers} />;
+export function FlowMap({ transfers = [] }: { transfers?: TransferView[] }) {
+  return <ExodusFlow transfers={transfers} />;
 }

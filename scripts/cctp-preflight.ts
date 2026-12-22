@@ -1,10 +1,10 @@
 // Read-only preflight for pending CCTP transfers: attestation, decoded message, nonce status, simulated receiveMessage.
 import type { Hex } from 'viem';
-import { basePublic, isNonceUsed, messageTransmitterAbi, relayerAccount } from '@orbit/core/cctp/evm';
-import { fetchIrisMessages } from '@orbit/core/cctp/iris';
-import { parseCctpMessage } from '@orbit/core/cctp/message';
-import { BASE_SEPOLIA } from '@orbit/core/config';
-import { getDb } from '@orbit/core/db';
+import { basePublic, isNonceUsed, messageTransmitterAbi, relayerAccount } from '@exodus-arena/core/cctp/evm';
+import { fetchIrisMessages } from '@exodus-arena/core/cctp/iris';
+import { parseCctpMessage } from '@exodus-arena/core/cctp/message';
+import { BASE_SEPOLIA } from '@exodus-arena/core/config';
+import { getDb } from '@exodus-arena/core/db';
 
 const rows = getDb().prepare(`SELECT id, treasury, proposal_id, amount, burned, recipient, state FROM transfers WHERE state NOT IN ('Completed','Failed')`).all() as { id: string; treasury: string; proposal_id: number; amount: string; burned: string; recipient: string; state: string }[];
 const account = relayerAccount();

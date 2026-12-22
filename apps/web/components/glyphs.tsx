@@ -1,9 +1,9 @@
 /*
- * ORBIT illustration and identity library. Use these everywhere instead of ad-hoc icons.
+ * EXODUS illustration and identity library. Use these everywhere instead of ad-hoc icons.
  *
  * - Icon: a 24px line-icon set (1.75 stroke, round caps). Inherits currentColor.
- * - STAGES: the six stops of the ORBIT loop. Each has its own planet colour and icon, used in
- *   the signature orbit, the landing journey, the tour and the page headers.
+ * - STAGES: the six stops of the EXODUS loop. Each has its own planet colour and icon, used in
+ *   the signature flow map, the landing journey, the tour and the page headers.
  * - ROLES: the five agent roles (Scout, Strategist, Guardian, Executor, Auditor).
  * - Planet / RoleBadge / AgentAvatar: illustrated identities built from those definitions.
  */
@@ -162,7 +162,7 @@ export function Icon({ name, size = 20, className, strokeWidth = 1.75 }: { name:
   );
 }
 
-// ---------------------------------------------------------------- the ORBIT loop
+// ---------------------------------------------------------------- the EXODUS loop
 
 export type StageId = 'arena' | 'agents' | 'guardian' | 'approval' | 'cctp' | 'base';
 
@@ -180,12 +180,12 @@ export type StageDef = {
 };
 
 export const STAGES: StageDef[] = [
-  { id: 'arena', n: 1, verb: 'Forecast', name: 'Arena', line: 'People forecast oracle-resolved YES/NO markets with virtual points.', icon: 'forecast', accent: 'coral', planet: ['#ffa07f', '#ff6b3d'], href: '/arena' },
-  { id: 'agents', n: 2, verb: 'Strategise', name: 'Agents', line: 'Strategy agents turn the crowd and two oracles into a treasury move.', icon: 'strategy', accent: 'lavender', planet: ['#b3a9ff', '#7c6cf2'], href: '/agents' },
-  { id: 'guardian', n: 3, verb: 'Guard', name: 'Guardian', line: 'The on-chain Guardian checks every move against your policy.', icon: 'shield', accent: 'mint', planet: ['#6fdca4', '#22b46e'], href: '/proposals' },
-  { id: 'approval', n: 4, verb: 'Approve', name: 'You', line: 'Anything above your threshold waits for your signature.', icon: 'approve', accent: 'amber', planet: ['#ffd27a', '#f0a020'], href: '/proposals' },
-  { id: 'cctp', n: 5, verb: 'Execute', name: 'Circle CCTP', line: 'The treasury contract burns USDC on Stellar through Circle CCTP.', icon: 'bridge', accent: 'cobalt', planet: ['#7d8ffa', '#2b45e0'], href: '/crosschain' },
-  { id: 'base', n: 6, verb: 'Verify', name: 'Base Sepolia', line: 'USDC is minted on Base, then independently verified.', icon: 'target', accent: 'sky', planet: ['#8fd0ff', '#38a3ee'], href: '/crosschain' },
+  { id: 'arena', n: 1, verb: 'Forecast', name: 'Arena', line: 'People forecast oracle-resolved YES/NO markets with virtual points.', icon: 'forecast', accent: 'coral', planet: ['#c9a36a', '#a7742f'], href: '/arena' },
+  { id: 'agents', n: 2, verb: 'Strategise', name: 'Agents', line: 'Strategy agents turn the crowd and two oracles into a treasury move.', icon: 'strategy', accent: 'lavender', planet: ['#a597b3', '#6e5d7e'], href: '/agents' },
+  { id: 'guardian', n: 3, verb: 'Guard', name: 'Guardian', line: 'The on-chain Guardian checks every move against your policy.', icon: 'shield', accent: 'mint', planet: ['#8fb79c', '#3f7a58'], href: '/proposals' },
+  { id: 'approval', n: 4, verb: 'Approve', name: 'You', line: 'Anything above your threshold waits for your signature.', icon: 'approve', accent: 'amber', planet: ['#dcc086', '#b58325'], href: '/proposals' },
+  { id: 'cctp', n: 5, verb: 'Execute', name: 'Circle CCTP', line: 'The treasury contract burns USDC on Stellar through Circle CCTP.', icon: 'bridge', accent: 'cobalt', planet: ['#4f7a68', '#1f4d3d'], href: '/crosschain' },
+  { id: 'base', n: 6, verb: 'Verify', name: 'Base Sepolia', line: 'USDC is minted on Base, then independently verified.', icon: 'target', accent: 'sky', planet: ['#96b0c0', '#4a6f86'], href: '/crosschain' },
 ];
 
 export const stage = (id: StageId) => STAGES.find((s) => s.id === id)!;
@@ -197,18 +197,18 @@ export type RoleId = 'scout' | 'strategist' | 'guardian' | 'executor' | 'auditor
 export type RoleDef = { id: RoleId; name: string; job: string; icon: IconName; accent: Accent; planet: [string, string]; where: string };
 
 export const ROLES: RoleDef[] = [
-  { id: 'scout', name: 'Scout', job: 'Reads Reflector, RedStone and the Arena crowd, and turns them into signals.', icon: 'radar', accent: 'sky', planet: ['#8fd0ff', '#38a3ee'], where: 'off-chain, every 5 min' },
-  { id: 'strategist', name: 'Strategist', job: 'Turns signals into one treasury move and publishes its reasoning with a hash.', icon: 'strategy', accent: 'lavender', planet: ['#b3a9ff', '#7c6cf2'], where: 'off-chain · Vega & Rigel' },
-  { id: 'guardian', name: 'Guardian', job: 'Checks every proposal against the owner’s policy. Lives in the contract; cannot be bypassed.', icon: 'shield', accent: 'mint', planet: ['#6fdca4', '#22b46e'], where: 'on-chain · orbit_treasury' },
-  { id: 'executor', name: 'Executor', job: 'Executes approved proposals. The contract re-checks the policy before any USDC moves.', icon: 'rocket', accent: 'cobalt', planet: ['#7d8ffa', '#2b45e0'], where: 'worker → contract' },
-  { id: 'auditor', name: 'Auditor', job: 'Verifies the Base Sepolia mint independently and updates reputation from evidence.', icon: 'audit', accent: 'coral', planet: ['#ffa07f', '#ff6b3d'], where: 'off-chain, from chain data' },
+  { id: 'scout', name: 'Scout', job: 'Reads Reflector, RedStone and the Arena crowd, and turns them into signals.', icon: 'radar', accent: 'sky', planet: ['#96b0c0', '#4a6f86'], where: 'off-chain, every 5 min' },
+  { id: 'strategist', name: 'Strategist', job: 'Turns signals into one treasury move and publishes its reasoning with a hash.', icon: 'strategy', accent: 'lavender', planet: ['#a597b3', '#6e5d7e'], where: 'off-chain · Vega & Rigel' },
+  { id: 'guardian', name: 'Guardian', job: 'Checks every proposal against the owner’s policy. Lives in the contract; cannot be bypassed.', icon: 'shield', accent: 'mint', planet: ['#8fb79c', '#3f7a58'], where: 'on-chain · orbit_treasury' },
+  { id: 'executor', name: 'Executor', job: 'Executes approved proposals. The contract re-checks the policy before any USDC moves.', icon: 'rocket', accent: 'cobalt', planet: ['#4f7a68', '#1f4d3d'], where: 'worker → contract' },
+  { id: 'auditor', name: 'Auditor', job: 'Verifies the Base Sepolia mint independently and updates reputation from evidence.', icon: 'audit', accent: 'coral', planet: ['#c9a36a', '#a7742f'], where: 'off-chain, from chain data' },
 ];
 
 export const role = (id: RoleId) => ROLES.find((r) => r.id === id)!;
 
 // ---------------------------------------------------------------- illustrated identities
 
-/** A small glossy planet with an icon. `ring` draws a tilted orbit ring around it. */
+/** A small matte planet (seal) with an icon. `ring` draws a tilted orbit ring around it. */
 export function Planet({
   colors,
   icon,
@@ -231,12 +231,10 @@ export function Planet({
           <ellipse cx="50" cy="50" rx="46" ry="17" fill="none" stroke={colors[1]} strokeOpacity="0.45" strokeWidth="2" transform="rotate(-18 50 50)" />
         </svg>
       )}
-      <span
-        className="absolute inset-0 rounded-full"
-        style={{ background: `radial-gradient(circle at 32% 28%, ${colors[0]} 0%, ${colors[1]} 70%)`, boxShadow: `0 8px 18px -8px ${colors[1]}` }}
-      />
-      <span className="absolute top-[16%] left-[22%] h-[22%] w-[30%] rounded-full bg-white/45 blur-[1px]" />
-      <span className="relative text-white">{icon ? <Icon name={icon} size={Math.round(size * 0.48)} strokeWidth={2} /> : children}</span>
+      {/* Matte disc with a fine inner rule, like a printed seal: no gloss, no glow. */}
+      <span className="absolute inset-0 rounded-full" style={{ background: colors[1] }} />
+      <span className="absolute inset-[3px] rounded-full" style={{ boxShadow: `inset 0 0 0 1px ${colors[0]}66` }} />
+      <span className="relative text-[#f4f1e8]">{icon ? <Icon name={icon} size={Math.round(size * 0.48)} strokeWidth={2} /> : children}</span>
     </span>
   );
 }
@@ -253,28 +251,28 @@ export function RolePlanet({ id, size = 44, ring }: { id: RoleId; size?: number;
 
 /** Strategist instance avatar (Vega, Rigel…): a planet with the agent's initial; style sets its colour. */
 export function AgentAvatar({ name, style, size = 44 }: { name: string; style: 'careful' | 'aggressive'; size?: number }) {
-  const colors: [string, string] = style === 'careful' ? ['#b3a9ff', '#7c6cf2'] : ['#ffa07f', '#ff6b3d'];
+  const colors: [string, string] = style === 'careful' ? ['#a597b3', '#6e5d7e'] : ['#c9a36a', '#a7742f'];
   return (
     <Planet colors={colors} size={size} ring>
-      <span className="font-display font-bold" style={{ fontSize: Math.round(size * 0.42) }}>
+      <span className="font-display font-medium" style={{ fontSize: Math.round(size * 0.42) }}>
         {name.slice(0, 1)}
       </span>
     </Planet>
   );
 }
 
-/** The ORBIT logo mark: cobalt planet, a ring, a coral moon. */
-export function OrbitMark({ size = 30 }: { size?: number }) {
+/** The EXODUS logo mark: cobalt planet, a ring, a coral moon. */
+export function ExodusMark({ size = 30 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden>
       <defs>
-        <radialGradient id="orbit-mark-g" cx="35%" cy="30%" r="75%">
+        <radialGradient id="exodus-mark-g" cx="35%" cy="30%" r="75%">
           <stop offset="0%" stopColor="#6f84ff" />
           <stop offset="100%" stopColor="#1c2fa8" />
         </radialGradient>
       </defs>
       <ellipse cx="16" cy="16" rx="14.5" ry="6" fill="none" stroke="#131a3a" strokeOpacity="0.85" strokeWidth="1.6" transform="rotate(-24 16 16)" />
-      <circle cx="16" cy="16" r="7" fill="url(#orbit-mark-g)" />
+      <circle cx="16" cy="16" r="7" fill="url(#exodus-mark-g)" />
       <path d="M3.6 21.2 A14.5 6 -24 0 0 28.4 10.8" fill="none" stroke="#131a3a" strokeOpacity="0.85" strokeWidth="1.6" transform="rotate(0 16 16)" />
       <circle cx="27.6" cy="9.4" r="2.6" fill="#ff6b3d" />
     </svg>

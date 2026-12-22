@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import type { ProposalStatus, ProposalView } from '@orbit/core/view-types';
-import { useOrbit } from '@/lib/config';
+import type { ProposalStatus, ProposalView } from '@exodus-arena/core/view-types';
+import { useExodus } from '@/lib/config';
 import { useApi } from '@/lib/use-api';
 import { ApprovalCard, ProposalRow } from '@/components/proposals';
 import { PROPOSAL_LABEL } from '@/components/status';
@@ -32,7 +32,7 @@ function QueueSkeleton() {
 }
 
 export function ProposalsView() {
-  const { treasuryId, treasury } = useOrbit();
+  const { treasuryId, treasury } = useExodus();
   const q = useApi<ProposalView[]>(treasuryId ? `/api/proposals?treasury=${treasuryId}` : null, { interval: 8000 });
   const [filter, setFilter] = useState<Filter>('all');
   const owner = treasury?.owner;
@@ -53,7 +53,7 @@ export function ProposalsView() {
           <div className="flex items-center gap-3">
             <StagePlanet id="approval" size={40} />
             <div>
-              <h2 id="queue-h" className="text-[1.75rem] leading-tight font-bold tracking-[-0.03em]">
+              <h2 id="queue-h" className="text-[1.75rem] leading-tight font-medium tracking-[-0.015em]">
                 Waiting for you
               </h2>
               <p className="text-sm text-fg-faint">
@@ -89,7 +89,7 @@ export function ProposalsView() {
               <Icon name="check" size={30} strokeWidth={2.25} />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="font-display text-[1.375rem] font-bold text-navy">All clear. Nothing needs your signature.</p>
+              <p className="font-display text-[1.375rem] font-medium text-navy">All clear. Nothing needs your signature.</p>
               <p className="mt-1 text-sm text-fg-muted">
                 Compliant proposals under your threshold auto-approve, and violations are rejected on-chain. New proposals above the threshold will appear here.
               </p>
@@ -108,13 +108,13 @@ export function ProposalsView() {
             {queue.length < 3 && (
               <li className={queue.length === 1 ? 'hidden md:block' : 'hidden xl:block'}>
                 <div className="flex h-full flex-col rounded-[1.25rem] border border-dashed border-edge p-6">
-                  <p className="font-display text-[1.125rem] font-bold text-navy">Why these are waiting</p>
+                  <p className="font-display text-[1.125rem] font-medium text-navy">Why these are waiting</p>
                   <p className="mt-1 text-sm text-fg-muted">The Guardian sorts every proposal by your policy before anything moves:</p>
                   <ul className="mt-4 space-y-3 text-sm">
                     {(
                       [
                         ['bg-mint', 'Under your approval threshold', 'auto-approved, then executed.'],
-                        ['bg-[#f0a020]', 'Above the threshold, within the cap', 'waits here for the owner.'],
+                        ['bg-[#b58325]', 'Above the threshold, within the cap', 'waits here for the owner.'],
                         ['bg-danger', 'Over a cap or off-policy', 'rejected on-chain with the rule.'],
                       ] as const
                     ).map(([dot, k, v]) => (
@@ -142,7 +142,7 @@ export function ProposalsView() {
       <section aria-labelledby="hist-h" className="space-y-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h2 id="hist-h" className="text-[1.75rem] leading-tight font-bold tracking-[-0.03em]">
+            <h2 id="hist-h" className="text-[1.75rem] leading-tight font-medium tracking-[-0.015em]">
               Every proposal
             </h2>
             <p className="mt-1 text-sm text-fg-faint">Reasons, Guardian verdicts and on-chain evidence.</p>

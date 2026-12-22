@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * ORBIT browser smoke test (Playwright via playwright-core + system Chrome, headless).
+ * EXODUS browser smoke test (Playwright via playwright-core + system Chrome, headless).
  *
  *   node apps/web/e2e/smoke.mjs                 # against http://localhost:3100
- *   ORBIT_URL=http://127.0.0.1:3100 node apps/web/e2e/smoke.mjs
+ *   EXODUS_URL=http://127.0.0.1:3100 node apps/web/e2e/smoke.mjs
  *   SMOKE_ONLY=routes|interactions node apps/web/e2e/smoke.mjs
  *   SMOKE_SHOTS=0 node apps/web/e2e/smoke.mjs   # skip screenshots
  *
@@ -18,12 +18,12 @@ import { mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const BASE = (process.env.ORBIT_URL ?? 'http://localhost:3100').replace(/\/$/, '');
+const BASE = ((process.env.EXODUS_URL ?? process.env.ORBIT_URL) ?? 'http://localhost:3100').replace(/\/$/, '');
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = process.env.SMOKE_OUT ? resolve(process.env.SMOKE_OUT) : resolve(HERE, '../../../docs/screenshots');
 const SHOTS = process.env.SMOKE_SHOTS !== '0';
 const ONLY = process.env.SMOKE_ONLY ?? 'all';
-const TOUR_KEY = 'orbit.tour.v1';
+const TOUR_KEY = 'exodus.tour.v1';
 mkdirSync(OUT, { recursive: true });
 
 const VIEWPORTS = {
@@ -72,7 +72,7 @@ async function settle(page, timeout = 60000) {
       () =>
         !document.querySelector('.skeleton') &&
         !document.querySelector('[aria-label="Loading"]') &&
-        ![...document.querySelectorAll('[data-testid="orbit-status"]')].some((e) => /Loading/.test(e.textContent ?? '')),
+        ![...document.querySelectorAll('[data-testid="exodus-status"]')].some((e) => /Loading/.test(e.textContent ?? '')),
       null,
       { timeout, polling: 250 },
     )
@@ -177,7 +177,7 @@ async function tourFlow(page, issues, vpName) {
   expectTrue(issues, (await tourStep(page)) === 'welcome', 'tour did not auto-start on first visit at "welcome"');
   if (vpName === 'desktop') await shot(page, 'tour-welcome-desktop', false);
 
-  // Order: welcome → arena → agents → treasury → approval → cctp (the ORBIT loop).
+  // Order: welcome → arena → agents → treasury → approval → cctp (the EXODUS loop).
   await page.getByTestId('tour-next').click();
   await waitStep(page, 'arena');
   await page.waitForURL('**/arena', { timeout: 30000 });
@@ -277,7 +277,7 @@ async function interactionChecks(browser, ids) {
       await settle(page);
       await page.getByRole('button', { name: 'Local operator only' }).first().waitFor({ timeout: 15000 });
       for (const [path, body] of [['/api/markets', {}], ['/api/agents/vega/cycle', {}], ['/api/proposals/2/execute', {}]]) {
-        const r = await fetch(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-orbit-admin-token': 'guess' }, body: JSON.stringify(body) });
+        const r = await fetch(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-exodus-admin-token': 'guess' }, body: JSON.stringify(body) });
         expectTrue(issues, r.status === 403, `POST ${path} returned ${r.status}, expected 403 on the hosted demo`);
       }
       await shot(page, 'hosted-agents-desktop', false);
@@ -323,18 +323,18 @@ async function interactionChecks(browser, ids) {
     expectTrue(issues, gate > 0, 'no owner-gating explanation shown');
   }, browser);
 
-  await check('command: approvals gated, orbit flow rendered from live data', 'desktop', async (page, issues) => {
+  await check('command: approvals gated, exodus flow rendered from live data', 'desktop', async (page, issues) => {
     await page.goto(`${BASE}/command`, { waitUntil: 'domcontentloaded', timeout: 90000 });
     await settle(page);
-    const flow = page.getByTestId('orbit-flow');
+    const flow = page.getByTestId('exodus-flow');
     await flow.waitFor({ state: 'visible' });
-    const status = (await page.getByTestId('orbit-status').first().textContent()) ?? '';
-    expectTrue(issues, !/Loading/.test(status), `orbit status still loading: ${status}`);
+    const status = (await page.getByTestId('exodus-status').first().textContent()) ?? '';
+    expectTrue(issues, !/Loading/.test(status), `exodus status still loading: ${status}`);
     const approve = page.getByRole('button', { name: 'Approve' });
     if (await approve.count()) expectTrue(issues, await approve.first().isDisabled(), 'Approve enabled without the owner wallet');
     const nodes = await flow.locator('[data-node]').count();
-    expectTrue(issues, nodes === 6, `expected 6 orbit nodes, got ${nodes}`);
-    await flow.screenshot({ path: join(OUT, 'orbit-flow-desktop.png') }).catch(() => undefined);
+    expectTrue(issues, nodes === 6, `expected 6 exodus nodes, got ${nodes}`);
+    await flow.screenshot({ path: join(OUT, 'exodus-flow-desktop.png') }).catch(() => undefined);
     await flow.locator('[data-node="arena"]').click();
     await page.waitForURL('**/arena', { timeout: 30000 });
   }, browser);
@@ -378,10 +378,10 @@ async function main() {
     proposal: proposals[0]?.id ?? null,
     proposalWithExplanation: proposals.find((p) => p.explanation && p.explanationVerified)?.id ?? null,
   };
-  log(`ORBIT smoke → ${BASE}  treasury=${treasury}  market=${ids.market}  proposal=${ids.proposal}`);
+  log(`EXODUS smoke → ${BASE}  treasury=${treasury}  market=${ids.market}  proposal=${ids.proposal}`);
 
   const routes = [
-    { path: '/', name: 'landing', expect: '[data-testid="orbit-flow"]' },
+    { path: '/', name: 'landing', expect: '[data-testid="exodus-flow"]' },
     { path: '/command', name: 'command', expect: '[data-tour="treasury"]' },
     { path: '/arena', name: 'arena', expect: '[data-tour="arena-markets"]' },
     ...(ids.market !== null ? [{ path: `/arena/${ids.market}`, name: 'market-detail' }] : []),
@@ -405,7 +405,7 @@ async function main() {
       const page = await ctx.newPage();
       const issues = watch(page);
       await page.goto(BASE + '/does-not-exist', { waitUntil: 'domcontentloaded' });
-      await page.getByText('Out of orbit').waitFor({ timeout: 30000 });
+      await page.getByText('Off the map').waitFor({ timeout: 30000 });
       await shot(page, 'not-found-desktop', false);
       // The document's own 404 shows as a console error; over HTTP/2 Chrome omits the reason phrase ("404 ()").
       const real = issues.filter((x) => !/HTTP 404 \/does-not-exist/.test(x) && !/status of 404 \((Not Found)?\)/.test(x));

@@ -1,6 +1,6 @@
-import { HttpError, markets } from '@orbit/core/api';
-import { createMarket } from '@orbit/core/admin';
-import { indexOnce } from '@orbit/core/indexer';
+import { HttpError, markets } from '@exodus-arena/core/api';
+import { createMarket } from '@exodus-arena/core/admin';
+import { indexOnce } from '@exodus-arena/core/indexer';
 import { body, handle, rateLimit, requirePrivileged } from '../_lib/respond';
 
 export async function GET(req: Request) {
@@ -10,7 +10,7 @@ export async function GET(req: Request) {
 type NewMarketBody = { asset?: string; comparator?: 'Above' | 'Below'; strikeUsd?: number; closeInMinutes?: number; resolveInMinutes?: number; missionId?: number; question?: string };
 
 /**
- * Creates an oracle-resolved market (arena admin = ORBIT deployer key, testnet only).
+ * Creates an oracle-resolved market (arena admin = EXODUS deployer key, testnet only).
  * Bounded inputs so a public demo cannot spam or create unresolvable markets.
  */
 export async function POST(req: Request) {

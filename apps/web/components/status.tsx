@@ -1,4 +1,4 @@
-import type { MarketStatus, ProposalStatus, Rank, TransferState, TransferView, RejectReason } from '@orbit/core/view-types';
+import type { MarketPhase, MarketStatus, ProposalStatus, Rank, TransferState, TransferView, RejectReason } from '@exodus-arena/core/view-types';
 import { Chip, Dot, type Tone } from './ui';
 
 export const PROPOSAL_LABEL: Record<ProposalStatus, string> = {
@@ -114,6 +114,40 @@ export function MarketStatusChip({ status }: { status: MarketStatus }) {
     </Chip>
   );
 }
+
+const PHASE_TONE: Record<MarketPhase, Tone> = {
+  Live: 'gold',
+  'Opening soon': 'neutral',
+  Closed: 'warn',
+  'Awaiting resolution': 'warn',
+  Resolved: 'ok',
+  Disputed: 'danger',
+  Cancelled: 'muted',
+  Simulated: 'muted',
+};
+
+/** The visitor-facing lifecycle label (Live, Opening soon, Closed, Awaiting resolution, Resolved, Disputed, Cancelled, Simulated). */
+export function MarketPhaseChip({ phase, simulated }: { phase: MarketPhase; simulated?: boolean }) {
+  const tone = PHASE_TONE[phase];
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1">
+      <Chip tone={tone}>
+        <Dot tone={tone} live={phase === 'Live'} />
+        {phase}
+      </Chip>
+      {simulated && <Chip tone="muted">SIMULATED</Chip>}
+    </span>
+  );
+}
+
+export const PHASE_TEXT: Partial<Record<MarketPhase, string>> = {
+  'Opening soon': 'The round has not opened yet.',
+  Closed: 'Predictions are closed. The round settles from the oracle price recorded at its observation time.',
+  'Awaiting resolution':
+    'Predictions are closed and the observation time has passed. Anyone can call resolve: the contract reads the recorded oracle price for that time itself. If the price is missing or stale it stays unresolved and can be retried; after 24 h it can be voided and every stake refunded.',
+  Disputed: 'The two oracle sources disagreed beyond the tolerance (or on the outcome), so the contract refused to pick an outcome. It can be retried; otherwise it is voided and refunded.',
+  Cancelled: 'The round was voided because it could not be resolved honestly. Every committed point is refundable via claim.',
+};
 
 export const MARKET_STATUS_TEXT: Partial<Record<MarketStatus, string>> = {
   Closed: 'Predictions are closed. The market resolves once both oracles report fresh, agreeing prices after the resolve time.',

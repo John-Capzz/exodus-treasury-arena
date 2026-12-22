@@ -1,0 +1,29 @@
+# Keeps the public Arena populated: every ~10 minutes, open the next round of each Arena v2 template
+# and settle rounds that are due. Uses ONLY permissionless contract calls, signed by a throwaway
+# Friendbot-funded TESTNET account generated in memory for each run. No secrets, keys or tokens.
+name: arena-keeper
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arena-keeper
+  cancel-in-progress: false
+
+jobs:
+  keep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx tsx scripts/keeper-once.ts

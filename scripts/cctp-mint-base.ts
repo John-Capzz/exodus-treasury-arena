@@ -1,9 +1,9 @@
 // Completes a Stellar -> Base Sepolia CCTP transfer: fetch attestation, receiveMessage, verify mint.
-import { waitForAttestation } from '@orbit/core/cctp/iris';
-import { basePublic, isNonceUsed, receiveOnBase, relayerAccount, verifyBaseMint } from '@orbit/core/cctp/evm';
-import { BASE_SEPOLIA } from '@orbit/core/config';
+import { waitForAttestation } from '@exodus-arena/core/cctp/iris';
+import { basePublic, isNonceUsed, receiveOnBase, relayerAccount, verifyBaseMint } from '@exodus-arena/core/cctp/evm';
+import { BASE_SEPOLIA } from '@exodus-arena/core/config';
 import type { Hex } from 'viem';
-import { parseCctpMessage } from '@orbit/core/cctp/message';
+import { parseCctpMessage } from '@exodus-arena/core/cctp/message';
 
 const stellarTx = process.argv[2];
 if (!stellarTx) throw new Error('usage: cctp-mint-base <stellarBurnTxHash>');

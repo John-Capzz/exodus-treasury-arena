@@ -7,7 +7,7 @@
  * from this snapshot so the evidence stays verifiable, then indexes new events from the chain.
  *
  * Contains no secrets: every row is either public chain data, public Circle Iris data, or
- * ORBIT's own published agent reasoning. Export: `npx tsx scripts/export-evidence.ts`.
+ * EXODUS's own published agent reasoning. Export: `npx tsx scripts/export-evidence.ts`.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

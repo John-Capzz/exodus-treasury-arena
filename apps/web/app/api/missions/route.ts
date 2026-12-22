@@ -1,4 +1,4 @@
-import { allProposals, missions } from '@orbit/core/api';
+import { allProposals, missions } from '@exodus-arena/core/api';
 import { handle } from '../_lib/respond';
 
 export async function GET() {

@@ -1,8 +1,8 @@
 // Independent verification of completed CCTP mints on Base Sepolia (read-only).
 import type { Hex } from 'viem';
-import { basePublic, erc20Abi, isNonceUsed, verifyBaseMint } from '@orbit/core/cctp/evm';
-import { BASE_SEPOLIA } from '@orbit/core/config';
-import { getDb } from '@orbit/core/db';
+import { basePublic, erc20Abi, isNonceUsed, verifyBaseMint } from '@exodus-arena/core/cctp/evm';
+import { BASE_SEPOLIA } from '@exodus-arena/core/config';
+import { getDb } from '@exodus-arena/core/db';
 
 const rows = getDb().prepare(`SELECT id, nonce, dest_tx, recipient, burned FROM transfers WHERE state = 'Completed'`).all() as { id: string; nonce: string; dest_tx: string; recipient: string; burned: string }[];
 const pub = basePublic();

@@ -1,4 +1,4 @@
-/** Minimal, defensive client for the ORBIT API (route handlers under /api). */
+/** Minimal, defensive client for the EXODUS API (route handlers under /api). */
 
 export class ApiError extends Error {
   status: number;
@@ -28,7 +28,7 @@ export class ApiError extends Error {
 export function actionErrorMessage(e: unknown): string {
   if (e instanceof ApiError) {
     if (e.status === 403)
-      return `Restricted: ${e.message || 'this action is only available to the ORBIT operator'}. Privileged actions run only from the operator's machine (or with the admin token); everything stays viewable read-only.`;
+      return `Restricted: ${e.message || 'this action is only available to the EXODUS operator'}. Privileged actions run only from the operator's machine (or with the admin token); everything stays viewable read-only.`;
     if (e.status === 429) return `Rate limited: ${e.message || 'too many requests'}. Wait a moment before trying again — nothing was submitted twice.`;
     if (e.status === 409) {
       const d = e.duplicateOf;
@@ -67,7 +67,7 @@ export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> 
     res = await fetch(path, { cache: 'no-store', signal, headers: { accept: 'application/json' } });
   } catch (e) {
     if (signal?.aborted) throw e;
-    throw new ApiError('The ORBIT API is unreachable.', 0);
+    throw new ApiError('The EXODUS API is unreachable.', 0);
   }
   return parse<T>(res);
 }
@@ -82,14 +82,14 @@ export async function apiPost<T>(path: string, body?: unknown): Promise<T> {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError('The ORBIT API is unreachable.', 0);
+    throw new ApiError('The EXODUS API is unreachable.', 0);
   }
   return parse<T>(res);
 }
 
 /** Ask every mounted data hook to refetch now (e.g. after a signed transaction). */
 export function broadcastRefresh() {
-  if (typeof window !== 'undefined') window.dispatchEvent(new Event('orbit:refresh'));
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('exodus:refresh'));
 }
 
 /** Tell the indexer to pick up a new transaction, then refresh the UI. Never throws. */

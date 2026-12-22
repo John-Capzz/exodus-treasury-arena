@@ -1,12 +1,12 @@
 /**
- * API data contract between the ORBIT backend (route handlers) and the web UI.
+ * API data contract between the EXODUS backend (route handlers) and the web UI.
  * Amounts: USDC stroops as decimal strings (7 decimals). Prices: USD as numbers
  * for display only (never used for policy). Timestamps: unix seconds.
  *
  * Evidence levels are explicit so the UI can never present something stronger
  * than what is proven:
  *   'onchain'   – read from a Stellar/Base transaction or contract state
- *   'offchain'  – computed by ORBIT from on-chain data (e.g. reputation)
+ *   'offchain'  – computed by EXODUS from on-chain data (e.g. reputation)
  *   'simulated' – not real; must carry a visible SIMULATED badge
  */
 export type Evidence = 'onchain' | 'offchain' | 'simulated';
@@ -147,8 +147,19 @@ export type SignalView = {
 
 export type MarketStatus = 'Open' | 'Closed' | 'Resolved' | 'Disputed' | 'Unresolved' | 'Void';
 
+/** What a visitor sees: derived from on-chain status + time. 'Simulated' is reserved for non-chain demo data. */
+export type MarketPhase = 'Live' | 'Opening soon' | 'Closed' | 'Awaiting resolution' | 'Resolved' | 'Disputed' | 'Cancelled' | 'Simulated';
+
 export type MarketView = {
   id: number;
+  /** Which arena contract holds the market: v1 (fixed, admin-created, historical) or v2 (recurring rounds). */
+  arena: 'v1' | 'v2';
+  arenaId: string;
+  phase: MarketPhase;
+  /** v2 only: the round template and the opening reference read on-chain when the round opened. */
+  template?: { id: number; label: string; length: 'short' | 'medium' | 'long'; durationSecs: number };
+  opening?: { reflectorPrice: number; reflectorTs: number; redstonePrice: number | null; redstoneTs: number | null; openedBy: string; tx?: TxRef };
+  rewardPoints: number;
   missionId: number;
   question: string;
   asset: string;
@@ -186,16 +197,33 @@ export type MarketView = {
 
 export type MissionKind = 'MarketForecast' | 'TreasuryStrategy' | 'CrossChainExecution' | 'AgentReliability' | 'RiskManagement';
 
+export type MissionStatus = 'Created' | 'Published' | 'Upcoming' | 'Active' | 'Completed' | 'Expired' | 'Cancelled';
+
 export type MissionView = {
   id: number;
   title: string;
   kind: MissionKind;
   start: number;
   end: number;
-  status: 'Upcoming' | 'Active' | 'Completed';
+  status: MissionStatus;
   marketIds: number[];
   proposalIds: number[];
   rewardXp: number;
+  /** v1 missions are historical evidence; v2 missions are the live, recurring programme. */
+  arena: 'v1' | 'v2';
+  slug?: string;
+  description?: string;
+  category?: string;
+  difficulty?: 'Easy' | 'Medium' | 'Hard';
+  /** How the mission is won, in plain words. */
+  objective?: string;
+  resolutionRules?: string[];
+  oracleSources?: string[];
+  /** Market missions: the recurring round templates. Objective missions: none. */
+  templates?: { id: number; label: string; length: 'short' | 'medium' | 'long'; durationSecs: number; asset: string; requireTwoSources: boolean; liveMarketId: number | null; active: boolean }[];
+  /** Off-chain objective missions (verified from the user's own treasury events). */
+  objectiveKind?: 'markets' | 'treasury';
+  featured?: boolean;
 };
 
 export type Rank = 'Recruit' | 'Operator' | 'Specialist' | 'Strategist' | 'Commander' | 'Apex';
@@ -229,6 +257,8 @@ export type ForecasterView = {
   provisional?: boolean; // fewer than 5 resolved forecasts
   streak: number;
   achievements: AchievementView[];
+  /** Registered in the arena where play happens now (v2). Players of the original arena re-register once. */
+  registered?: boolean;
 };
 
 export type AchievementView = { id: string; name: string; description: string; earnedAt: number; evidence: TxRef | null };

@@ -123,3 +123,39 @@ On 2026-12-19, a security probe of the local API caused a live Vega cycle. The p
 
 ### Historical proposals #4 and #6
 Both passed their deadline without approval. The UI shows them as **Expired (historical)** and keeps the raw on-chain status ("AwaitingApproval") visible. A testnet simulation of an owner `execute` on #6 returns `InvalidState`, so no funds can move for them.
+
+## Arena v2: recurring rounds (deployed 2026-12-20)
+
+Contract [`CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS`](https://stellar.expert/explorer/testnet/contract/CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS), Wasm hash `5a7751ea7c9f55bb1fdf240a24726084efdd48c76476278859a7a8f776dcf6b2` (matches `stellar contract build` of `contracts/arena_v2`). Deployment and configuration, signed by `orbit-deployer` with the user's approval:
+
+| Step | Transaction |
+|---|---|
+| upload arena v2 wasm | [`8a4bd363…`](https://stellar.expert/explorer/testnet/tx/8a4bd36367a64e9a3a3d954a7d1d29c5986769fc77d61314449cad54d1d46b01) |
+| deploy arena v2 | [`3ff0c71e…`](https://stellar.expert/explorer/testnet/tx/3ff0c71ee818017aa4dbe4d153bdc5b934714404cbe11ad1ac8ab6732141337b) |
+| arena v2 set redstone ETH | [`f088415e…`](https://stellar.expert/explorer/testnet/tx/f088415e92679aee42af7aa9456b94dd5f0819f6f77cf8ae2855e2b50e0597fd) |
+| arena v2 set redstone BTC | [`692ff229…`](https://stellar.expert/explorer/testnet/tx/692ff22904e22e1e9536b7a60fca4e746fa5c1f7d7da303a1bef9d5b30c020f5) |
+| mission eth-price | [`900a36b5…`](https://stellar.expert/explorer/testnet/tx/900a36b5f9256ca3134287fda255b0422319c8bd91e68cb913a616c65fa797e0) |
+| mission btc-direction | [`63300085…`](https://stellar.expert/explorer/testnet/tx/6330008554611203a8b86c8b645d9a5c033d5057b89da18b515fc2c04f9982ec) |
+| mission stellar-market | [`87a01fa3…`](https://stellar.expert/explorer/testnet/tx/87a01fa38d866ce1cb65baa45f543decd51ad16bc4b3701a300caf5c300d3294) |
+| mission cross-chain-strategy | [`e938357c…`](https://stellar.expert/explorer/testnet/tx/e938357cba384780d631275ca7805c0a6666d5daeaa3c88b42ed8d9836c40e1e) |
+| mission treasury-risk | [`1e441693…`](https://stellar.expert/explorer/testnet/tx/1e4416938a2fd4a69049d2d3fc92c5d102c7ba47249fc7225ad6ad040267be5f) |
+| template eth sprint | [`98d80aae…`](https://stellar.expert/explorer/testnet/tx/98d80aae65c6492bd04753048724577ac8a9387b5bc3c3c6c9f4d8ded9438519) |
+| template xlm session | [`29647fac…`](https://stellar.expert/explorer/testnet/tx/29647fac6980abbead8f4ee08f97384041df1b0a30bfe6a34f30ed19e54c934e) |
+| template btc direction | [`444be82f…`](https://stellar.expert/explorer/testnet/tx/444be82f66bde8a073338598df865d67823701e1cd267236ab7bce578215c137) |
+| template eth daily two oracles | [`9ce7ae08…`](https://stellar.expert/explorer/testnet/tx/9ce7ae080f655587420eb7f022eb019ff986aab0ef1a54c2322e4a3177ecc9be) |
+
+### Keeper pass (2026-12-22, `scripts/keeper-once.ts`, throwaway Friendbot-funded key)
+| Action | Transaction |
+|---|---|
+| Void #101 (past Reflector's ~24 h history; refundable) | [`76c50189…`](https://stellar.expert/explorer/testnet/tx/76c501899ec17d04900747f79eac39bfd5902bf2f74d1a3c084f2787df9e80cf) |
+| Void #102 | [`fe785d56…`](https://stellar.expert/explorer/testnet/tx/fe785d56537df47a6866c8c855f3a4560aae2cf70887875a7834a5e58dc216ab) |
+| Void #103 | [`72644c0b…`](https://stellar.expert/explorer/testnet/tx/72644c0b0f5f23dfc7f7f78a70c2eface48f318080318757e90bc5bb63ac2cbd) |
+| Resolve #104 → Disputed (StaleSecondary: RedStone testnet feed stale) | [`2332738d…`](https://stellar.expert/explorer/testnet/tx/2332738dae6b9521e79d6cb0a713fdb7f3b0f05c125928b1f858567bdb202236) |
+| Open #108 (rounds #105–#108 opened in the same pass) | [`bc84ee5b…`](https://stellar.expert/explorer/testnet/tx/bc84ee5b6cda3e5712cc75a6405fb387d5d7f10ea62554c88c896b080d7a183f) |
+
+### Browser journeys (2026-12-22, local production build, fresh Friendbot-funded wallets)
+| Journey | Evidence |
+|---|---|
+| J2 register + forecast YES 100 on #105 (player `GCULD6…SAC45`) | [`1db5f63d…`](https://stellar.expert/explorer/testnet/tx/1db5f63d7d0d95f1a366ad9a1e58fcea26a65bed9e020717b0b48bb2c39425f8), [`d6fa8f2a…`](https://stellar.expert/explorer/testnet/tx/d6fa8f2a40d5fd4b802d3eafb8df64fab74ee079feec001e18d0c85d705ad24f) |
+| J4 deploy treasury `CCXOXTKOPO6HIVB7JREYIPI3TXCKQSUCYDVZ26DRYU2JSKI3SGTLW42S`, allow Base recipient, authorise browser agent | [`30f8c61a…`](https://stellar.expert/explorer/testnet/tx/30f8c61aad652a7b676b2ef4a0d321208dfed062c1c1721e58e842c7165000c4), [`50b2d1a9…`](https://stellar.expert/explorer/testnet/tx/50b2d1a9443297f3981b92da69f4edef90a71c5cb629c870396d4cab82c2a000), [`2c1e3084…`](https://stellar.expert/explorer/testnet/tx/2c1e308458e0b4f923db4e82025896d9d2326a6c41b0008351db190018a94f38) |
+| J5 agent proposal #1 on that treasury → Rejected by the Guardian (CapPerTx) | proposal #1 on `CCXOXT…LW42S` (read it in the app or on the contract) |

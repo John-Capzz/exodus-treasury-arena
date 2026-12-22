@@ -1,4 +1,4 @@
-import { ensureTreasury, overview } from '@orbit/core/api';
+import { ensureTreasury, overview } from '@exodus-arena/core/api';
 import { handle } from '../_lib/respond';
 
 export async function GET(req: Request) {

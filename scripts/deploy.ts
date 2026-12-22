@@ -1,14 +1,14 @@
 /**
- * Deploys ORBIT to Stellar Testnet with the Stellar CLI and records every tx hash.
+ * Deploys EXODUS to Stellar Testnet with the Stellar CLI and records every tx hash.
  * Uses CLI identities (stellar keys): orbit-deployer (arena admin), orbit-owner
  * (treasury owner), orbit-agent / orbit-agent-b (agents). Testnet only.
  *   npx tsx scripts/deploy.ts            # full deploy
  */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { CCTP, ORACLES, USDC } from '@orbit/core/config';
-import { evmAddressToBytes32 } from '@orbit/core/cctp/encoding';
-import { relayerAccount } from '@orbit/core/cctp/evm';
+import { CCTP, ORACLES, USDC } from '@exodus-arena/core/config';
+import { evmAddressToBytes32 } from '@exodus-arena/core/cctp/encoding';
+import { relayerAccount } from '@exodus-arena/core/cctp/evm';
 
 const NET = ['--network', 'testnet'];
 const txs: Record<string, string> = {};
@@ -60,7 +60,7 @@ const policy = {
   proposal_ttl_secs: 86_400,
 };
 const treasury = cliTx('deploy_treasury', ['contract', 'deploy', '--wasm-hash', treasuryHash, '--source', 'orbit-owner', ...NET, '--',
-  '--owner', owner, '--usdc', USDC.sac, '--cctp_tmm', CCTP.tokenMessengerMinter, '--name', 'ORBIT Demo Treasury',
+  '--owner', owner, '--usdc', USDC.sac, '--cctp_tmm', CCTP.tokenMessengerMinter, '--name', 'EXODUS Demo Treasury',
   '--policy', JSON.stringify(policy)]);
 const inv = (label: string, fn: string, ...a: string[]) =>
   cliTx(label, ['contract', 'invoke', '--id', treasury, '--source', 'orbit-owner', ...NET, '--', fn, ...a]);
@@ -77,7 +77,7 @@ const cfg = {
   wasmHashes: { treasury: treasuryHash, arena: arenaHash },
   arena,
   arenaAdmin: deployer,
-  treasuries: [{ id: treasury, name: 'ORBIT Demo Treasury', owner }],
+  treasuries: [{ id: treasury, name: 'EXODUS Demo Treasury', owner }],
   agents: [
     { id: 'careful', name: 'Vega', address: agentA, identity: 'orbit-agent', style: 'careful' },
     { id: 'aggressive', name: 'Rigel', address: agentB, identity: 'orbit-agent-b', style: 'aggressive' },

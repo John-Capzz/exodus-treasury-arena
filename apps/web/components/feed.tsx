@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import type { AuditEvent, SignalView, MissionView } from '@orbit/core/view-types';
+import type { AuditEvent, SignalView, MissionView } from '@exodus-arena/core/view-types';
 import { fmtDate } from '@/lib/format';
 import { Chip, cx, Dot, EvidenceBadge, TxLink } from './ui';
 import { Icon, type IconName } from './glyphs';
@@ -58,7 +58,7 @@ export const eventStyle = (type: AuditEvent['type']): EventStyle => EVENT_STYLE[
 export function EventIcon({ type, size = 'md' }: { type: AuditEvent['type']; size?: 'sm' | 'md' }) {
   const s = eventStyle(type);
   return (
-    <span aria-hidden className={cx('grid shrink-0 place-items-center', size === 'sm' ? 'size-8 rounded-xl' : 'size-10 rounded-2xl', s.tint)}>
+    <span aria-hidden className={cx('grid shrink-0 place-items-center', size === 'sm' ? 'size-8 rounded-xl' : 'size-10 rounded-lg', s.tint)}>
       <Icon name={s.icon} size={size === 'sm' ? 16 : 19} strokeWidth={2} />
     </span>
   );
@@ -183,7 +183,7 @@ export function MissionCard({ m }: { m: MissionView }) {
           <p className="text-xs font-semibold text-coral-ink">
             Mission #{m.id} · {KIND_LABEL[m.kind] ?? m.kind}
           </p>
-          <h3 className="mt-1 font-display text-[1.0625rem] font-bold tracking-[-0.01em] text-navy">{m.title}</h3>
+          <h3 className="mt-1 font-display text-[1.0625rem] font-medium tracking-[-0.01em] text-navy">{m.title}</h3>
         </div>
         <Chip tone={m.status === 'Active' ? 'gold' : m.status === 'Upcoming' ? 'neutral' : 'muted'}>{m.status}</Chip>
       </div>
@@ -211,7 +211,7 @@ export function MissionCard({ m }: { m: MissionView }) {
             <Link
               key={id}
               href={`/arena/${id}`}
-              className="rounded-full bg-coral-soft px-2.5 py-1 font-semibold text-coral-ink transition-colors hover:bg-coral hover:text-white"
+              className="rounded-full bg-coral-soft px-2.5 py-1 font-semibold text-coral-ink transition-colors hover:bg-coral hover:text-[#f4f1e8]"
             >
               Market #{id}
             </Link>

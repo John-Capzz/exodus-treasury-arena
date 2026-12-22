@@ -1,6 +1,6 @@
 // Runs the CCTP relayer state machine until no transfer changes (single process; never run alongside the worker's relayer for the first submit).
-import { relayOnce } from '@orbit/core/relayer';
-import { getDb } from '@orbit/core/db';
+import { relayOnce } from '@exodus-arena/core/relayer';
+import { getDb } from '@exodus-arena/core/db';
 
 const snap = () => getDb().prepare('SELECT id, state, dest_tx, verified, error FROM transfers ORDER BY updated_at').all();
 for (let i = 0; i < 12; i++) {

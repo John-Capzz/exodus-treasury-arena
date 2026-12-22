@@ -1,8 +1,8 @@
 import { timingSafeEqual } from 'node:crypto';
 import { connection } from 'next/server';
-import { HttpError } from '@orbit/core/api';
-import { hostedRefresh, isHosted } from '@orbit/core/hosted';
-import { toJson } from '@orbit/core/json';
+import { HttpError } from '@exodus-arena/core/api';
+import { hostedRefresh, isHosted } from '@exodus-arena/core/hosted';
+import { toJson } from '@exodus-arena/core/json';
 
 /** JSON response that is safe for bigint/Buffer values. */
 export function json(body: unknown, status = 200): Response {
@@ -41,16 +41,16 @@ const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 
 /**
  * Guard for endpoints that sign with a server-held TESTNET key (arena admin, agent keys).
- *  - If ORBIT_ADMIN_TOKEN is set, the request must send the same value in `x-orbit-admin-token`.
+ *  - If EXODUS_ADMIN_TOKEN is set, the request must send the same value in `x-exodus-admin-token`.
  *  - Otherwise only local requests are accepted (the demo script binds Next to 127.0.0.1, and we
  *    also refuse proxied requests). Contracts still enforce every policy on-chain regardless.
  */
 export function requirePrivileged(req: Request): void {
   // The public hosted demo holds no server keys at all: refuse before looking at any header.
-  if (isHosted()) throw new HttpError(403, 'this action uses a server-held testnet key and is disabled on the public hosted demo; run ORBIT locally (npm run demo) to use it');
-  const token = process.env.ORBIT_ADMIN_TOKEN;
+  if (isHosted()) throw new HttpError(403, 'this action uses a server-held testnet key and is disabled on the public hosted demo; run EXODUS locally (npm run demo) to use it');
+  const token = (process.env.EXODUS_ADMIN_TOKEN ?? process.env.ORBIT_ADMIN_TOKEN);
   if (token) {
-    const got = req.headers.get('x-orbit-admin-token') ?? '';
+    const got = req.headers.get('x-exodus-admin-token') ?? '';
     const a = Buffer.from(got), b = Buffer.from(token);
     if (a.length !== b.length || !timingSafeEqual(a, b)) throw new HttpError(403, 'admin token required for this action');
     return;
@@ -68,7 +68,7 @@ export function requirePrivileged(req: Request): void {
   const hops = (req.headers.get('x-forwarded-for') ?? '').split(',').map((h) => h.trim()).filter(Boolean);
   const loopback = (ip: string) => ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
   if (!LOCAL_HOSTS.has(host) || !hops.every(loopback)) {
-    throw new HttpError(403, 'this action uses a server-held testnet key and is only available on a local ORBIT instance (or with ORBIT_ADMIN_TOKEN)');
+    throw new HttpError(403, 'this action uses a server-held testnet key and is only available on a local EXODUS instance (or with EXODUS_ADMIN_TOKEN)');
   }
 }
 

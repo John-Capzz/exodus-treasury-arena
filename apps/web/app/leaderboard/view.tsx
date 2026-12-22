@@ -1,6 +1,6 @@
 'use client';
 
-import type { AgentView, ForecasterView } from '@orbit/core/view-types';
+import type { AgentView, ForecasterView } from '@exodus-arena/core/view-types';
 import { useApi } from '@/lib/use-api';
 import { useWallet } from '@/lib/wallet';
 import { fmtDate, fmtNum, links, shortAddr } from '@/lib/format';
@@ -12,9 +12,9 @@ import { Card, Chip, cx, DataState, EmptyState, ErrorState, ExtLink, Meter, Page
 type Board = { forecasters: ForecasterView[]; agents: AgentView[] };
 
 const PLACE: { colors: [string, string]; pedestal: string; height: string; ink: string }[] = [
-  { colors: ['#ffa07f', '#ff6b3d'], pedestal: 'bg-coral-soft', height: 'h-28 sm:h-36', ink: 'text-coral-ink' },
-  { colors: ['#b3a9ff', '#7c6cf2'], pedestal: 'bg-lavender-soft', height: 'h-20 sm:h-24', ink: 'text-lavender-ink' },
-  { colors: ['#8fd0ff', '#38a3ee'], pedestal: 'bg-sky-soft', height: 'h-14 sm:h-16', ink: 'text-sky-ink' },
+  { colors: ['#c9a36a', '#a7742f'], pedestal: 'bg-coral-soft', height: 'h-28 sm:h-36', ink: 'text-coral-ink' },
+  { colors: ['#a597b3', '#6e5d7e'], pedestal: 'bg-lavender-soft', height: 'h-20 sm:h-24', ink: 'text-lavender-ink' },
+  { colors: ['#96b0c0', '#4a6f86'], pedestal: 'bg-sky-soft', height: 'h-14 sm:h-16', ink: 'text-sky-ink' },
 ];
 
 export function LeaderboardView() {
@@ -32,13 +32,13 @@ export function LeaderboardView() {
       {/* Hero: podium */}
       <section aria-labelledby="podium-h" className="card relative overflow-hidden px-4 pt-7 sm:px-8 sm:pt-9">
         <svg aria-hidden viewBox="0 0 800 220" className="pointer-events-none absolute bottom-0 left-1/2 h-[13.75rem] w-[50rem] max-w-none -translate-x-1/2">
-          <ellipse cx="400" cy="200" rx="380" ry="120" fill="none" stroke="#ff6b3d" strokeOpacity="0.16" strokeWidth="1.5" strokeDasharray="3 8" />
-          <ellipse cx="400" cy="200" rx="260" ry="80" fill="none" stroke="#7c6cf2" strokeOpacity="0.12" strokeWidth="1.5" />
+          <ellipse cx="400" cy="200" rx="380" ry="120" fill="none" stroke="#a7742f" strokeOpacity="0.16" strokeWidth="1.5" strokeDasharray="3 8" />
+          <ellipse cx="400" cy="200" rx="260" ry="80" fill="none" stroke="#6e5d7e" strokeOpacity="0.12" strokeWidth="1.5" />
         </svg>
         <div className="relative flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-coral-ink">Top forecasters</p>
-            <h2 id="podium-h" className="mt-1 text-[1.5rem] font-bold tracking-[-0.03em] sm:text-[1.875rem]">
+            <p className="smallcaps text-coral-ink">Top forecasters</p>
+            <h2 id="podium-h" className="mt-1 text-[1.5rem] font-medium tracking-[-0.015em] sm:text-[1.875rem]">
               The podium
             </h2>
           </div>
@@ -154,14 +154,14 @@ export function LeaderboardView() {
                 {[...d]
                   .sort((a, b) => b.reputation - a.reputation)
                   .map((a, i) => (
-                    <li key={a.id} className="rounded-2xl bg-sunken/70 p-4">
+                    <li key={a.id} className="rounded-lg bg-sunken/70 p-4">
                       <div className="flex items-center gap-3">
                         <span className="num w-4 shrink-0 text-sm text-fg-faint">{i + 1}</span>
                         <span className="shrink-0 px-2">
                           <AgentMonogram name={a.name} style={a.style} />
                         </span>
                         <div className="min-w-0 flex-1">
-                          <p className="font-display text-[1.125rem] font-bold text-navy">{a.name}</p>
+                          <p className="font-display text-[1.125rem] font-medium text-navy">{a.name}</p>
                           <p className="mt-1 flex flex-wrap items-center gap-1.5">
                             <RankBadge rank={a.rank} />
                             {a.provisional && (
@@ -198,10 +198,10 @@ export function LeaderboardView() {
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {me.achievements.map((a) => (
-              <li key={a.id} className="flex gap-3 rounded-2xl bg-coral-soft p-4">
-                <Planet colors={['#ffa07f', '#ff6b3d']} icon="trophy" size={40} />
+              <li key={a.id} className="flex gap-3 rounded-lg bg-coral-soft p-4">
+                <Planet colors={['#c9a36a', '#a7742f']} icon="trophy" size={40} />
                 <div className="min-w-0">
-                  <p className="font-display font-bold text-coral-ink">{a.name}</p>
+                  <p className="font-display font-medium text-coral-ink">{a.name}</p>
                   <p className="mt-0.5 text-xs text-fg-muted">{a.description}</p>
                   <p className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-fg-faint">
                     {fmtDate(a.earnedAt)}
@@ -229,7 +229,7 @@ function Podium({ top, me }: { top: ForecasterView[]; me: string | null | undefi
           <li key={f.address} className="flex w-1/3 max-w-[13rem] min-w-0 animate-enter flex-col items-center text-center" style={{ animationDelay: `${(2 - idx) * 90}ms`}}>
             <span className="sr-only">Place {idx + 1}: </span>
             <Planet colors={p.colors} size={idx === 0 ? 64 : 52} ring={idx === 0}>
-              <span className="font-display font-extrabold" style={{ fontSize: idx === 0 ? 26 : 21 }}>
+              <span className="font-display font-medium" style={{ fontSize: idx === 0 ? 26 : 21 }}>
                 {idx + 1}
               </span>
             </Planet>

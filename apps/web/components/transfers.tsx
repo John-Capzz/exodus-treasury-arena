@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import type { TransferState, TransferView } from '@orbit/core/view-types';
+import type { TransferState, TransferView } from '@exodus-arena/core/view-types';
 import { fmtDate, fmtUsdc, fmtUsdcExact, links, shortAddr, toBigInt } from '@/lib/format';
 import { Icon, Planet, StagePlanet } from './glyphs';
 import { TRANSFER_LABEL, TRANSFER_STEPS, TransferStateChip } from './status';
@@ -54,17 +54,17 @@ export function TransferStepper({ t }: { t: TransferView }) {
                 aria-hidden
                 className={cx(
                   'block h-1.5 rounded-full',
-                  done ? 'bg-mint' : current ? (halted ? (haltCls === 'danger' ? 'bg-danger' : 'bg-[#f0a020]') : 'bg-sky') : 'bg-ink-700',
+                  done ? 'bg-mint' : current ? (halted ? (haltCls === 'danger' ? 'bg-danger' : 'bg-[#b58325]') : 'bg-sky') : 'bg-ink-700',
                 )}
               />
               <div className="mt-2 flex items-start gap-1.5">
                 <span
                   aria-hidden
                   className={cx(
-                    'mt-px grid size-[18px] shrink-0 place-items-center rounded-full text-[0.625rem] font-bold',
-                    done && 'bg-mint text-white',
+                    'mt-px grid size-[18px] shrink-0 place-items-center rounded-full text-[0.625rem] font-semibold',
+                    done && 'bg-mint text-[#f4f1e8]',
                     current && !halted && 'bg-sky-soft text-sky-ink ring-2 ring-sky',
-                    current && halted && (haltCls === 'danger' ? 'bg-danger text-white' : 'bg-[#f0a020] text-navy'),
+                    current && halted && (haltCls === 'danger' ? 'bg-danger text-[#f4f1e8]' : 'bg-[#b58325] text-navy'),
                     !done && !current && 'bg-ink-750 text-fg-faint',
                   )}
                 >
@@ -88,13 +88,13 @@ export function TransferStepper({ t }: { t: TransferView }) {
         })}
       </ol>
       {t.state === 'Failed' && (
-        <p className="mt-4 rounded-2xl border border-danger/25 bg-danger-dim/60 px-4 py-3 text-sm text-fg-muted" role="status">
-          <span className="font-semibold text-danger">Failed.</span> {t.error ?? 'The transfer did not complete.'} ORBIT never re-burns automatically; if nothing was burned the proposal
+        <p className="mt-4 rounded-lg border border-danger/25 bg-danger-dim/60 px-4 py-3 text-sm text-fg-muted" role="status">
+          <span className="font-semibold text-danger">Failed.</span> {t.error ?? 'The transfer did not complete.'} EXODUS never re-burns automatically; if nothing was burned the proposal
           can be re-proposed.
         </p>
       )}
       {t.state === 'AwaitingGas' && (
-        <p className="mt-4 rounded-2xl border border-warn/25 bg-warn-dim/60 px-4 py-3 text-sm text-fg-muted" role="status">
+        <p className="mt-4 rounded-lg border border-warn/25 bg-warn-dim/60 px-4 py-3 text-sm text-fg-muted" role="status">
           <span className="font-semibold text-warn">Awaiting gas.</span> The burn is attested but the relayer’s Base Sepolia account has too little ETH to submit the mint. The
           attestation does not expire; minting resumes once the relayer is funded from a free faucet.
         </p>
@@ -106,7 +106,7 @@ export function TransferStepper({ t }: { t: TransferView }) {
         </p>
       )}
       {t.state === 'Completed' && !t.verified && (
-        <p className="mt-4 rounded-2xl border border-warn/25 bg-warn-dim/60 px-4 py-3 text-sm text-warn" role="status">
+        <p className="mt-4 rounded-lg border border-warn/25 bg-warn-dim/60 px-4 py-3 text-sm text-warn" role="status">
           Mint reported but not yet independently verified — not shown as Completed until the Auditor confirms the Base receipt.
         </p>
       )}
@@ -132,7 +132,7 @@ export function TransferCard({ t }: { t: TransferView }) {
       <header className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6">
         <div className="flex min-w-0 items-center gap-4">
           <div className="flex shrink-0 items-center" aria-hidden>
-            <Planet colors={['#7d8ffa', '#2b45e0']} icon="vault" size={40} />
+            <Planet colors={['#4f7a68', '#1f4d3d']} icon="vault" size={40} />
             <span className={cx('-mx-1 h-0.5 w-6', done ? 'bg-mint' : 'bg-[repeating-linear-gradient(90deg,#c5baa5_0_4px,transparent_4px_8px)]')} />
             <StagePlanet id="base" size={40} />
           </div>
@@ -259,7 +259,7 @@ export function TransferRow({ t }: { t: TransferView }) {
             key={s}
             className={cx(
               'h-1 flex-1 rounded-full',
-              i < idx || doneAll ? 'bg-mint' : i === idx ? (halted ? (t.state === 'Failed' ? 'bg-danger' : 'bg-[#f0a020]') : 'bg-sky') : 'bg-ink-700',
+              i < idx || doneAll ? 'bg-mint' : i === idx ? (halted ? (t.state === 'Failed' ? 'bg-danger' : 'bg-[#b58325]') : 'bg-sky') : 'bg-ink-700',
             )}
           />
         ))}

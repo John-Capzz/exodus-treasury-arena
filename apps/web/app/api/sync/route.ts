@@ -1,4 +1,4 @@
-import { sync } from '@orbit/core/api';
+import { sync } from '@exodus-arena/core/api';
 import { handle, rateLimit } from '../_lib/respond';
 
 export async function POST() {

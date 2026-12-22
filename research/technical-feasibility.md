@@ -36,7 +36,7 @@
 
 ## 3. Protocol 30 and related features
 
-| Feature | Spec | What it is | Availability | ORBIT verdict |
+| Feature | Spec | What it is | Availability | EXODUS verdict |
 |---|---|---|---|---|
 | Muxed contract addresses | CAP-84 (P30) | `W…` strkey = contract ID + u64. Valid only as a `transfer` destination. SAC events carry `to_muxed_id`. **Distinct from classic M-address muxed accounts**: no memo-derived id, and forbidden in storage keys | Testnet + mainnet (C). soroban-sdk 30 `MuxedAddress`; js-sdk ≥ 17.3 `StrKey.encodeMuxedContract`; CLI 30.0.1 accepts W. Wallet (Freighter) W support **U** | **Stretch.** Per-mission or per-agent deposit attribution; low contract cost |
 | ML-DSA verification | CAP-87 (P30) | `env.crypto().ml_dsa_{44,65,87}_verify(pk, msg, sig, ctx)`; traps on failure. ML-DSA-44: pk 1312 B, sig 2420 B. Contracts only; transaction signatures stay Ed25519 | Testnet + mainnet (C). Fee calibration not published (U) | **Stretch.** Extra approval for high-value proposals. Must not claim the whole account or network is "quantum-safe" |

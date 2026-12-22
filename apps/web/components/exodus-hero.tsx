@@ -1,10 +1,10 @@
 'use client';
 
-import type { OverviewView, ProposalView } from '@orbit/core/view-types';
-import { useOrbit } from '@/lib/config';
+import type { OverviewView, ProposalView } from '@exodus-arena/core/view-types';
+import { useExodus } from '@/lib/config';
 import { fmtUsdc } from '@/lib/format';
 import { useApi } from '@/lib/use-api';
-import { OrbitFlow } from './orbital-map';
+import { ExodusFlow } from './flow-map';
 import { useTour } from './tour';
 import { Button, cx, Dot, Skeleton } from './ui';
 import { Icon } from './glyphs';
@@ -18,22 +18,22 @@ export function flowProposals(o: OverviewView | undefined): ProposalView[] {
 }
 
 function useOverview(interval = 10000) {
-  const { treasuryId, configError } = useOrbit();
+  const { treasuryId, configError } = useExodus();
   const ov = useApi<OverviewView>(treasuryId ? `/api/overview?treasury=${treasuryId}` : null, { interval });
   return { ...ov, configError };
 }
 
-/** Landing illustration: the signature orbit, driven by the live overview of the selected treasury. */
-export function OrbitHero() {
+/** Landing illustration: the signature flow map, driven by the live overview of the selected treasury. */
+export function ExodusHero() {
   const ov = useOverview();
   const o = ov.data;
   return (
-    <div className="starfield relative overflow-hidden rounded-[2rem] bg-sunken/60 p-3 ring-1 ring-line sm:p-6" data-tour="hero-orbit">
+    <div className="starfield relative overflow-hidden rounded-xl bg-sunken/60 p-3 ring-1 ring-line sm:p-6" data-tour="hero-exodus">
       <p className="absolute top-4 left-4 z-10 inline-flex items-center gap-2 rounded-full bg-paper px-3 py-1 text-xs font-semibold text-navy shadow-[var(--shadow-soft)] sm:top-6 sm:left-6">
         <Dot tone="ok" live /> Live on Stellar testnet
       </p>
       <div className="pt-8 sm:pt-4">
-        <OrbitFlow
+        <ExodusFlow
           proposals={flowProposals(o)}
           transfers={o?.transfers ?? []}
           pendingCount={o?.pending.length}
@@ -63,7 +63,7 @@ export function LiveStats() {
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {items.map((it) => (
         <div key={it.label} className="card p-5">
-          <span className={cx('grid size-10 place-items-center rounded-2xl', it.tint)}>
+          <span className={cx('grid size-10 place-items-center rounded-lg', it.tint)}>
             <Icon name={it.icon} size={20} />
           </span>
           <p className="mt-4 text-sm font-medium text-fg-muted">{it.label}</p>

@@ -2,9 +2,9 @@
 // No secrets: chain events, Circle Iris attestations, agent explanations, oracle signals, decisions.
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { getDb } from '@orbit/core/db';
-import { repoRoot } from '@orbit/core/paths';
-import { exportSnapshot, SNAPSHOT_FILE } from '@orbit/core/snapshot';
+import { getDb } from '@exodus-arena/core/db';
+import { repoRoot } from '@exodus-arena/core/paths';
+import { exportSnapshot, SNAPSHOT_FILE } from '@exodus-arena/core/snapshot';
 
 const snap = exportSnapshot(getDb());
 writeFileSync(resolve(repoRoot(), SNAPSHOT_FILE), JSON.stringify(snap, null, 1) + '\n');

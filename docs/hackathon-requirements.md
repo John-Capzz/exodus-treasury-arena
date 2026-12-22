@@ -97,7 +97,7 @@ Note: the brief's phrase "must *meaningfully* build on Stellar" does not appear 
 
 ## 7. Originality, prior work and AI
 
-- "**Only work done during the submission period is scored.**" Submissions opened 2026-12-14 16:00 UTC. ORBIT has no code yet, so every implementation commit will fall inside the period. Keep git history honest, with no backdated commits and no imported private code.
+- "**Only work done during the submission period is scored.**" Submissions opened 2026-12-14 16:00 UTC. EXODUS has no code yet, so every implementation commit will fall inside the period. Keep git history honest, with no backdated commits and no imported private code.
 - "Your submission must be your own original work, or use third-party code, assets and services you have the right to use under their licenses." Third-party libraries and templates (such as Scaffold Stellar) are allowed under their licences. Record attributions in the README.
 - **AI-generated code:** no rule found that prohibits it. The resources page recommends AI tooling (Raven MCP, Stellar skills, llms.txt). We will still say in the README that AI assistance was used. This is not required, but it is in the spirit of the honesty rule.
 - Disqualification grounds:
@@ -108,7 +108,7 @@ Note: the brief's phrase "must *meaningfully* build on Stellar" does not appear 
   - **Manipulation**, which includes "hidden or misleading content meant to influence how a submission is evaluated, fake or borrowed on-chain evidence, and using several accounts".
 - Implication: never present simulated oracle data, simulated CCTP steps or placeholder hashes as real. Simulated items must carry a visible `SIMULATED` label in the UI and the README.
 
-## 8. Ideas page: relevance to ORBIT
+## 8. Ideas page: relevance to EXODUS
 
 The ideas page ("prompts, not requirements") includes, at the **Wild** tier:
 
@@ -116,7 +116,7 @@ The ideas page ("prompts, not requirements") includes, at the **Wild** tier:
 
 and also "A market Stellar doesn't have yet: a prediction market … with oracle guards".
 
-ORBIT combines both. The organisers have effectively invited this idea, so **other teams may build something similar**. Innovation will be judged "against what already exists". The same page lists categories that are "Already built (a lot)", including "x402 paywalls, agent registries and marketplaces". ORBIT must not look like another agent registry.
+EXODUS combines both. The organisers have effectively invited this idea, so **other teams may build something similar**. Innovation will be judged "against what already exists". The same page lists categories that are "Already built (a lot)", including "x402 paywalls, agent registries and marketplaces". EXODUS must not look like another agent registry.
 
 Also from the ideas page: "**A sharp, working 'mild' project beats an unfinished moonshot.**" This supports a tightly scoped MVP. The relevant Mild and Spicy items are a price guard (median of oracles, rejecting stale or diverging prices), Deposit-from-any-chain (CCTP), Muxed contract addresses and ML-DSA quantum-safe accounts.
 

@@ -24,7 +24,7 @@
 ## 2. What CCTP is and is not
 
 - CCTP moves **native USDC only**, by burning it on the source chain and minting it on the destination. Circle attests to each message.
-- It is **not** a general-purpose bridge or a messaging layer for arbitrary assets. ORBIT uses it only for USDC.
+- It is **not** a general-purpose bridge or a messaging layer for arbitrary assets. EXODUS uses it only for USDC.
 - CCTP v2 hooks (`depositForBurnWithHook`) carry `hookData`. On Stellar this is used only for the CctpForwarder recipient encoding.
 
 ## 3. Domains and addresses (testnet)
@@ -46,7 +46,7 @@
 | USDC Ethereum Sepolia | `0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238` | Confirmed |
 | Base Sepolia chain ID | `84532` | **Unverified on a Circle page.** It is the standard Base Sepolia ID; confirm via `eth_chainId`. |
 
-Mainnet Stellar addresses are listed in `research/sources.md` for reference only. ORBIT will not use mainnet.
+Mainnet Stellar addresses are listed in `research/sources.md` for reference only. EXODUS will not use mainnet.
 
 **Rule:** the app must read every address from config that cites these sources. Re-verify the addresses before deploying. The deployed Stellar contracts have been upgraded and may differ from the repo HEAD.
 
@@ -98,7 +98,7 @@ receiveMessage(bytes message, bytes attestation) returns (bool)
 - **`max_fee` on Stellar:** 7-decimal local units according to the contract source (`deposit.rs`: "Maximum fee in local decimal format") and the quickstart (`MAX_FEE = 100_000n // 0.01 USDC`).
   - **Conflict:** the JSDoc in `examples/stellar.ts` says 6 decimals. Follow the source.
   - The call reverts if canonical `max_fee >= canonical amount`.
-- **ORBIT rule:** amounts are stored internally as integer 7-decimal stroops (`i128`/`bigint`), never as floats.
+- **EXODUS rule:** amounts are stored internally as integer 7-decimal stroops (`i128`/`bigint`), never as floats.
   - Policy caps are checked against the **canonical amount actually burned** (`amount - amount % 10`).
   - The UI shows the dust that remains.
 
@@ -125,15 +125,15 @@ receiveMessage(bytes message, bytes attestation) returns (bool)
 
 - G and M recipients **must already have a USDC trustline**, or the transfer fails.
 - The forward recipient must not be the USDC token or the forwarder itself (`InvalidForwardRecipient`).
-- Do **not** call `MessageTransmitter.receive_message` directly for G recipients. The example repo has an unused `receiveMessage` helper; ORBIT must not use it for that.
-- **ORBIT guard:** the Executor builds inbound hookData with one audited function. A unit test round-trips a known G address and checks that `mintRecipient == destinationCaller == forwarder`. Any other combination is refused before signing.
+- Do **not** call `MessageTransmitter.receive_message` directly for G recipients. The example repo has an unused `receiveMessage` helper; EXODUS must not use it for that.
+- **EXODUS guard:** the Executor builds inbound hookData with one audited function. A unit test round-trips a known G address and checks that `mintRecipient == destinationCaller == forwarder`. Any other combination is refused before signing.
 
 ## 8. Iris attestation API
 
 - **Sandbox base URL:** `https://iris-api-sandbox.circle.com` (mainnet: `https://iris-api.circle.com`).
 - **No API key.** The OpenAPI spec has `security: []`, and keyless GETs succeeded on 2026-12-18.
   - **Conflict:** a generic "API key required" banner appears on Circle docs pages. It does not apply to Iris.
-- **Rate limit:** 40 req/s. Exceeding it causes a 5-minute block and HTTP 429. ORBIT polls every 5–10 s with backoff.
+- **Rate limit:** 40 req/s. Exceeding it causes a 5-minute block and HTTP 429. EXODUS polls every 5–10 s with backoff.
 - **Poll:** `GET /v2/messages/{sourceDomain}?transactionHash={hash}`.
   - A 404 means the message is not indexed yet.
   - Done when `messages[0].status == "complete"`, then read `message` and `attestation`.
@@ -146,7 +146,7 @@ receiveMessage(bytes message, bytes attestation) returns (bool)
 | 6 → 27 (Base Sepolia → Stellar) | 1.3 bps | 0 bps |
 | 0 → 27 (Eth Sepolia → Stellar) | 1 bps | 0 bps |
 
-Circle docs: "For USDC, CCTP charges fees on Fast Transfers only. Standard Transfers are free." ORBIT uses Standard with `maxFee = 0`. The app fetches fees live and never hard-codes them.
+Circle docs: "For USDC, CCTP charges fees on Fast Transfers only. Standard Transfers are free." EXODUS uses Standard with `maxFee = 0`. The app fetches fees live and never hard-codes them.
 
 ## 9. Finality and timing
 
@@ -156,18 +156,18 @@ Circle docs: "For USDC, CCTP charges fees on Fast Transfers only. Standard Trans
 | Base Sepolia | ~15–19 min | ~8 s (fee > 0) |
 | Ethereum Sepolia | ~15–19 min | ~20 s (fee > 0) |
 
-Stellar does **not** support Circle's Forwarding Service or upfront fees. ORBIT must submit the destination mint transaction itself.
+Stellar does **not** support Circle's Forwarding Service or upfront fees. EXODUS must submit the destination mint transaction itself.
 
 ## 10. Step-by-step flows
 
-### A. Stellar Testnet → Base Sepolia (ORBIT's primary proof)
+### A. Stellar Testnet → Base Sepolia (EXODUS's primary proof)
 
 1. Fund a testnet G account with Friendbot (`https://friendbot.stellar.org?addr=G…`).
 2. `changeTrust` for `USDC:GBBD47IF…LFLA5`.
 3. Get testnet USDC from https://faucet.circle.com (20 USDC per 2 h per address per chain; no account needed).
 4. Call `approve(from, CDNG7HX…RTHP, amount, latestLedger+N)` on the USDC SAC `CBIELTK6…DAMA`.
 5. Call `deposit_for_burn` with:
-   - `caller` = the source address (in ORBIT, the treasury contract; see §12)
+   - `caller` = the source address (in EXODUS, the treasury contract; see §12)
    - `amount` in 7-dec units
    - `destination_domain = 6`
    - `mint_recipient` = the EVM address padded to 32 bytes
@@ -206,7 +206,7 @@ Set:
 
 Then run `npm run bridge stellar2evm -- --amount 10000000`.
 
-The examples pin `@stellar/stellar-sdk` 14.6.1 and `viem` 2.23.2 and require Node 22+. ORBIT will use SDK 17.x, so check API differences instead of copying code verbatim.
+The examples pin `@stellar/stellar-sdk` 14.6.1 and `viem` 2.23.2 and require Node 22+. EXODUS will use SDK 17.x, so check API differences instead of copying code verbatim.
 
 ## 11. Failure handling and evidence
 

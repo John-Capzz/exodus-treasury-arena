@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
-import type { ProposalView } from '@orbit/core/view-types';
+import type { ProposalView } from '@exodus-arena/core/view-types';
 import { Icon } from './glyphs';
 import { Button, Callout, CopyButton, cx, Modal, Spinner } from './ui';
 
@@ -19,7 +19,7 @@ async function sha256Hex(text: string): Promise<string> {
 
 function HashBox({ label, value, tone }: { label: string; value: ReactNode; tone?: 'ok' | 'danger' }) {
   return (
-    <div className={cx('rounded-2xl border px-3.5 py-3', tone === 'ok' ? 'border-ok/25 bg-ok-dim/50' : tone === 'danger' ? 'border-danger/25 bg-danger-dim/50' : 'border-line bg-ivory')}>
+    <div className={cx('rounded-lg border px-3.5 py-3', tone === 'ok' ? 'border-ok/25 bg-ok-dim/50' : tone === 'danger' ? 'border-danger/25 bg-danger-dim/50' : 'border-line bg-ivory')}>
       <dt className="text-xs font-semibold text-fg-faint">{label}</dt>
       <dd className="mono mt-1 text-xs leading-relaxed break-all text-navy">{value}</dd>
     </div>
@@ -69,7 +69,7 @@ export function ReasonHashVerifier({ p }: { p: Pick<ProposalView, 'id' | 'reason
       >
         <p>
           The agent published this explanation. Its SHA-256 (canonical JSON, sorted keys) must equal the <span className="mono text-navy">reason_hash</span> written into the proposal
-          on-chain. The hash below is computed by your browser, not by ORBIT’s server.
+          on-chain. The hash below is computed by your browser, not by EXODUS’s server.
         </p>
         <div className="mt-4 space-y-3">
           <div>

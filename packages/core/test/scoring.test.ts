@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-process.env.ORBIT_DB = join(mkdtempSync(join(tmpdir(), 'orbit-scoring-')), 'test.sqlite');
+process.env.EXODUS_DB = join(mkdtempSync(join(tmpdir(), 'exodus-scoring-')), 'test.sqlite');
 const { reputation, forecasters } = await import('../src/scoring.ts');
 const { getDb } = await import('../src/db.ts');
 const { deployment } = await import('../src/deployment.ts');

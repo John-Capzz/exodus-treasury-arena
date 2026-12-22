@@ -1,6 +1,6 @@
-import { ensureTreasury, proposalDetail } from '@orbit/core/api';
-import { executeProposal } from '@orbit/core/agents';
-import { indexOnce } from '@orbit/core/indexer';
+import { ensureTreasury, proposalDetail } from '@exodus-arena/core/api';
+import { executeProposal } from '@exodus-arena/core/agents';
+import { indexOnce } from '@exodus-arena/core/indexer';
 import { body, handle, intParam, rateLimit, requirePrivileged } from '../../../_lib/respond';
 
 /**

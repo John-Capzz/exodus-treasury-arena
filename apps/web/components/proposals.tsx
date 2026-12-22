@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import type { ProposalStatus, ProposalView } from '@orbit/core/view-types';
+import type { ProposalStatus, ProposalView } from '@exodus-arena/core/view-types';
 import { actionErrorMessage, apiPost, syncAndRefresh } from '@/lib/api';
 import { treasury as tc } from '@/lib/contracts';
 import { fmtUsdc, fmtUsdcExact, toBigInt } from '@/lib/format';
@@ -268,7 +268,7 @@ export function ProposalRow({ p, owner, showActions = true, dense }: { p: Propos
         <ProposalBadge status={p.status} size={dense ? 36 : 42} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-            <Link href={`/proposals/${p.id}`} className="font-display text-[1.0625rem] font-bold tracking-[-0.01em] text-navy transition-colors hover:text-cobalt">
+            <Link href={`/proposals/${p.id}`} className="font-display text-[1.0625rem] font-medium tracking-[-0.01em] text-navy transition-colors hover:text-cobalt">
               <span className="num">{fmtUsdc(p.amount, 7)}</span> USDC <span className="text-fg-faint">→</span> {p.destChain}
             </Link>
             <ProposalStatusChip status={p.status} reject={p.reject} />

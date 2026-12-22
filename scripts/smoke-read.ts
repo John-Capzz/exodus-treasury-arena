@@ -1,5 +1,5 @@
-import { arenaClient, read, treasuryClient } from '@orbit/core/chain';
-import { deployment } from '@orbit/core/deployment';
+import { arenaClient, read, treasuryClient } from '@exodus-arena/core/chain';
+import { deployment } from '@exodus-arena/core/deployment';
 const d = deployment();
 const t = treasuryClient(d.treasuries[0]!.id);
 console.log('policy', await read(t, 'policy'));

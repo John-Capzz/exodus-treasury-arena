@@ -44,7 +44,7 @@ interface ExecutionAdapter {
 
 **We will not add an adapter just to show more logos.** The UI will list LayerZero and Axelar as "Planned adapters (not integrated)" in the roadmap, not as working features.
 
-## 4. Mapping CCTP to the ORBIT flow
+## 4. Mapping CCTP to the EXODUS flow
 
 1. The Guardian (on-chain) validates that `destination_domain ∈ policy.allowed_domains`, that the recipient is in the allowlist for that domain, that the asset is USDC, and that the amount and daily caps hold.
 2. The treasury contract approves TokenMessengerMinter and calls `deposit_for_burn` in the **same transaction** that marks the proposal `Executed`. Whether this works is a Phase 1 spike item.

@@ -1,4 +1,4 @@
-import { ensureTreasury, proposalDetail } from '@orbit/core/api';
+import { ensureTreasury, proposalDetail } from '@exodus-arena/core/api';
 import { handle, intParam } from '../../_lib/respond';
 
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {

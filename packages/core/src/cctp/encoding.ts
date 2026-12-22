@@ -22,7 +22,7 @@ export function contractToBytes32(strkey: string): Buffer {
   return Buffer.from(StrKey.decodeContract(strkey));
 }
 
-/** Stellar account (G...) -> raw 32-byte ed25519 key (used for ORBIT's local recipient encoding). */
+/** Stellar account (G...) -> raw 32-byte ed25519 key (used for EXODUS's local recipient encoding). */
 export function accountToBytes32(strkey: string): Buffer {
   if (!StrKey.isValidEd25519PublicKey(strkey)) throw new Error(`not an account strkey: ${strkey}`);
   return Buffer.from(StrKey.decodeEd25519PublicKey(strkey));

@@ -1,10 +1,10 @@
-import { ensureTreasury, HttpError, proposalDetail } from '@orbit/core/api';
-import { runCycle } from '@orbit/core/agents';
-import { kv } from '@orbit/core/db';
-import { indexOnce } from '@orbit/core/indexer';
+import { ensureTreasury, HttpError, proposalDetail } from '@exodus-arena/core/api';
+import { runCycle } from '@exodus-arena/core/agents';
+import { kv } from '@exodus-arena/core/db';
+import { indexOnce } from '@exodus-arena/core/indexer';
 import { handle, rateLimit, requirePrivileged } from '../../../_lib/respond';
 
-/** Runs Scout → Strategist → Guardian dry-run → on-chain propose for one ORBIT agent. Rate-limited per agent. */
+/** Runs Scout → Strategist → Guardian dry-run → on-chain propose for one EXODUS agent. Rate-limited per agent. */
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   return handle(async () => {
     requirePrivileged(req);

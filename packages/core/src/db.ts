@@ -1,8 +1,8 @@
 /**
  * Local read model + off-chain evidence store (SQLite, built into Node >= 22.13).
  * Chain state remains authoritative; this DB holds indexed events, CCTP relay
- * progress, agent explanations and signal snapshots. Location: data/orbit.sqlite
- * (gitignored), override with ORBIT_DB.
+ * progress, agent explanations and signal snapshots. Location: data/exodus.sqlite
+ * (gitignored), override with EXODUS_DB.
  */
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
@@ -15,7 +15,7 @@ let db: DatabaseSync | null = null;
 export function getDb(): DatabaseSync {
   if (db) return db;
   // Serverless (Vercel): only /tmp is writable; each instance starts from the committed evidence snapshot.
-  const file = process.env.ORBIT_DB ?? (process.env.VERCEL ? '/tmp/orbit.sqlite' : resolve(repoRoot(), 'data/orbit.sqlite'));
+  const file = (process.env.EXODUS_DB ?? process.env.ORBIT_DB) ?? (process.env.VERCEL ? '/tmp/exodus.sqlite' : resolve(repoRoot(), 'data/exodus.sqlite'));
   mkdirSync(dirname(file), { recursive: true });
   db = new DatabaseSync(file);
   db.exec(`
@@ -82,7 +82,7 @@ export function getDb(): DatabaseSync {
     );
   `);
   // A fresh instance (clean clone, hosted deployment) starts from the committed public evidence.
-  if (process.env.ORBIT_SNAPSHOT !== '0' && !process.env.VITEST) {
+  if ((process.env.EXODUS_SNAPSHOT ?? process.env.ORBIT_SNAPSHOT) !== '0' && !process.env.VITEST) {
     try { importSnapshotIfEmpty(db); } catch (e) { console.error('[db] evidence snapshot not loaded:', e instanceof Error ? e.message : e); }
   }
   return db;

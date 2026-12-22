@@ -1,8 +1,8 @@
 // Places real testnet forecasts from local test identities (virtual points only).
 // Usage: npx tsx scripts/demo-forecasts.ts <identity> <market>:<yes|no>:<points> [...]
-import { arenaClient, write } from '@orbit/core/chain';
-import { deployment } from '@orbit/core/deployment';
-import { stellarKeypair } from '@orbit/core/keys';
+import { arenaClient, write } from '@exodus-arena/core/chain';
+import { deployment } from '@exodus-arena/core/deployment';
+import { stellarKeypair } from '@exodus-arena/core/keys';
 
 const [identity, ...picks] = process.argv.slice(2);
 if (!identity || picks.length === 0) throw new Error('usage: demo-forecasts <identity> <market>:<yes|no>:<points> ...');

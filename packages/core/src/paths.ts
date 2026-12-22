@@ -3,7 +3,8 @@ import { dirname, resolve } from 'node:path';
 
 /** Walk up from cwd to the monorepo root (the folder containing config/ and contracts/, or config/testnet.json). */
 export function repoRoot(): string {
-  if (process.env.ORBIT_ROOT) return process.env.ORBIT_ROOT;
+  const root = process.env.EXODUS_ROOT ?? process.env.ORBIT_ROOT;
+  if (root) return root;
   let d = process.cwd();
   for (let i = 0; i < 6; i++) {
     if (existsSync(resolve(d, 'contracts')) && existsSync(resolve(d, 'packages'))) return d;

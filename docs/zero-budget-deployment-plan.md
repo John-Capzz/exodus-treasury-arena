@@ -53,8 +53,8 @@ STELLAR_RPC_URL=https://soroban-testnet.stellar.org
 AGENT_SECRET_KEY=<testnet-only S... key — never commit>
 EVM_RPC_URL=https://sepolia.base.org
 EVM_RELAYER_PRIVATE_KEY=<testnet-only 0x... key — never commit>
-ORBIT_TREASURY_ID=<C... from config>
-ORBIT_ARENA_ID=<C... from config>
+EXODUS_TREASURY_ID=<C... from config>
+EXODUS_ARENA_ID=<C... from config>
 ```
 
 - Claude and future agents must **never read, print or commit `.env`**.

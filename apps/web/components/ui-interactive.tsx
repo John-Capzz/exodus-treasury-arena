@@ -56,7 +56,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label, className
           onClick={() => onChange(t.id)}
           className={cx(
             'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[0.8125rem] font-semibold whitespace-nowrap transition-[background-color,color,box-shadow] duration-200',
-            value === t.id ? 'bg-paper text-navy shadow-[0_1px_3px_rgb(19_26_58/0.12)]' : 'text-fg-muted hover:text-navy',
+            value === t.id ? 'bg-paper text-navy shadow-[0_1px_3px_rgb(23_50_42/0.12)]' : 'text-fg-muted hover:text-navy',
           )}
         >
           {t.label}
@@ -113,7 +113,7 @@ export function Modal({
       {open && (
         <div className="flex max-h-[calc(100dvh-2rem)] flex-col">
           <div className="flex items-start justify-between gap-3 px-6 pt-6 pb-3">
-            <h2 id={hid} className={cx('font-display text-[1.375rem] leading-tight font-bold', tone === 'danger' ? 'text-danger' : tone === 'gold' ? 'text-cobalt' : 'text-navy')}>
+            <h2 id={hid} className={cx('font-display text-[1.375rem] leading-tight font-semibold', tone === 'danger' ? 'text-danger' : tone === 'gold' ? 'text-cobalt' : 'text-navy')}>
               {title}
             </h2>
             <button type="button" onClick={onClose} className="-mt-1 -mr-2 grid size-9 place-items-center rounded-full text-fg-faint transition-colors hover:bg-ink-750 hover:text-fg" aria-label="Close dialog">

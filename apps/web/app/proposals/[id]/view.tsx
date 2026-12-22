@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { use, type ReactNode } from 'react';
-import type { AuditEvent, ProposalView, StrategyExplanation, TreasuryView } from '@orbit/core/view-types';
-import { useOrbit } from '@/lib/config';
+import type { AuditEvent, ProposalView, StrategyExplanation, TreasuryView } from '@exodus-arena/core/view-types';
+import { useExodus } from '@/lib/config';
 import { useApi } from '@/lib/use-api';
 import { fmtDate, fmtUsdc, links, pct, toBigInt } from '@/lib/format';
 import { AuditTimeline } from '@/components/feed';
@@ -34,11 +34,11 @@ function effectTone(effect: string): string {
 function Step({ n, title, children, id }: { n: number; title: string; children?: ReactNode; id: string }) {
   return (
     <div className="mb-5 flex items-start gap-3">
-      <span aria-hidden className="figure grid size-8 shrink-0 place-items-center rounded-full bg-navy text-[0.9375rem] text-white">
+      <span aria-hidden className="figure grid size-8 shrink-0 place-items-center rounded-full bg-navy text-[0.9375rem] text-[#f4f1e8]">
         {n}
       </span>
       <div className="min-w-0">
-        <h2 id={id} className="text-[1.375rem] leading-tight font-bold tracking-[-0.02em]">
+        <h2 id={id} className="text-[1.375rem] leading-tight font-medium tracking-[-0.02em]">
           {title}
         </h2>
         {children && <p className="mt-0.5 text-sm text-fg-faint">{children}</p>}
@@ -58,7 +58,7 @@ function WhatCard({ p, t }: { p: ProposalView; t?: TreasuryView }) {
       <div className="inset relative overflow-hidden px-4 py-6 sm:px-8">
         <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3 sm:gap-6">
           <div className="flex flex-col items-center text-center">
-            <Planet colors={['#7d8ffa', '#2b45e0']} icon="vault" size={56} ring />
+            <Planet colors={['#4f7a68', '#1f4d3d']} icon="vault" size={56} ring />
             <p className="mt-3 text-sm font-semibold text-navy">Stellar treasury</p>
             <p className="text-xs text-fg-faint">{t?.name ?? 'source'}</p>
           </div>
@@ -68,13 +68,13 @@ function WhatCard({ p, t }: { p: ProposalView; t?: TreasuryView }) {
               <span className="ml-1.5 font-sans text-sm font-semibold tracking-normal text-fg-faint">USDC</span>
             </p>
             <svg aria-hidden viewBox="0 0 200 24" preserveAspectRatio="none" className="mt-2 h-5 w-full">
-              <path d="M4 18 C 60 2, 140 2, 192 18" fill="none" stroke="#2b45e0" strokeOpacity="0.45" strokeWidth="2" strokeDasharray="4 6" className="animate-orbit" />
-              <path d="M186 12 L194 19 L184 21" fill="none" stroke="#2b45e0" strokeOpacity="0.6" strokeWidth="2" strokeLinecap="round" />
+              <path d="M4 18 C 60 2, 140 2, 192 18" fill="none" stroke="#1f4d3d" strokeOpacity="0.45" strokeWidth="2" strokeDasharray="4 6" className="animate-exodus" />
+              <path d="M186 12 L194 19 L184 21" fill="none" stroke="#1f4d3d" strokeOpacity="0.6" strokeWidth="2" strokeLinecap="round" />
             </svg>
             <p className="mt-1 text-center text-xs font-semibold text-fg-muted">{remote ? 'via Circle CCTP' : 'local transfer'}</p>
           </div>
           <div className="flex flex-col items-center text-center">
-            {remote ? <StagePlanet id="base" size={56} ring /> : <Planet colors={['#b9c3fb', '#5b6fe8']} icon="target" size={56} ring />}
+            {remote ? <StagePlanet id="base" size={56} ring /> : <Planet colors={['#b9ccc1', '#3a6553']} icon="target" size={56} ring />}
             <p className="mt-3 text-sm font-semibold text-navy">{p.destChain}</p>
             <p className="text-xs text-fg-faint">domain {p.destDomain}</p>
           </div>
@@ -135,14 +135,14 @@ function WhyCard({ p }: { p: ProposalView }) {
                 <span className="text-fg-faint">{d.persona} strategist</span>
                 <Chip tone={d.strategy === 'HOLD' ? 'neutral' : 'gold'}>{STRATEGY_LABEL[d.strategy] ?? d.strategy}</Chip>
               </p>
-              <blockquote className="mt-2 font-display text-[1.25rem] leading-snug font-semibold tracking-[-0.01em] text-navy">“{d.summary}”</blockquote>
+              <blockquote className="mt-2 font-display text-[1.25rem] leading-snug font-medium tracking-[-0.01em] text-navy">“{d.summary}”</blockquote>
             </div>
           </div>
 
           {d.factors.length > 0 && (
             <div className="mt-6">
-              <h3 className="mb-2 text-sm font-semibold text-fg-muted">What it weighed</h3>
-              <ul className="divide-y divide-line rounded-2xl border border-line">
+              <h3 className="mb-2 text-sm font-medium text-fg-muted">What it weighed</h3>
+              <ul className="divide-y divide-line rounded-lg border border-line">
                 {d.factors.map((f) => (
                   <li key={f.name} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                     <span className="text-sm font-medium text-navy">{f.name}</span>
@@ -158,7 +158,7 @@ function WhyCard({ p }: { p: ProposalView }) {
 
           {d.risks.length > 0 && (
             <div className="mt-5">
-              <h3 className="mb-2 text-sm font-semibold text-fg-muted">Risks it flagged</h3>
+              <h3 className="mb-2 text-sm font-medium text-fg-muted">Risks it flagged</h3>
               <ul className="space-y-2">
                 {d.risks.map((r) => (
                   <li key={r} className="flex gap-2.5 rounded-xl bg-warn-dim/60 px-3.5 py-2.5 text-sm text-fg-muted">
@@ -172,7 +172,7 @@ function WhyCard({ p }: { p: ProposalView }) {
 
           {d.signals.length > 0 && (
             <div className="mt-5">
-              <h3 className="mb-2 text-sm font-semibold text-fg-muted">Signals used</h3>
+              <h3 className="mb-2 text-sm font-medium text-fg-muted">Signals used</h3>
               <ul className="flex flex-wrap gap-1.5">
                 {d.signals.map((s) => (
                   <li key={s} className="mono max-w-full truncate rounded-full bg-ink-800 px-2.5 py-1 text-[0.6875rem] text-fg-muted" title={s}>
@@ -191,7 +191,7 @@ function WhyCard({ p }: { p: ProposalView }) {
 
       <div
         className={cx(
-          'mt-6 flex flex-col gap-3 rounded-2xl border px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between',
+          'mt-6 flex flex-col gap-3 rounded-lg border px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between',
           p.explanationVerified ? 'border-ok/25 bg-ok-dim/50' : p.explanation ? 'border-danger/25 bg-danger-dim/50' : 'border-line bg-ivory',
         )}
       >
@@ -229,7 +229,7 @@ function PolicyCard({ p, t, tError }: { p: ProposalView; t?: TreasuryView; tErro
         The Guardian lives in the treasury contract and checked this proposal against policy v{p.policyVersion}.
       </Step>
 
-      <div className={cx('flex gap-3 rounded-2xl border px-4 py-3.5', passed ? 'border-ok/25 bg-ok-dim/60' : 'border-danger/25 bg-danger-dim/60')}>
+      <div className={cx('flex gap-3 rounded-lg border px-4 py-3.5', passed ? 'border-ok/25 bg-ok-dim/60' : 'border-danger/25 bg-danger-dim/60')}>
         <RolePlanet id="guardian" size={36} />
         <div className="min-w-0">
           <p className={cx('font-semibold', passed ? 'text-ok' : 'text-danger')}>
@@ -246,10 +246,10 @@ function PolicyCard({ p, t, tError }: { p: ProposalView; t?: TreasuryView; tErro
 
       {t ? (
         <>
-          <h3 className="mt-6 mb-1 text-sm font-semibold text-fg-muted">Where this amount lands</h3>
+          <h3 className="mt-6 mb-1 text-sm font-medium text-fg-muted">Where this amount lands</h3>
           <LimitsScale policy={t.policy} amount={p.amount} />
           {open && (
-            <div className="mt-6 rounded-2xl border border-line px-4 py-3.5">
+            <div className="mt-6 rounded-lg border border-line px-4 py-3.5">
               <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
                 <span className="font-semibold text-navy">Daily limit if executed today</span>
                 <span className="num text-fg-muted">
@@ -442,7 +442,7 @@ function DecisionPanel({ p, owner }: { p: ProposalView; owner: string | null | u
 
 export function ProposalDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { treasuryId, treasury } = useOrbit();
+  const { treasuryId, treasury } = useExodus();
   const valid = /^\d+$/.test(id);
   const q = useApi<{ proposal: ProposalView; trail: AuditEvent[] }>(valid && treasuryId ? `/api/proposals/${id}?treasury=${treasuryId}` : null, { interval: 6000 });
   const tq = useApi<TreasuryView>(valid && treasuryId ? `/api/treasury/${treasuryId}` : null, { interval: 15000 });
@@ -512,7 +512,7 @@ export function ProposalDetail({ params }: { params: Promise<{ id: string }> }) 
         <div className="min-w-0 space-y-6 lg:col-start-1 lg:row-start-2">
           {p.transfer && (
             <section aria-label="Cross-chain transfer">
-              <h2 className="mb-3 text-[1.375rem] font-bold tracking-[-0.02em]">The transfer</h2>
+              <h2 className="mb-3 text-[1.375rem] font-medium tracking-[-0.02em]">The transfer</h2>
               <TransferCard t={p.transfer} />
             </section>
           )}

@@ -1,7 +1,7 @@
 // Read-only: remaining lifetime (TTL) of the deployed contract instances, in ledgers and approximate days.
 import { rpc, xdr } from '@stellar/stellar-sdk';
-import { STELLAR } from '@orbit/core/config';
-import { deployment } from '@orbit/core/deployment';
+import { STELLAR } from '@exodus-arena/core/config';
+import { deployment } from '@exodus-arena/core/deployment';
 const s = new rpc.Server(STELLAR.rpcUrl);
 const latest = (await s.getLatestLedger()).sequence;
 const d = deployment();

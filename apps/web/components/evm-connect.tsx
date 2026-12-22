@@ -6,7 +6,7 @@ import { BASE_SEPOLIA_CHAIN_ID } from '@/lib/evm';
 import { links, shortAddr } from '@/lib/format';
 import { Button, ExtLink } from './ui';
 
-const KEY = 'orbit.evm';
+const KEY = 'exodus.evm';
 const subs = new Set<() => void>();
 function subscribe(cb: () => void) {
   subs.add(cb);
@@ -27,7 +27,7 @@ function write(v: string | null) {
   subs.forEach((s) => s());
 }
 
-/** Address read from an injected EVM wallet (address only; ORBIT never asks it to sign). */
+/** Address read from an injected EVM wallet (address only; EXODUS never asks it to sign). */
 export function useEvmAddress(): string | null {
   return useSyncExternalStore(subscribe, read, () => null);
 }
@@ -70,7 +70,7 @@ export function EvmConnect() {
           {state.error}
         </p>
       )}
-      <p className="text-xs text-fg-faint">Optional. Used only to fill a Base Sepolia recipient address; ORBIT never asks the EVM wallet to sign.</p>
+      <p className="text-xs text-fg-faint">Optional. Used only to fill a Base Sepolia recipient address; EXODUS never asks the EVM wallet to sign.</p>
     </div>
   );
 }

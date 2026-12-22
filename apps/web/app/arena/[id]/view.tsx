@@ -2,13 +2,13 @@
 
 import Link from 'next/link';
 import { use } from 'react';
-import type { AuditEvent, MarketView, OracleReading } from '@orbit/core/view-types';
+import type { AuditEvent, MarketView, OracleReading } from '@exodus-arena/core/view-types';
 import { useApi, useNow } from '@/lib/use-api';
 import { useWallet } from '@/lib/wallet';
 import { fmtDate, fmtNum, links, shortAddr } from '@/lib/format';
-import { AssetCoin, ClaimButton, fmtPrice, MarketBars, PlayerPanel, PredictForm, SignalStrip, StrikeGauge, VirtualPointsNote } from '@/components/markets';
+import { AssetCoin, ClaimButton, fmtPrice, MarketBars, OpeningRef, PlayerPanel, PredictForm, refLabel, ResolveButton, SignalStrip, sourceLabel, StrikeGauge, VirtualPointsNote } from '@/components/markets';
 import { AuditTimeline } from '@/components/feed';
-import { MARKET_STATUS_TEXT, MarketStatusChip } from '@/components/status';
+import { MarketPhaseChip, PHASE_TEXT } from '@/components/status';
 import { Icon } from '@/components/glyphs';
 import { Card, Chip, cx, DataState, EmptyState, ErrorState, ExtLink, KV, SkeletonRows, TxLink } from '@/components/ui';
 import { Ago, Countdown } from '@/components/time';
@@ -35,8 +35,8 @@ export function MarketDetail({ params }: { params: Promise<{ id: string }> }) {
       <section className="grid animate-enter gap-6 lg:grid-cols-[1.55fr_1fr] lg:items-start">
         <div className="card relative overflow-hidden p-6 sm:p-9">
           <svg aria-hidden viewBox="0 0 400 200" className="pointer-events-none absolute -top-10 -right-24 h-56 w-[28rem]">
-            <ellipse cx="220" cy="100" rx="180" ry="56" fill="none" stroke="#ff6b3d" strokeOpacity="0.16" strokeWidth="1.5" strokeDasharray="3 7" transform="rotate(-12 220 100)" />
-            <ellipse cx="220" cy="100" rx="118" ry="36" fill="none" stroke="#ff6b3d" strokeOpacity="0.12" strokeWidth="1.5" transform="rotate(-12 220 100)" />
+            <ellipse cx="220" cy="100" rx="180" ry="56" fill="none" stroke="#a7742f" strokeOpacity="0.16" strokeWidth="1.5" strokeDasharray="3 7" transform="rotate(-12 220 100)" />
+            <ellipse cx="220" cy="100" rx="118" ry="36" fill="none" stroke="#a7742f" strokeOpacity="0.12" strokeWidth="1.5" transform="rotate(-12 220 100)" />
           </svg>
           <div className="relative flex flex-wrap items-center gap-2">
             <p className="inline-flex items-center gap-2 rounded-full bg-coral-soft px-3 py-1 text-xs font-semibold text-coral-ink">
@@ -44,16 +44,21 @@ export function MarketDetail({ params }: { params: Promise<{ id: string }> }) {
               Market #{m.id}
               {m.missionId ? ` · Mission #${m.missionId}` : ''}
             </p>
-            <MarketStatusChip status={m.status} />
+            <MarketPhaseChip phase={m.phase} />
+            {m.template && <Chip tone="neutral">{m.template.label}</Chip>}
+            <Chip tone={m.oracle.requireTwoSources ? 'ok' : 'neutral'}>{sourceLabel(m)}</Chip>
+            {m.arena === 'v1' && <Chip tone="muted">Arena v1 (historical)</Chip>}
             {m.outcome !== null && <Chip tone={m.outcome ? 'ok' : 'danger'}>Outcome: {m.outcome ? 'YES' : 'NO'}</Chip>}
           </div>
           <div className="relative mt-6 flex items-start gap-4">
             <AssetCoin asset={m.asset} size={56} />
             <div className="min-w-0">
-              <h1 className="text-[1.875rem] leading-[1.05] font-bold tracking-[-0.035em] text-navy sm:text-[2.75rem]">{m.question}</h1>
+              <h1 className="text-[1.875rem] leading-[1.05] font-medium tracking-[-0.035em] text-navy sm:text-[2.75rem]">{m.question}</h1>
               <p className="mt-3 text-base text-fg-muted">
-                YES if {m.asset} is {m.comparator === 'Above' ? 'above' : 'below'} <span className="num font-semibold text-navy">{fmtPrice(m.strikeUsd)}</span> at resolve time.
+                YES if {m.asset} is {m.comparator === 'Above' ? 'above' : 'below'} <span className="num font-semibold text-navy">{fmtPrice(m.strikeUsd)}</span>
+                {m.arena === 'v2' ? ' (the opening reference)' : ''} at {fmtDate(m.resolveAt)}.
               </p>
+              <OpeningRef m={m} className="mt-2" />
             </div>
           </div>
           <div className="relative mt-8">
@@ -67,20 +72,20 @@ export function MarketDetail({ params }: { params: Promise<{ id: string }> }) {
           </div>
         </div>
 
-        <Card title={m.status === 'Open' ? 'Make your forecast' : 'Your forecast'} className="lg:sticky lg:top-24">
+        <Card title={m.phase === 'Live' ? 'Make your forecast' : 'Your forecast'} className="lg:sticky lg:top-24">
           <div className="space-y-5">
             <div className="inset p-3.5">
               <PlayerPanel stacked />
             </div>
-            {m.status === 'Open' ? (
+            {m.phase === 'Live' ? (
               <PredictForm m={m} />
             ) : m.myPrediction ? (
               <div className="space-y-3 text-sm">
-                <p className="rounded-2xl bg-coral-soft px-4 py-3 font-semibold text-coral-ink">
+                <p className="rounded-lg bg-coral-soft px-4 py-3 font-semibold text-coral-ink">
                   You forecast {m.myPrediction.yes ? 'YES' : 'NO'} with {fmtNum(m.myPrediction.points)} points{m.myPrediction.claimed ? ' (claimed)' : ''}.
                 </p>
                 <ClaimButton m={m} />
-                {!m.myPrediction.claimed && (m.status === 'Closed' || m.status === 'Unresolved' || m.status === 'Disputed') && (
+                {!m.myPrediction.claimed && (m.phase === 'Closed' || m.phase === 'Awaiting resolution' || m.phase === 'Disputed') && (
                   <p className="text-xs text-fg-faint">Claiming opens once the market is Resolved or Void.</p>
                 )}
                 <VirtualPointsNote />
@@ -97,25 +102,43 @@ export function MarketDetail({ params }: { params: Promise<{ id: string }> }) {
 
       {q.error && <p className="text-xs text-warn">Refresh failed, showing last data: {q.error}</p>}
 
-      {MARKET_STATUS_TEXT[m.status] && (
-        <p
+      {PHASE_TEXT[m.phase] && (
+        <div
           role="status"
-          className={cx('flex gap-3 rounded-2xl border px-5 py-4 text-sm text-fg-muted', m.status === 'Disputed' ? 'border-danger/25 bg-danger-dim/70' : 'border-warn/25 bg-warn-dim/70')}
+          className={cx('flex gap-3 rounded-lg border px-5 py-4 text-sm text-fg-muted', m.phase === 'Disputed' ? 'border-danger/25 bg-danger-dim/70' : 'border-warn/25 bg-warn-dim/70')}
         >
-          <Icon name={m.status === 'Disputed' ? 'cross' : 'clock'} size={18} className={cx('mt-0.5', m.status === 'Disputed' ? 'text-danger' : 'text-warn')} />
-          <span>
-            <span className="font-semibold text-navy">{m.status === 'Closed' ? 'Awaiting resolution. ' : `${m.status}. `}</span>
-            {MARKET_STATUS_TEXT[m.status]}
-            {m.oracle.lastCheck && m.oracle.lastCheck !== 'NotAttempted' && <span className="ml-1 text-fg-faint">Last on-chain check: {m.oracle.lastCheck}.</span>}
-          </span>
-        </p>
+          <Icon name={m.phase === 'Disputed' ? 'cross' : 'clock'} size={18} className={cx('mt-0.5', m.phase === 'Disputed' ? 'text-danger' : 'text-warn')} />
+          <div className="space-y-3">
+            <p>
+              <span className="font-semibold text-navy">{m.phase}. </span>
+              {PHASE_TEXT[m.phase]}
+              {m.oracle.lastCheck && m.oracle.lastCheck !== 'NotAttempted' && <span className="ml-1 text-fg-faint">Last on-chain check: {m.oracle.lastCheck}.</span>}
+            </p>
+            <ResolveButton m={m} />
+          </div>
+        </div>
       )}
 
       <div className="grid gap-6 lg:grid-cols-[1.55fr_1fr]">
         <div className="space-y-6">
-          <Card title="Oracle evidence" eyebrow="On-chain, dual oracle" id="oracle-h">
+          <Card title="Oracle evidence" eyebrow={m.oracle.requireTwoSources ? 'On-chain, dual oracle' : 'On-chain, single source (labelled)'} id="oracle-h">
+            {m.opening && (
+              <div className="mb-4 rounded-lg bg-cobalt-soft/60 p-4 ring-1 ring-cobalt/15 sm:p-5" data-testid="opening-reference">
+                <p className="text-sm font-semibold text-cobalt-deep">Opening reference (read on-chain when the round opened)</p>
+                <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-3">
+                  <Fig label="Reflector" value={fmtPrice(m.opening.reflectorPrice)} sub={fmtDate(m.opening.reflectorTs)} />
+                  <Fig label="RedStone (info only)" value={m.opening.redstonePrice ? fmtPrice(m.opening.redstonePrice) : '—'} sub={m.opening.redstoneTs ? fmtDate(m.opening.redstoneTs) : 'no feed for this asset'} />
+                  <Fig label="Opened by" value={shortAddr(m.opening.openedBy)} sub="any account may open a round; it cannot choose the price" />
+                </div>
+                {m.opening.tx && (
+                  <p className="mt-3 text-xs">
+                    <TxLink tx={m.opening.tx} />
+                  </p>
+                )}
+              </div>
+            )}
             {s ? (
-              <div className="rounded-2xl bg-mint-soft/60 p-4 ring-1 ring-mint/20 sm:p-5">
+              <div className="rounded-lg bg-mint-soft/60 p-4 ring-1 ring-mint/20 sm:p-5">
                 <p className="flex items-center gap-2 text-sm font-semibold text-ok">
                   <Icon name="check" size={16} strokeWidth={2.2} />
                   Resolution snapshot (on-chain)
@@ -133,13 +156,21 @@ export function MarketDetail({ params }: { params: Promise<{ id: string }> }) {
                 </div>
               </div>
             ) : (
-              <p className="rounded-2xl bg-sunken px-4 py-3 text-sm text-fg-faint">No resolution snapshot yet. It is written on-chain when the market resolves.</p>
+              <p className="rounded-lg bg-sunken px-4 py-3 text-sm text-fg-faint">No resolution snapshot yet. It is written on-chain when the market resolves.</p>
             )}
 
             <p className="mt-5 text-sm leading-relaxed text-fg-muted">
-              At resolve time anyone may call <code className="mono text-navy">resolve</code>. The arena contract reads <strong className="text-navy">Reflector Pulse</strong> (SEP-40) and{' '}
-              <strong className="text-navy">RedStone</strong> on Stellar testnet. It resolves only if {m.oracle.requireTwoSources ? 'both sources' : 'the sources'} are fresh and agree;
-              otherwise the market becomes Unresolved (stale or missing data) or Disputed (sources disagree).
+              At the observation time anyone may call <code className="mono text-navy">resolve</code>. The arena contract reads <strong className="text-navy">Reflector Pulse</strong> (SEP-40)
+              price recorded for that time (never a later price)
+              {m.oracle.requireTwoSources ? (
+                <>
+                  {' '}
+                  and <strong className="text-navy">RedStone</strong>; it resolves only if both are fresh and agree
+                </>
+              ) : (
+                <>; this round is single-source (no RedStone check)</>
+              )}
+              . Otherwise the market becomes Unresolved (stale or missing data) or Disputed (sources disagree), and can be voided with refunds.
             </p>
             <dl className="mt-3">
               <KV k="Agreement tolerance" v={<span className="num">{(m.oracle.toleranceBps / 100).toFixed(2)}% ({m.oracle.toleranceBps} bps)</span>} />
@@ -151,7 +182,7 @@ export function MarketDetail({ params }: { params: Promise<{ id: string }> }) {
           </Card>
 
           <Card title="Live oracle readings" eyebrow="Context only. Resolution uses the on-chain snapshot">
-            {m.live.length === 0 ? <EmptyState compact title="No live readings available" /> : <OracleTable readings={m.live} strike={m.strikeUsd} />}
+            {m.live.length === 0 ? <EmptyState compact title="No live readings available" /> : <OracleTable readings={m.live} strike={m.strikeUsd} word={refLabel(m)} />}
           </Card>
 
           <Card title="Crowd signal" eyebrow={`${m.stats.participants} participants · ${fmtNum(m.stats.yesPoints + m.stats.noPoints)} points committed`}>
@@ -234,13 +265,13 @@ function MarketTimeline({ m }: { m: MarketView }) {
   );
 }
 
-function OracleTable({ readings, strike }: { readings: OracleReading[]; strike: number }) {
+function OracleTable({ readings, strike, word }: { readings: OracleReading[]; strike: number; word: string }) {
   return (
     <ul className="space-y-2.5">
       {readings.map((r) => {
         const above = r.price >= strike;
         return (
-          <li key={r.source + r.contract} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-sunken/70 px-4 py-3">
+          <li key={r.source + r.contract} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-sunken/70 px-4 py-3">
             <div className="min-w-0">
               <ExtLink href={links.stellarContract(r.contract)} className="font-semibold">
                 {r.source}
@@ -249,7 +280,7 @@ function OracleTable({ readings, strike }: { readings: OracleReading[]; strike: 
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <span className="figure text-[1.25rem] text-navy">{fmtPrice(r.price)}</span>
-              <span className={cx('rounded-full px-2 py-0.5 text-xs font-semibold', above ? 'bg-mint-soft text-ok' : 'bg-coral-soft text-coral-ink')}>{above ? 'above' : 'below'} strike</span>
+              <span className={cx('rounded-full px-2 py-0.5 text-xs font-semibold', above ? 'bg-mint-soft text-ok' : 'bg-coral-soft text-coral-ink')}>{above ? 'above' : 'below'} {word}</span>
               <span className="text-xs text-fg-muted">
                 <Ago at={r.timestamp} />
               </span>

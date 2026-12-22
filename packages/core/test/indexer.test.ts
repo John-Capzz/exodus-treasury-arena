@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { nativeToScVal } from '@stellar/stellar-sdk';
 import { describe, expect, it } from 'vitest';
 
-process.env.ORBIT_DB = join(mkdtempSync(join(tmpdir(), 'orbit-indexer-')), 'test.sqlite');
+process.env.EXODUS_DB = join(mkdtempSync(join(tmpdir(), 'exodus-indexer-')), 'test.sqlite');
 const { indexOnce, chunk, CONTRACTS_PER_FILTER } = await import('../src/indexer.ts');
 const { getDb, kv } = await import('../src/db.ts');
 

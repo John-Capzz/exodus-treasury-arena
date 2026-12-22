@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-process.env.ORBIT_DB = join(mkdtempSync(join(tmpdir(), 'orbit-agents-')), 'test.sqlite');
+process.env.EXODUS_DB = join(mkdtempSync(join(tmpdir(), 'exodus-agents-')), 'test.sqlite');
 const { findDuplicate, strategise } = await import('../src/agents.ts');
 const { canonicalJson, sha256Hex } = await import('../src/views.ts');
 type Report = Parameters<typeof strategise>[1];
@@ -17,7 +17,7 @@ const rigel = { id: 'aggressive', name: 'Rigel', address: 'GRIGEL', identity: 'y
 
 function market(over: Partial<Market> = {}, stats: Partial<Market['stats']> = {}): Market {
   return {
-    id: 7, missionId: 2, question: 'ETH above?', asset: 'ETH', strikeUsd: 1400, comparator: 'Above', open: 0, close: 10, resolveAt: 20,
+    id: 7, arena: 'v1', arenaId: 'CARENA', phase: 'Live', rewardPoints: 10, missionId: 2, question: 'ETH above?', asset: 'ETH', strikeUsd: 1400, comparator: 'Above', open: 0, close: 10, resolveAt: 20,
     status: 'Open', outcome: null,
     stats: { yesPoints: 900, noPoints: 100, yesCount: 4, noCount: 1, participants: 5, pointsYesPct: 90, participantsYesPct: 80, consensus: 'YES', confidence: 80, disagreement: 20, ...stats },
     oracle: { requireTwoSources: true, toleranceBps: 100, maxStalenessSecs: 600, maxSkewSecs: 7200, lastCheck: 'NotAttempted', snapshot: null },

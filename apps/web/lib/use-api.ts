@@ -6,9 +6,9 @@ import { apiGet, errorMessage } from './api';
 type State<T> = { path: string | null; data?: T; error?: string; updatedAt?: number };
 
 /**
- * Fetch JSON from the ORBIT API with optional polling. Polling pauses while the
+ * Fetch JSON from the EXODUS API with optional polling. Polling pauses while the
  * tab is hidden; Activity-hidden routes stop polling because effects are cleaned up.
- * Refetches on the global `orbit:refresh` event (fired after signed transactions).
+ * Refetches on the global `exodus:refresh` event (fired after signed transactions).
  */
 export function useApi<T>(path: string | null, opts: { interval?: number } = {}) {
   const interval = opts.interval ?? 0;
@@ -17,8 +17,8 @@ export function useApi<T>(path: string | null, opts: { interval?: number } = {})
 
   useEffect(() => {
     const onRefresh = () => setNonce((n) => n + 1);
-    window.addEventListener('orbit:refresh', onRefresh);
-    return () => window.removeEventListener('orbit:refresh', onRefresh);
+    window.addEventListener('exodus:refresh', onRefresh);
+    return () => window.removeEventListener('exodus:refresh', onRefresh);
   }, []);
 
   useEffect(() => {

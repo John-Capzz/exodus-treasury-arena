@@ -1,13 +1,17 @@
 /** Typed contract clients (spec-driven) for server-side reads and signed writes. */
 import { contract, Keypair, rpc } from '@stellar/stellar-sdk';
 import { STELLAR } from './config.ts';
-import { ARENA_SPEC, TREASURY_SPEC } from './specs.ts';
+import { ARENA_SPEC, ARENA_V2_SPEC, TREASURY_SPEC } from './specs.ts';
 
 const treasurySpec = new contract.Spec(TREASURY_SPEC);
 const arenaSpec = new contract.Spec(ARENA_SPEC);
+const arenaV2Spec = new contract.Spec(ARENA_V2_SPEC);
 
-// Any valid account works as the simulation source for read-only calls.
-const READ_SOURCE = 'GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7';
+// Any funded testnet account works as the simulation source for read-only calls.
+// The old default account is retained for backwards compatibility, but deployments
+// should set STELLAR_READ_SOURCE to a currently funded public account. This is a
+// public address, never a secret or signing key.
+const READ_SOURCE = process.env.STELLAR_READ_SOURCE ?? 'GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7';
 
 function opts(contractId: string, kp?: Keypair): contract.ClientOptions {
   return {
@@ -24,6 +28,7 @@ type AnyClient = contract.Client & Record<string, (args?: Record<string, unknown
 
 export const treasuryClient = (id: string, kp?: Keypair) => new contract.Client(treasurySpec, opts(id, kp)) as AnyClient;
 export const arenaClient = (id: string, kp?: Keypair) => new contract.Client(arenaSpec, opts(id, kp)) as AnyClient;
+export const arenaV2Client = (id: string, kp?: Keypair) => new contract.Client(arenaV2Spec, opts(id, kp)) as AnyClient;
 
 /** Read-only call. Returns the decoded result or throws with the contract error. */
 export async function read<T>(c: AnyClient, method: string, args?: Record<string, unknown>): Promise<T> {

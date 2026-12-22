@@ -1,5 +1,5 @@
 /**
- * Indexes ORBIT contract events from Soroban RPC getEvents into SQLite.
+ * Indexes EXODUS contract events from Soroban RPC getEvents into SQLite.
  * Public RPC retains roughly 7 days of events, so the worker indexes continuously
  * and everything seen is persisted.
  */
@@ -12,7 +12,7 @@ import { toJson } from './json.ts';
 export function watchedContracts(): string[] {
   const d = deployment();
   const extra = (kv.get('extra_treasuries') ?? '').split(',').filter(Boolean);
-  return [d.arena, ...d.treasuries.map((t) => t.id), ...extra];
+  return [d.arena, ...(d.arenaV2 ? [d.arenaV2.id] : []), ...d.treasuries.map((t) => t.id), ...extra];
 }
 
 /** Soroban RPC limits a getEvents contract filter to 5 ids; we index in groups of this size. */

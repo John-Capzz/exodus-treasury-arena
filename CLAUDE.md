@@ -1,6 +1,6 @@
-# CLAUDE.md — ORBIT project instructions
+# CLAUDE.md — EXODUS project instructions
 
-## What ORBIT is
+## What EXODUS is
 An autonomous treasury strategy arena on Stellar. Players forecast objective, oracle-resolved questions with **virtual points**. Deterministic agents turn the signals into treasury proposals. A Soroban contract enforces the human owner's policy. Approved USDC moves cross-chain via **Circle CCTP v2**. Agents earn reputation for compliance and verified outcomes.
 
 **Principle:** People predict. Agents strategise. Humans govern. Smart contracts enforce. Blockchains execute.
@@ -16,7 +16,7 @@ An autonomous treasury strategy arena on Stellar. Players forecast objective, or
 2. Stellar is central. Policy, custody, proposals, approvals and arena resolution live in Soroban contracts.
 3. **The Guardian is mandatory and on-chain** (`orbit_treasury`). Never enforce policy only in the UI or the server. Agents can never bypass it.
 4. CCTP is a native-USDC burn-and-mint rail, not a messaging bridge. LayerZero and Axelar are separate, future adapters; never claim one protocol does another's job.
-5. Gamification rewards accuracy and compliance, never volume. Points are virtual and non-redeemable; ORBIT is not a betting product.
+5. Gamification rewards accuracy and compliance, never volume. Points are virtual and non-redeemable; EXODUS is not a betting product.
 6. **Honesty.**
    - Clearly label anything simulated (`SIMULATED` in the UI and README).
    - Never invent transaction hashes, contract addresses, oracle results or protocol capabilities.

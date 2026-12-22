@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
 
-process.env.ORBIT_DB = join(mkdtempSync(join(tmpdir(), 'orbit-hosted-')), 'test.sqlite');
+process.env.EXODUS_DB = join(mkdtempSync(join(tmpdir(), 'exodus-hosted-')), 'test.sqlite');
 const { getDb } = await import('../src/db.ts');
 const { exportSnapshot, importSnapshotIfEmpty } = await import('../src/snapshot.ts');
 const { isHosted } = await import('../src/hosted.ts');
@@ -28,10 +28,10 @@ describe('evidence snapshot', () => {
   });
 
   it('loads into an empty database once, and never into one that already has events', () => {
-    const root = mkdtempSync(join(tmpdir(), 'orbit-root-'));
+    const root = mkdtempSync(join(tmpdir(), 'exodus-root-'));
     mkdirSync(join(root, 'config'));
     writeFileSync(join(root, 'config/evidence-snapshot.json'), JSON.stringify(exportSnapshot(src)));
-    process.env.ORBIT_ROOT = root;
+    process.env.EXODUS_ROOT = root;
     try {
       const fresh = new DatabaseSync(':memory:');
       fresh.exec(`CREATE TABLE kv (k TEXT PRIMARY KEY, v TEXT NOT NULL);
@@ -45,25 +45,25 @@ describe('evidence snapshot', () => {
       expect(kv['cursor:CT']).toBeUndefined();
       expect(importSnapshotIfEmpty(fresh)).toBe(0);
     } finally {
-      delete process.env.ORBIT_ROOT;
+      delete process.env.EXODUS_ROOT;
     }
   });
 });
 
 describe('hosted mode detection', () => {
-  const saved = { mode: process.env.ORBIT_MODE, vercel: process.env.VERCEL };
+  const saved = { mode: process.env.EXODUS_MODE, vercel: process.env.VERCEL };
   afterEach(() => {
-    if (saved.mode === undefined) delete process.env.ORBIT_MODE; else process.env.ORBIT_MODE = saved.mode;
+    if (saved.mode === undefined) delete process.env.EXODUS_MODE; else process.env.EXODUS_MODE = saved.mode;
     if (saved.vercel === undefined) delete process.env.VERCEL; else process.env.VERCEL = saved.vercel;
   });
-  it('is off locally, on with ORBIT_MODE=hosted, on by default on Vercel unless ORBIT_MODE=local', () => {
-    delete process.env.ORBIT_MODE; delete process.env.VERCEL;
+  it('is off locally, on with EXODUS_MODE=hosted, on by default on Vercel unless EXODUS_MODE=local', () => {
+    delete process.env.EXODUS_MODE; delete process.env.VERCEL;
     expect(isHosted()).toBe(false);
-    process.env.ORBIT_MODE = 'hosted';
+    process.env.EXODUS_MODE = 'hosted';
     expect(isHosted()).toBe(true);
-    delete process.env.ORBIT_MODE; process.env.VERCEL = '1';
+    delete process.env.EXODUS_MODE; process.env.VERCEL = '1';
     expect(isHosted()).toBe(true);
-    process.env.ORBIT_MODE = 'local';
+    process.env.EXODUS_MODE = 'local';
     expect(isHosted()).toBe(false);
   });
 });

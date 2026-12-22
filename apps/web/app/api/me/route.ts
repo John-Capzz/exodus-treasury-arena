@@ -1,4 +1,4 @@
-import { HttpError, me } from '@orbit/core/api';
+import { HttpError, me } from '@exodus-arena/core/api';
 import { handle } from '../_lib/respond';
 
 export async function GET(req: Request) {

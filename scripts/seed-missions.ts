@@ -1,9 +1,9 @@
 // Seeds arena missions and markets with strikes near LIVE oracle prices (testnet, deployer key).
 // Usage: npx tsx scripts/seed-missions.ts   (safe to re-run: it creates a new round each time)
-import { createMarket, createMission } from '@orbit/core/admin';
-import { liveReadings } from '@orbit/core/oracle';
-import { trackBurn } from '@orbit/core/relayer';
-import { getDb } from '@orbit/core/db';
+import { createMarket, createMission } from '@exodus-arena/core/admin';
+import { liveReadings } from '@exodus-arena/core/oracle';
+import { trackBurn } from '@exodus-arena/core/relayer';
+import { getDb } from '@exodus-arena/core/db';
 
 const now = Math.floor(Date.now() / 1000);
 const H = 3600;

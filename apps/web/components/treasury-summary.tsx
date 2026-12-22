@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { PolicyView, TreasuryView } from '@orbit/core/view-types';
+import type { PolicyView, TreasuryView } from '@exodus-arena/core/view-types';
 import { treasury as tc } from '@/lib/contracts';
 import { domainName, fmtDuration, fmtUsdc, links, pct, toBigInt, ZERO } from '@/lib/format';
 import { useTxRunner } from '@/lib/tx';
@@ -58,11 +58,11 @@ export function DailyRing({ used, size = 132 }: { used: number; size?: number })
   const r = 52;
   const c = 2 * Math.PI * r;
   const p = Math.max(0, Math.min(100, used));
-  const color = p >= 90 ? '#cc3326' : p >= 60 ? '#f0a020' : '#22b46e';
+  const color = p >= 90 ? '#a23b2c' : p >= 60 ? '#b58325' : '#3f7a58';
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }} role="meter" aria-label="Daily limit used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p)}>
       <svg viewBox="0 0 120 120" className="size-full -rotate-90" aria-hidden>
-        <circle cx="60" cy="60" r={r} fill="none" stroke="#f1ece1" strokeWidth="11" />
+        <circle cx="60" cy="60" r={r} fill="none" stroke="#ece7da" strokeWidth="11" />
         <circle
           cx="60"
           cy="60"
@@ -109,8 +109,8 @@ export function LimitsScale({ policy, amount, className }: { policy: Pick<Policy
           <div className="absolute top-0 -translate-x-1/2" style={{ left: `${Math.min(97, Math.max(3, amtP))}%` }}>
             <span
               className={cx(
-                'block rounded-full px-2 py-0.5 text-[0.6875rem] font-bold whitespace-nowrap text-white shadow-[var(--shadow-soft)]',
-                zone === 'reject' ? 'bg-danger' : zone === 'owner' ? 'bg-[#c27a00]' : 'bg-ok',
+                'block rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold whitespace-nowrap text-[#f4f1e8] shadow-[var(--shadow-soft)]',
+                zone === 'reject' ? 'bg-danger' : zone === 'owner' ? 'bg-[#8c6216]' : 'bg-ok',
               )}
             >
               <span className="num">{fmtUsdc(amt!)}</span>
@@ -120,7 +120,7 @@ export function LimitsScale({ policy, amount, className }: { policy: Pick<Policy
         )}
         <div className="flex h-3.5 overflow-hidden rounded-full" aria-hidden>
           <span className="h-full bg-mint" style={{ width: `${thrP}%` }} />
-          <span className="h-full bg-[#f0a020]" style={{ width: `${Math.max(0, capP - thrP)}%` }} />
+          <span className="h-full bg-[#b58325]" style={{ width: `${Math.max(0, capP - thrP)}%` }} />
           <span className="h-full flex-1 bg-danger/70 [background-image:repeating-linear-gradient(135deg,transparent_0_5px,rgb(255_255_255/0.35)_5px_9px)]" />
         </div>
         <div className="relative mt-1.5 h-5 text-[0.6875rem] font-semibold text-fg-faint" aria-hidden>
@@ -146,7 +146,7 @@ export function LimitsScale({ policy, amount, className }: { policy: Pick<Policy
           </span>
         </li>
         <li className={cx('flex items-start gap-2 rounded-xl px-2.5 py-2', zone === 'owner' ? 'bg-warn-dim ring-1 ring-warn/30' : 'bg-ivory')}>
-          <span aria-hidden className="mt-1 size-2 shrink-0 rounded-full bg-[#f0a020]" />
+          <span aria-hidden className="mt-1 size-2 shrink-0 rounded-full bg-[#b58325]" />
           <span>
             <span className="block font-semibold text-navy">Needs the owner</span>
             <span className="text-fg-faint">
@@ -187,28 +187,28 @@ export function TreasuryStats({ t, showPause = true }: { t: TreasuryView; showPa
             <ellipse cx="100" cy="100" rx="96" ry="34" fill="none" stroke="#fff" strokeOpacity="0.22" strokeWidth="1.5" transform="rotate(-20 100 100)" />
             <circle cx="100" cy="100" r="44" fill="#fff" fillOpacity="0.1" />
             <circle cx="100" cy="100" r="30" fill="#fff" fillOpacity="0.12" />
-            <circle cx="186" cy="70" r="7" fill="#ff6b3d" />
+            <circle cx="186" cy="70" r="7" fill="#a7742f" />
           </svg>
           <div className="relative">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 id="treasury-h" className="text-sm font-semibold text-white/80">
+              <h2 id="treasury-h" className="text-sm font-medium text-[#f4f1e8]/80">
                 Treasury balance
               </h2>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-white">
-                <span aria-hidden className={cx('size-2 rounded-full', t.paused ? 'bg-[#ff8a7a]' : 'bg-[#8ff0c0]')} />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-[#f4f1e8]">
+                <span aria-hidden className={cx('size-2 rounded-full', t.paused ? 'bg-[#b9875a]' : 'bg-[#b3cfbb]')} />
                 {t.paused ? 'Paused' : 'Guardian active'}
               </span>
             </div>
-            <p className="figure mt-4 text-[2.75rem] text-white sm:text-[3.25rem]">
+            <p className="figure mt-4 text-[2.75rem] text-[#f4f1e8] sm:text-[3.25rem]">
               {fmtUsdc(t.balance)}
-              <span className="ml-2 font-sans text-base font-semibold tracking-normal text-white/70">USDC</span>
+              <span className="ml-2 font-sans text-base font-semibold tracking-normal text-[#f4f1e8]/70">USDC</span>
             </p>
-            <p className="mt-2 text-sm text-white/75">Testnet USDC held by the treasury contract on Stellar.</p>
+            <p className="mt-2 text-sm text-[#f4f1e8]/75">Testnet USDC held by the treasury contract on Stellar.</p>
             <a
               href={t.explorerUrl || links.stellarContract(t.id)}
               target="_blank"
               rel="noreferrer noopener"
-              className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-[0.8125rem] font-semibold text-white transition-colors hover:bg-white/25"
+              className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-[0.8125rem] font-semibold text-[#f4f1e8] transition-colors hover:bg-white/25"
             >
               {t.name} on Stellar Expert <span aria-hidden>↗</span>
               <span className="sr-only"> (opens in a new tab)</span>

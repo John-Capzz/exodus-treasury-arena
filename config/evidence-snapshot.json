@@ -1,6 +1,6 @@
 {
- "exportedAt": "2026-12-19T07:27:38.994Z",
- "maxLedger": 6328149,
+ "exportedAt": "2026-12-22T07:41:27.715Z",
+ "maxLedger": 6380233,
  "tables": {
   "chain_events": [
    {
@@ -442,6 +442,416 @@
     "ledger": 6328149,
     "closed_at": 1797664400,
     "tx_hash": "bb01dc79d241b8a1a49b0b81e6fc63633ed618e4aca0706219e5b0cfa437b3bd"
+   },
+   {
+    "id": "0027261450212913152-0000000000",
+    "contract": "CAORTYKMSYBV7UT6VO6T57IDEQMSRKPFHD3B4L6KR6LIX3HNA6NVZ32U",
+    "name": "registered",
+    "topics": "[\"registered\",\"GAOUU73FLVMBYLMKQHMI2C5XT32PKCWMLVOAJGK7IGHYYFT7DUKHROUT\"]",
+    "data": "{\"points\":\"1000\"}",
+    "ledger": 6347301,
+    "closed_at": 1797760161,
+    "tx_hash": "de78df162323c8085c24a9c6f1db9fcf54f6d094fb84b1556989ad96104cb99c"
+   },
+   {
+    "id": "0027262674278596608-0000000000",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "mission_created",
+    "topics": "[\"mission_created\",\"11\"]",
+    "data": "{\"end\":\"1801353600\",\"kind\":0,\"start\":\"1797761522\"}",
+    "ledger": 6347586,
+    "closed_at": 1797761586,
+    "tx_hash": "900a36b5f9256ca3134287fda255b0422319c8bd91e68cb913a616c65fa797e0"
+   },
+   {
+    "id": "0027262678573604864-0000000000",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "mission_created",
+    "topics": "[\"mission_created\",\"12\"]",
+    "data": "{\"end\":\"1801353600\",\"kind\":0,\"start\":\"1797761522\"}",
+    "ledger": 6347587,
+    "closed_at": 1797761591,
+    "tx_hash": "6330008554611203a8b86c8b645d9a5c033d5057b89da18b515fc2c04f9982ec"
+   },
+   {
+    "id": "0027262682868576256-0000000000",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "mission_created",
+    "topics": "[\"mission_created\",\"13\"]",
+    "data": "{\"end\":\"1801353600\",\"kind\":0,\"start\":\"1797761522\"}",
+    "ledger": 6347588,
+    "closed_at": 1797761596,
+    "tx_hash": "87a01fa38d866ce1cb65baa45f543decd51ad16bc4b3701a300caf5c300d3294"
+   },
+   {
+    "id": "0027262687163572224-0000000000",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "mission_created",
+    "topics": "[\"mission_created\",\"14\"]",
+    "data": "{\"end\":\"1801353600\",\"kind\":2,\"start\":\"1797761522\"}",
+    "ledger": 6347589,
+    "closed_at": 1797761601,
+    "tx_hash": "e938357cba384780d631275ca7805c0a6666d5daeaa3c88b42ed8d9836c40e1e"
+   },
+   {
+    "id": "0027262691458482176-0000000000",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "mission_created",
+    "topics": "[\"mission_created\",\"15\"]",
+    "data": "{\"end\":\"1801353600\",\"kind\":4,\"start\":\"1797761522\"}",
+    "ledger": 6347590,
+    "closed_at": 1797761606,
+    "tx_hash": "1e4416938a2fd4a69049d2d3fc92c5d102c7ba47249fc7225ad6ad040267be5f"
+   },
+   {
+    "id": "0027262695753469952-0000000000",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "template_published",
+    "topics": "[\"template_published\",1,\"11\"]",
+    "data": "{\"asset\":\"ETH\",\"duration_secs\":\"1800\",\"require_two_sources\":false}",
+    "ledger": 6347591,
+    "closed_at": 1797761611,
+    "tx_hash": "98d80aae65c6492bd04753048724577ac8a9387b5bc3c3c6c9f4d8ded9438519"
+   },
+   {
+    "id": "0027262700048404480-0000000000",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "template_published",
+    "topics": "[\"template_published\",2,\"13\"]",
+    "data": "{\"asset\":\"XLM\",\"duration_secs\":\"7200\",\"require_two_sources\":false}",
+    "ledger": 6347592,
+    "closed_at": 1797761616,
+    "tx_hash": "29647fac6980abbead8f4ee08f97384041df1b0a30bfe6a34f30ed19e54c934e"
+   },
+   {
+    "id": "0027262704343351296-0000000000",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "template_published",
+    "topics": "[\"template_published\",3,\"12\"]",
+    "data": "{\"asset\":\"BTC\",\"duration_secs\":\"14400\",\"require_two_sources\":false}",
+    "ledger": 6347593,
+    "closed_at": 1797761621,
+    "tx_hash": "444be82f66bde8a073338598df865d67823701e1cd267236ab7bce578215c137"
+   },
+   {
+    "id": "0027262708638404608-0000000000",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "template_published",
+    "topics": "[\"template_published\",4,\"11\"]",
+    "data": "{\"asset\":\"ETH\",\"duration_secs\":\"86400\",\"require_two_sources\":true}",
+    "ledger": 6347594,
+    "closed_at": 1797761626,
+    "tx_hash": "9ce7ae080f655587420eb7f022eb019ff986aab0ef1a54c2322e4a3177ecc9be"
+   },
+   {
+    "id": "0027262940566593536-0000000000",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "market_created",
+    "topics": "[\"market_created\",\"101\",\"11\"]",
+    "data": "{\"asset\":\"ETH\",\"resolve_at\":\"1797763696\",\"strike\":\"154864055195476091\"}",
+    "ledger": 6347648,
+    "closed_at": 1797761896,
+    "tx_hash": "5a640b1c13c49a8c1590b069d9597a2ce3a1a952d0361cbba40c6324c1e6161c"
+   },
+   {
+    "id": "0027262940566593536-0000000001",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "round_opened",
+    "topics": "[\"round_opened\",\"101\",1]",
+    "data": "{\"close\":\"1797763696\",\"opened_by\":\"GD4VPXJR7LT4AO34VZR2GDS64VSVRO4XWU4SYZG4MC332AGQ5LBB65VI\",\"opening_price\":\"154864055195476091\",\"opening_ts\":\"1797761700\"}",
+    "ledger": 6347648,
+    "closed_at": 1797761896,
+    "tx_hash": "5a640b1c13c49a8c1590b069d9597a2ce3a1a952d0361cbba40c6324c1e6161c"
+   },
+   {
+    "id": "0027262944861552640-0000000000",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "market_created",
+    "topics": "[\"market_created\",\"102\",\"13\"]",
+    "data": "{\"asset\":\"XLM\",\"resolve_at\":\"1797769101\",\"strike\":\"11748975991080\"}",
+    "ledger": 6347649,
+    "closed_at": 1797761901,
+    "tx_hash": "955e900039c9b33062b7041a645cf6959f43edd100c6f2b0b4ff5a204fa15c6b"
+   },
+   {
+    "id": "0027262944861552640-0000000001",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "round_opened",
+    "topics": "[\"round_opened\",\"102\",2]",
+    "data": "{\"close\":\"1797769101\",\"opened_by\":\"GD4VPXJR7LT4AO34VZR2GDS64VSVRO4XWU4SYZG4MC332AGQ5LBB65VI\",\"opening_price\":\"11748975991080\",\"opening_ts\":\"1797761700\"}",
+    "ledger": 6347649,
+    "closed_at": 1797761901,
+    "tx_hash": "955e900039c9b33062b7041a645cf6959f43edd100c6f2b0b4ff5a204fa15c6b"
+   },
+   {
+    "id": "0027262949156544512-0000000000",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "market_created",
+    "topics": "[\"market_created\",\"103\",\"12\"]",
+    "data": "{\"asset\":\"BTC\",\"resolve_at\":\"1797776306\",\"strike\":\"4638791393297301311\"}",
+    "ledger": 6347650,
+    "closed_at": 1797761906,
+    "tx_hash": "618c48ab266b099577369d3499e3d941437712acb7087e68d8622c0831e726a9"
+   },
+   {
+    "id": "0027262949156544512-0000000001",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "round_opened",
+    "topics": "[\"round_opened\",\"103\",3]",
+    "data": "{\"close\":\"1797776306\",\"opened_by\":\"GD4VPXJR7LT4AO34VZR2GDS64VSVRO4XWU4SYZG4MC332AGQ5LBB65VI\",\"opening_price\":\"4638791393297301311\",\"opening_ts\":\"1797761700\"}",
+    "ledger": 6347650,
+    "closed_at": 1797761906,
+    "tx_hash": "618c48ab266b099577369d3499e3d941437712acb7087e68d8622c0831e726a9"
+   },
+   {
+    "id": "0027262953451528192-0000000000",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "market_created",
+    "topics": "[\"market_created\",\"104\",\"11\"]",
+    "data": "{\"asset\":\"ETH\",\"resolve_at\":\"1797848311\",\"strike\":\"154864055195476091\"}",
+    "ledger": 6347651,
+    "closed_at": 1797761911,
+    "tx_hash": "51e88166782661a21fa86c479333c9dff69957a16d8ebe2db5e9f74272a09d34"
+   },
+   {
+    "id": "0027262953451528192-0000000001",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "round_opened",
+    "topics": "[\"round_opened\",\"104\",4]",
+    "data": "{\"close\":\"1797848311\",\"opened_by\":\"GD4VPXJR7LT4AO34VZR2GDS64VSVRO4XWU4SYZG4MC332AGQ5LBB65VI\",\"opening_price\":\"154864055195476091\",\"opening_ts\":\"1797761700\"}",
+    "ledger": 6347651,
+    "closed_at": 1797761911,
+    "tx_hash": "51e88166782661a21fa86c479333c9dff69957a16d8ebe2db5e9f74272a09d34"
+   },
+   {
+    "id": "0027263790970101760-0000000000",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "registered",
+    "topics": "[\"registered\",\"GB5P35IMM3NNY3VJGAVSDXG2BA55VMX46CZVQOADQV633XHK6AASAAXM\"]",
+    "data": "{\"points\":\"1000\"}",
+    "ledger": 6347846,
+    "closed_at": 1797762886,
+    "tx_hash": "69e3f38ebf02e506b8e45d282a8a65bef422c11de7a104e8557ef17ae28f0bfa"
+   },
+   {
+    "id": "0027263799560044544-0000000000",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "predicted",
+    "topics": "[\"predicted\",\"101\",\"GB5P35IMM3NNY3VJGAVSDXG2BA55VMX46CZVQOADQV633XHK6AASAAXM\"]",
+    "data": "{\"points\":\"100\",\"yes\":true}",
+    "ledger": 6347848,
+    "closed_at": 1797762896,
+    "tx_hash": "220bd7add723bc65e74048f1918102f47232f07d41adfe752a0a723056a5bc9c"
+   },
+   {
+    "id": "0027401951478185984-0000000000",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "market_created",
+    "topics": "[\"market_created\",\"105\",\"11\"]",
+    "data": "{\"asset\":\"ETH\",\"resolve_at\":\"1797925527\",\"strike\":\"144922996834802673\"}",
+    "ledger": 6380014,
+    "closed_at": 1797923727,
+    "tx_hash": "d2e3e10d25735ba0886fe5fa4957617fc3ec706909cb680c9220017b2bc8339b"
+   },
+   {
+    "id": "0027401951478185984-0000000001",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "round_opened",
+    "topics": "[\"round_opened\",\"105\",1]",
+    "data": "{\"close\":\"1797925527\",\"opened_by\":\"GBWJQDM3ACOFEX2CLJHGIY4WY7VUWQSHFMHWQNNZF5HPI37HQL47GI7J\",\"opening_price\":\"144922996834802673\",\"opening_ts\":\"1797923700\"}",
+    "ledger": 6380014,
+    "closed_at": 1797923727,
+    "tx_hash": "d2e3e10d25735ba0886fe5fa4957617fc3ec706909cb680c9220017b2bc8339b"
+   },
+   {
+    "id": "0027401955773046784-0000000000",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "market_created",
+    "topics": "[\"market_created\",\"106\",\"13\"]",
+    "data": "{\"asset\":\"XLM\",\"resolve_at\":\"1797930932\",\"strike\":\"11022002688376\"}",
+    "ledger": 6380015,
+    "closed_at": 1797923732,
+    "tx_hash": "4f2d0b5054b5b29780589cc51c70a7cecb37e1a1d5cd6a4fb4c3c882a052dd07"
+   },
+   {
+    "id": "0027401955773046784-0000000001",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "round_opened",
+    "topics": "[\"round_opened\",\"106\",2]",
+    "data": "{\"close\":\"1797930932\",\"opened_by\":\"GBWJQDM3ACOFEX2CLJHGIY4WY7VUWQSHFMHWQNNZF5HPI37HQL47GI7J\",\"opening_price\":\"11022002688376\",\"opening_ts\":\"1797923700\"}",
+    "ledger": 6380015,
+    "closed_at": 1797923732,
+    "tx_hash": "4f2d0b5054b5b29780589cc51c70a7cecb37e1a1d5cd6a4fb4c3c882a052dd07"
+   },
+   {
+    "id": "0027401964363022336-0000000000",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "market_created",
+    "topics": "[\"market_created\",\"107\",\"12\"]",
+    "data": "{\"asset\":\"BTC\",\"resolve_at\":\"1797938142\",\"strike\":\"4477614998968482502\"}",
+    "ledger": 6380017,
+    "closed_at": 1797923742,
+    "tx_hash": "f3ca81f9fc0a36e21e9deeaf0fefbbef2606786f418647138ffd47f1f476bbbe"
+   },
+   {
+    "id": "0027401964363022336-0000000001",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "round_opened",
+    "topics": "[\"round_opened\",\"107\",3]",
+    "data": "{\"close\":\"1797938142\",\"opened_by\":\"GBWJQDM3ACOFEX2CLJHGIY4WY7VUWQSHFMHWQNNZF5HPI37HQL47GI7J\",\"opening_price\":\"4477614998968482502\",\"opening_ts\":\"1797923700\"}",
+    "ledger": 6380017,
+    "closed_at": 1797923742,
+    "tx_hash": "f3ca81f9fc0a36e21e9deeaf0fefbbef2606786f418647138ffd47f1f476bbbe"
+   },
+   {
+    "id": "0027401968657952768-0000000000",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "market_created",
+    "topics": "[\"market_created\",\"108\",\"11\"]",
+    "data": "{\"asset\":\"ETH\",\"resolve_at\":\"1798010147\",\"strike\":\"144922996834802673\"}",
+    "ledger": 6380018,
+    "closed_at": 1797923747,
+    "tx_hash": "bc84ee5b6cda3e5712cc75a6405fb387d5d7f10ea62554c88c896b080d7a183f"
+   },
+   {
+    "id": "0027401968657952768-0000000001",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "round_opened",
+    "topics": "[\"round_opened\",\"108\",4]",
+    "data": "{\"close\":\"1798010147\",\"opened_by\":\"GBWJQDM3ACOFEX2CLJHGIY4WY7VUWQSHFMHWQNNZF5HPI37HQL47GI7J\",\"opening_price\":\"144922996834802673\",\"opening_ts\":\"1797923700\"}",
+    "ledger": 6380018,
+    "closed_at": 1797923747,
+    "tx_hash": "bc84ee5b6cda3e5712cc75a6405fb387d5d7f10ea62554c88c896b080d7a183f"
+   },
+   {
+    "id": "0027401972952891392-0000000000",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "market_resolved",
+    "topics": "[\"market_resolved\",\"101\"]",
+    "data": "{\"check\":0,\"outcome\":false,\"status\":4}",
+    "ledger": 6380019,
+    "closed_at": 1797923752,
+    "tx_hash": "76c501899ec17d04900747f79eac39bfd5902bf2f74d1a3c084f2787df9e80cf"
+   },
+   {
+    "id": "0027401977247899648-0000000000",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "market_resolved",
+    "topics": "[\"market_resolved\",\"102\"]",
+    "data": "{\"check\":0,\"outcome\":false,\"status\":4}",
+    "ledger": 6380020,
+    "closed_at": 1797923757,
+    "tx_hash": "fe785d56537df47a6866c8c855f3a4560aae2cf70887875a7834a5e58dc216ab"
+   },
+   {
+    "id": "0027401981542838272-0000000000",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "market_resolved",
+    "topics": "[\"market_resolved\",\"103\"]",
+    "data": "{\"check\":0,\"outcome\":false,\"status\":4}",
+    "ledger": 6380021,
+    "closed_at": 1797923762,
+    "tx_hash": "72644c0b0f5f23dfc7f7f78a70c2eface48f318080318757e90bc5bb63ac2cbd"
+   },
+   {
+    "id": "0027401985837883392-0000000000",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "market_resolved",
+    "topics": "[\"market_resolved\",\"104\"]",
+    "data": "{\"check\":5,\"outcome\":false,\"status\":3}",
+    "ledger": 6380022,
+    "closed_at": 1797923767,
+    "tx_hash": "2332738dae6b9521e79d6cb0a713fdb7f3b0f05c125928b1f858567bdb202236"
+   },
+   {
+    "id": "0027402763226935296-0000000000",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "registered",
+    "topics": "[\"registered\",\"GCULD6JXMI22JRCGZGIWNRF6D427HCWSZPR4GE5X2VBGTQ2ULTQSAC45\"]",
+    "data": "{\"points\":\"1000\"}",
+    "ledger": 6380203,
+    "closed_at": 1797924672,
+    "tx_hash": "1db5f63d7d0d95f1a366ad9a1e58fcea26a65bed9e020717b0b48bb2c39425f8"
+   },
+   {
+    "id": "0027402776111820800-0000000000",
+    "contract": "CDZYB5K5CODI6SVCHZ2IW7JCNP7GSCFQVXEYMTGRWUVCIIIV42ZDOULS",
+    "name": "predicted",
+    "topics": "[\"predicted\",\"105\",\"GCULD6JXMI22JRCGZGIWNRF6D427HCWSZPR4GE5X2VBGTQ2ULTQSAC45\"]",
+    "data": "{\"points\":\"100\",\"yes\":true}",
+    "ledger": 6380206,
+    "closed_at": 1797924687,
+    "tx_hash": "d6fa8f2a40d5fd4b802d3eafb8df64fab74ee079feec001e18d0c85d705ad24f"
+   },
+   {
+    "id": "0027402806176546816-0000000000",
+    "contract": "CCXOXTKOPO6HIVB7JREYIPI3TXCKQSUCYDVZ26DRYU2JSKI3SGTLW42S",
+    "name": "treasury_created",
+    "topics": "[\"treasury_created\",\"GBOTRA55GWGYIWBC53R5BWSS7UOT2DVKPAAS6CTQ6UCIZB2THYGKRZLE\"]",
+    "data": "{\"policy_version\":1}",
+    "ledger": 6380213,
+    "closed_at": 1797924722,
+    "tx_hash": "30f8c61aad652a7b676b2ef4a0d321208dfed062c1c1721e58e842c7165000c4"
+   },
+   {
+    "id": "0027402814766514176-0000000000",
+    "contract": "CCXOXTKOPO6HIVB7JREYIPI3TXCKQSUCYDVZ26DRYU2JSKI3SGTLW42S",
+    "name": "recipient_set",
+    "topics": "[\"recipient_set\"]",
+    "data": "{\"allowed\":true,\"recipient\":[\"Remote\",6,\"0x00000000000000000000000004d9e253d821df2329af690790c108ef003b58df\"]}",
+    "ledger": 6380215,
+    "closed_at": 1797924732,
+    "tx_hash": "50b2d1a9443297f3981b92da69f4edef90a71c5cb629c870396d4cab82c2a000"
+   },
+   {
+    "id": "0027402823356493824-0000000000",
+    "contract": "CCXOXTKOPO6HIVB7JREYIPI3TXCKQSUCYDVZ26DRYU2JSKI3SGTLW42S",
+    "name": "agent_set",
+    "topics": "[\"agent_set\",\"GCJ2GP6HNXUUU7P5CY7LOVBAQQFQ4JCI5FZ2VW6G2HS62IR6UZID2B3Z\"]",
+    "data": "{\"active\":true}",
+    "ledger": 6380217,
+    "closed_at": 1797924742,
+    "tx_hash": "2c1e308458e0b4f923db4e82025896d9d2326a6c41b0008351db190018a94f38"
+   },
+   {
+    "id": "0027402844831252480-0000000000",
+    "contract": "CCXOXTKOPO6HIVB7JREYIPI3TXCKQSUCYDVZ26DRYU2JSKI3SGTLW42S",
+    "name": "proposal_created",
+    "topics": "[\"proposal_created\",\"1\",\"GCJ2GP6HNXUUU7P5CY7LOVBAQQFQ4JCI5FZ2VW6G2HS62IR6UZID2B3Z\"]",
+    "data": "{\"amount\":\"130000000\",\"dest_domain\":6,\"mission_id\":\"15\",\"reject\":5,\"signal_ref\":\"105\",\"status\":0}",
+    "ledger": 6380222,
+    "closed_at": 1797924767,
+    "tx_hash": "01cb26605f48c1ba06926c28f3d211c69b29f197e06b70523f4953137bce528f"
+   },
+   {
+    "id": "0027402862011154432-0000000000",
+    "contract": "CCXOXTKOPO6HIVB7JREYIPI3TXCKQSUCYDVZ26DRYU2JSKI3SGTLW42S",
+    "name": "paused",
+    "topics": "[\"paused\"]",
+    "data": "{\"paused\":true}",
+    "ledger": 6380226,
+    "closed_at": 1797924787,
+    "tx_hash": "353ad83b2cf71bae52d2c308b0b6cef48a4a9dfcb4ab6cf9d4a734b032fec7dd"
+   },
+   {
+    "id": "0027402879191056384-0000000000",
+    "contract": "CCXOXTKOPO6HIVB7JREYIPI3TXCKQSUCYDVZ26DRYU2JSKI3SGTLW42S",
+    "name": "proposal_created",
+    "topics": "[\"proposal_created\",\"2\",\"GCJ2GP6HNXUUU7P5CY7LOVBAQQFQ4JCI5FZ2VW6G2HS62IR6UZID2B3Z\"]",
+    "data": "{\"amount\":\"130000000\",\"dest_domain\":6,\"mission_id\":\"15\",\"reject\":1,\"signal_ref\":\"105\",\"status\":0}",
+    "ledger": 6380230,
+    "closed_at": 1797924807,
+    "tx_hash": "07be2d5964f759e91d17ff27857ddce2121809d15fce0b2f882f7519ae74eea8"
+   },
+   {
+    "id": "0027402892075921408-0000000000",
+    "contract": "CCXOXTKOPO6HIVB7JREYIPI3TXCKQSUCYDVZ26DRYU2JSKI3SGTLW42S",
+    "name": "agent_set",
+    "topics": "[\"agent_set\",\"GCJ2GP6HNXUUU7P5CY7LOVBAQQFQ4JCI5FZ2VW6G2HS62IR6UZID2B3Z\"]",
+    "data": "{\"active\":false}",
+    "ledger": 6380233,
+    "closed_at": 1797924822,
+    "tx_hash": "fbe0205a02b22ad1b29c12b2176310bd5d08d02935d96dad0f5ca3709b23b01b"
    }
   ],
   "explanations": [
@@ -479,6 +889,16 @@
     "reason_hash": "d6f29190e2d0e29a4515cdeb2306a24507a3bcc9d3f418434a7e4d1eb035c5bb",
     "json": "{\"agent\":\"Vega\",\"assumes\":null,\"createdAt\":1797664394,\"factors\":[{\"effect\":\"risk-on\",\"name\":\"Arena market #3\",\"value\":\"resolved YES\"},{\"effect\":\"risk-off\",\"name\":\"ETH 1h momentum (Reflector)\",\"value\":\"-0.08%\"},{\"effect\":\"confirms\",\"name\":\"Oracle quality\",\"value\":\"11 bps apart, both fresh\"}],\"marketId\":3,\"missionId\":2,\"persona\":\"careful\",\"risks\":[\"Above the 5 USDC approval threshold: needs the owner's approval.\"],\"signals\":[\"oracle:ETH:Reflector:1797664394\",\"oracle:ETH:RedStone:1797664394\",\"agreement:ETH:Reflector vs RedStone:1797664394\",\"movement:ETH:Reflector 1h:1797664394\",\"consensus:ETH:Arena market #3:1797664394\"],\"strategy\":\"REBALANCE_OUT\",\"summary\":\"Risk-on (0.48): move 6 USDC to the Base operations wallet via CCTP.\"}",
     "created_at": 1797664397
+   },
+   {
+    "reason_hash": "4570dbb472221da4a0bfeb6462eae6a4b6db5fd1c9dc3f3f734b4a85bdf83ef7",
+    "json": "{\"agent\":\"Aggressive agent\",\"assumes\":{\"marketId\":105,\"outcome\":true},\"createdAt\":1797924757,\"factors\":[{\"effect\":\"risk-on\",\"name\":\"Arena market #105\",\"value\":\"100% of points on YES, 1 forecasters\"},{\"effect\":\"risk-off\",\"name\":\"ETH 1h momentum (Reflector)\",\"value\":\"-0.90%\"},{\"effect\":\"confirms\",\"name\":\"Oracle quality\",\"value\":\"4 bps apart, both fresh\"}],\"marketId\":105,\"missionId\":15,\"persona\":\"aggressive\",\"risks\":[\"Only 1 forecaster(s) on market #105: thin crowd signal.\",\"Size 13 USDC exceeds the per-transaction cap; the Guardian will reject it.\",\"Above the 2 USDC approval threshold: needs the owner's approval.\"],\"signals\":[\"oracle:ETH:Reflector:1797924757\",\"oracle:ETH:RedStone:1797924757\",\"agreement:ETH:Reflector vs RedStone:1797924757\",\"movement:ETH:Reflector 1h:1797924757\",\"consensus:ETH:Arena market #105:1797924757\"],\"strategy\":\"REBALANCE_OUT\",\"summary\":\"Risk-on (0.43): push 13 USDC to Base via CCTP while the signal lasts.\"}",
+    "created_at": 1797924768
+   },
+   {
+    "reason_hash": "5926ef4ac2a8f010cf146cdc76a2fc0b14077855d80e6da6be46a55b3cb76f0b",
+    "json": "{\"agent\":\"Aggressive agent\",\"assumes\":{\"marketId\":105,\"outcome\":true},\"createdAt\":1797924797,\"factors\":[{\"effect\":\"risk-on\",\"name\":\"Arena market #105\",\"value\":\"100% of points on YES, 1 forecasters\"},{\"effect\":\"risk-off\",\"name\":\"ETH 1h momentum (Reflector)\",\"value\":\"-0.90%\"},{\"effect\":\"confirms\",\"name\":\"Oracle quality\",\"value\":\"4 bps apart, both fresh\"}],\"marketId\":105,\"missionId\":15,\"persona\":\"aggressive\",\"risks\":[\"Only 1 forecaster(s) on market #105: thin crowd signal.\",\"Size 13 USDC exceeds the per-transaction cap; the Guardian will reject it.\",\"Above the 2 USDC approval threshold: needs the owner's approval.\"],\"signals\":[\"oracle:ETH:Reflector:1797924797\",\"oracle:ETH:RedStone:1797924797\",\"agreement:ETH:Reflector vs RedStone:1797924797\",\"movement:ETH:Reflector 1h:1797924797\",\"consensus:ETH:Arena market #105:1797924797\"],\"strategy\":\"REBALANCE_OUT\",\"summary\":\"Risk-on (0.43): push 13 USDC to Base via CCTP while the signal lasts.\"}",
+    "created_at": 1797924810
    }
   ],
   "transfers": [
@@ -522,336 +942,6 @@
    }
   ],
   "signals": [
-   {
-    "id": "oracle:BTC:Reflector:1797655847",
-    "kind": "oracle",
-    "asset": "BTC",
-    "value": "$46916.73",
-    "source": "Reflector",
-    "ts": 1797655800,
-    "freshness": "fresh",
-    "reliability": "Reflector on Stellar testnet, 47s old",
-    "created_at": 1797655847
-   },
-   {
-    "id": "oracle:BTC:RedStone:1797655847",
-    "kind": "oracle",
-    "asset": "BTC",
-    "value": "$46943.85",
-    "source": "RedStone",
-    "ts": 1797654260,
-    "freshness": "fresh",
-    "reliability": "RedStone on Stellar testnet, 1587s old",
-    "created_at": 1797655847
-   },
-   {
-    "id": "agreement:BTC:Reflector vs RedStone:1797655847",
-    "kind": "agreement",
-    "asset": "BTC",
-    "value": "6 bps",
-    "source": "Reflector vs RedStone",
-    "ts": 1797655847,
-    "freshness": "fresh",
-    "reliability": "2 sources agree within 0.06%",
-    "created_at": 1797655847
-   },
-   {
-    "id": "movement:BTC:Reflector 1h:1797655847",
-    "kind": "movement",
-    "asset": "BTC",
-    "value": "+0.19%",
-    "source": "Reflector 1h",
-    "ts": 1797655800,
-    "freshness": "fresh",
-    "reliability": "Reflector history (5-min resolution)",
-    "created_at": 1797655847
-   },
-   {
-    "id": "consensus:BTC:Arena market #4:1797655847",
-    "kind": "consensus",
-    "asset": "BTC",
-    "value": "crowd NO · 0% of points on YES · 1 forecaster",
-    "source": "Arena market #4",
-    "ts": 1797655847,
-    "freshness": "stale",
-    "reliability": "resolved YES by oracle",
-    "created_at": 1797655847
-   },
-   {
-    "id": "oracle:ETH:Reflector:1797656145",
-    "kind": "oracle",
-    "asset": "ETH",
-    "value": "$1555.76",
-    "source": "Reflector",
-    "ts": 1797656100,
-    "freshness": "fresh",
-    "reliability": "Reflector on Stellar testnet, 45s old",
-    "created_at": 1797656145
-   },
-   {
-    "id": "oracle:ETH:RedStone:1797656145",
-    "kind": "oracle",
-    "asset": "ETH",
-    "value": "$1554.91",
-    "source": "RedStone",
-    "ts": 1797654260,
-    "freshness": "fresh",
-    "reliability": "RedStone on Stellar testnet, 1885s old",
-    "created_at": 1797656145
-   },
-   {
-    "id": "agreement:ETH:Reflector vs RedStone:1797656145",
-    "kind": "agreement",
-    "asset": "ETH",
-    "value": "6 bps",
-    "source": "Reflector vs RedStone",
-    "ts": 1797656145,
-    "freshness": "fresh",
-    "reliability": "2 sources agree within 0.06%",
-    "created_at": 1797656145
-   },
-   {
-    "id": "movement:ETH:Reflector 1h:1797656145",
-    "kind": "movement",
-    "asset": "ETH",
-    "value": "-0.13%",
-    "source": "Reflector 1h",
-    "ts": 1797656100,
-    "freshness": "fresh",
-    "reliability": "Reflector history (5-min resolution)",
-    "created_at": 1797656145
-   },
-   {
-    "id": "consensus:ETH:Arena market #3:1797656145",
-    "kind": "consensus",
-    "asset": "ETH",
-    "value": "crowd YES · 100% of points on YES · 2 forecasters",
-    "source": "Arena market #3",
-    "ts": 1797656145,
-    "freshness": "stale",
-    "reliability": "resolved YES by oracle",
-    "created_at": 1797656145
-   },
-   {
-    "id": "oracle:BTC:Reflector:1797656147",
-    "kind": "oracle",
-    "asset": "BTC",
-    "value": "$46884.28",
-    "source": "Reflector",
-    "ts": 1797656100,
-    "freshness": "fresh",
-    "reliability": "Reflector on Stellar testnet, 47s old",
-    "created_at": 1797656147
-   },
-   {
-    "id": "oracle:BTC:RedStone:1797656147",
-    "kind": "oracle",
-    "asset": "BTC",
-    "value": "$46943.85",
-    "source": "RedStone",
-    "ts": 1797654260,
-    "freshness": "fresh",
-    "reliability": "RedStone on Stellar testnet, 1887s old",
-    "created_at": 1797656147
-   },
-   {
-    "id": "agreement:BTC:Reflector vs RedStone:1797656147",
-    "kind": "agreement",
-    "asset": "BTC",
-    "value": "13 bps",
-    "source": "Reflector vs RedStone",
-    "ts": 1797656147,
-    "freshness": "fresh",
-    "reliability": "2 sources agree within 0.13%",
-    "created_at": 1797656147
-   },
-   {
-    "id": "movement:BTC:Reflector 1h:1797656147",
-    "kind": "movement",
-    "asset": "BTC",
-    "value": "+0.01%",
-    "source": "Reflector 1h",
-    "ts": 1797656100,
-    "freshness": "fresh",
-    "reliability": "Reflector history (5-min resolution)",
-    "created_at": 1797656147
-   },
-   {
-    "id": "consensus:BTC:Arena market #4:1797656147",
-    "kind": "consensus",
-    "asset": "BTC",
-    "value": "crowd NO · 0% of points on YES · 1 forecaster",
-    "source": "Arena market #4",
-    "ts": 1797656147,
-    "freshness": "stale",
-    "reliability": "resolved YES by oracle",
-    "created_at": 1797656147
-   },
-   {
-    "id": "oracle:ETH:Reflector:1797656445",
-    "kind": "oracle",
-    "asset": "ETH",
-    "value": "$1556.68",
-    "source": "Reflector",
-    "ts": 1797656400,
-    "freshness": "fresh",
-    "reliability": "Reflector on Stellar testnet, 45s old",
-    "created_at": 1797656445
-   },
-   {
-    "id": "oracle:ETH:RedStone:1797656445",
-    "kind": "oracle",
-    "asset": "ETH",
-    "value": "$1554.91",
-    "source": "RedStone",
-    "ts": 1797654260,
-    "freshness": "fresh",
-    "reliability": "RedStone on Stellar testnet, 2185s old",
-    "created_at": 1797656445
-   },
-   {
-    "id": "agreement:ETH:Reflector vs RedStone:1797656445",
-    "kind": "agreement",
-    "asset": "ETH",
-    "value": "11 bps",
-    "source": "Reflector vs RedStone",
-    "ts": 1797656445,
-    "freshness": "fresh",
-    "reliability": "2 sources agree within 0.11%",
-    "created_at": 1797656445
-   },
-   {
-    "id": "movement:ETH:Reflector 1h:1797656445",
-    "kind": "movement",
-    "asset": "ETH",
-    "value": "-0.08%",
-    "source": "Reflector 1h",
-    "ts": 1797656400,
-    "freshness": "fresh",
-    "reliability": "Reflector history (5-min resolution)",
-    "created_at": 1797656445
-   },
-   {
-    "id": "consensus:ETH:Arena market #3:1797656445",
-    "kind": "consensus",
-    "asset": "ETH",
-    "value": "crowd YES · 100% of points on YES · 2 forecasters",
-    "source": "Arena market #3",
-    "ts": 1797656445,
-    "freshness": "stale",
-    "reliability": "resolved YES by oracle",
-    "created_at": 1797656445
-   },
-   {
-    "id": "oracle:BTC:Reflector:1797656447",
-    "kind": "oracle",
-    "asset": "BTC",
-    "value": "$46900.79",
-    "source": "Reflector",
-    "ts": 1797656400,
-    "freshness": "fresh",
-    "reliability": "Reflector on Stellar testnet, 47s old",
-    "created_at": 1797656447
-   },
-   {
-    "id": "oracle:BTC:RedStone:1797656447",
-    "kind": "oracle",
-    "asset": "BTC",
-    "value": "$46943.85",
-    "source": "RedStone",
-    "ts": 1797654260,
-    "freshness": "fresh",
-    "reliability": "RedStone on Stellar testnet, 2187s old",
-    "created_at": 1797656447
-   },
-   {
-    "id": "agreement:BTC:Reflector vs RedStone:1797656447",
-    "kind": "agreement",
-    "asset": "BTC",
-    "value": "9 bps",
-    "source": "Reflector vs RedStone",
-    "ts": 1797656447,
-    "freshness": "fresh",
-    "reliability": "2 sources agree within 0.09%",
-    "created_at": 1797656447
-   },
-   {
-    "id": "movement:BTC:Reflector 1h:1797656447",
-    "kind": "movement",
-    "asset": "BTC",
-    "value": "-0.05%",
-    "source": "Reflector 1h",
-    "ts": 1797656400,
-    "freshness": "fresh",
-    "reliability": "Reflector history (5-min resolution)",
-    "created_at": 1797656447
-   },
-   {
-    "id": "consensus:BTC:Arena market #4:1797656447",
-    "kind": "consensus",
-    "asset": "BTC",
-    "value": "crowd NO · 0% of points on YES · 1 forecaster",
-    "source": "Arena market #4",
-    "ts": 1797656447,
-    "freshness": "stale",
-    "reliability": "resolved YES by oracle",
-    "created_at": 1797656447
-   },
-   {
-    "id": "oracle:ETH:Reflector:1797656745",
-    "kind": "oracle",
-    "asset": "ETH",
-    "value": "$1556.60",
-    "source": "Reflector",
-    "ts": 1797656700,
-    "freshness": "fresh",
-    "reliability": "Reflector on Stellar testnet, 45s old",
-    "created_at": 1797656745
-   },
-   {
-    "id": "oracle:ETH:RedStone:1797656745",
-    "kind": "oracle",
-    "asset": "ETH",
-    "value": "$1554.91",
-    "source": "RedStone",
-    "ts": 1797654260,
-    "freshness": "fresh",
-    "reliability": "RedStone on Stellar testnet, 2485s old",
-    "created_at": 1797656745
-   },
-   {
-    "id": "agreement:ETH:Reflector vs RedStone:1797656745",
-    "kind": "agreement",
-    "asset": "ETH",
-    "value": "11 bps",
-    "source": "Reflector vs RedStone",
-    "ts": 1797656745,
-    "freshness": "fresh",
-    "reliability": "2 sources agree within 0.11%",
-    "created_at": 1797656745
-   },
-   {
-    "id": "movement:ETH:Reflector 1h:1797656745",
-    "kind": "movement",
-    "asset": "ETH",
-    "value": "-0.01%",
-    "source": "Reflector 1h",
-    "ts": 1797656700,
-    "freshness": "fresh",
-    "reliability": "Reflector history (5-min resolution)",
-    "created_at": 1797656745
-   },
-   {
-    "id": "consensus:ETH:Arena market #3:1797656745",
-    "kind": "consensus",
-    "asset": "ETH",
-    "value": "crowd YES · 100% of points on YES · 2 forecasters",
-    "source": "Arena market #3",
-    "ts": 1797656745,
-    "freshness": "stale",
-    "reliability": "resolved YES by oracle",
-    "created_at": 1797656745
-   },
    {
     "id": "oracle:BTC:Reflector:1797656747",
     "kind": "oracle",
@@ -3821,6 +3911,336 @@
     "freshness": "stale",
     "reliability": "resolved YES by oracle",
     "created_at": 1797665107
+   },
+   {
+    "id": "oracle:ETH:Reflector:1797762262",
+    "kind": "oracle",
+    "asset": "ETH",
+    "value": "$1546.98",
+    "source": "Reflector",
+    "ts": 1797762000,
+    "freshness": "fresh",
+    "reliability": "Reflector on Stellar testnet, 262s old",
+    "created_at": 1797762262
+   },
+   {
+    "id": "oracle:ETH:RedStone:1797762262",
+    "kind": "oracle",
+    "asset": "ETH",
+    "value": "$1550.68",
+    "source": "RedStone",
+    "ts": 1797752950,
+    "freshness": "stale",
+    "reliability": "RedStone on Stellar testnet, 9312s old",
+    "created_at": 1797762262
+   },
+   {
+    "id": "agreement:ETH:Reflector vs RedStone:1797762262",
+    "kind": "agreement",
+    "asset": "ETH",
+    "value": "24 bps",
+    "source": "Reflector vs RedStone",
+    "ts": 1797762262,
+    "freshness": "stale",
+    "reliability": "2 sources agree within 0.24%",
+    "created_at": 1797762262
+   },
+   {
+    "id": "movement:ETH:Reflector 1h:1797762262",
+    "kind": "movement",
+    "asset": "ETH",
+    "value": "+0.09%",
+    "source": "Reflector 1h",
+    "ts": 1797762000,
+    "freshness": "fresh",
+    "reliability": "Reflector history (5-min resolution)",
+    "created_at": 1797762262
+   },
+   {
+    "id": "consensus:ETH:Arena market #3:1797762262",
+    "kind": "consensus",
+    "asset": "ETH",
+    "value": "crowd YES · 100% of points on YES · 2 forecasters",
+    "source": "Arena market #3",
+    "ts": 1797762262,
+    "freshness": "stale",
+    "reliability": "resolved YES by oracle",
+    "created_at": 1797762262
+   },
+   {
+    "id": "oracle:ETH:Reflector:1797762265",
+    "kind": "oracle",
+    "asset": "ETH",
+    "value": "$1546.98",
+    "source": "Reflector",
+    "ts": 1797762000,
+    "freshness": "fresh",
+    "reliability": "Reflector on Stellar testnet, 265s old",
+    "created_at": 1797762265
+   },
+   {
+    "id": "oracle:ETH:RedStone:1797762265",
+    "kind": "oracle",
+    "asset": "ETH",
+    "value": "$1550.68",
+    "source": "RedStone",
+    "ts": 1797752950,
+    "freshness": "stale",
+    "reliability": "RedStone on Stellar testnet, 9315s old",
+    "created_at": 1797762265
+   },
+   {
+    "id": "agreement:ETH:Reflector vs RedStone:1797762265",
+    "kind": "agreement",
+    "asset": "ETH",
+    "value": "24 bps",
+    "source": "Reflector vs RedStone",
+    "ts": 1797762265,
+    "freshness": "stale",
+    "reliability": "2 sources agree within 0.24%",
+    "created_at": 1797762265
+   },
+   {
+    "id": "movement:ETH:Reflector 1h:1797762265",
+    "kind": "movement",
+    "asset": "ETH",
+    "value": "+0.09%",
+    "source": "Reflector 1h",
+    "ts": 1797762000,
+    "freshness": "fresh",
+    "reliability": "Reflector history (5-min resolution)",
+    "created_at": 1797762265
+   },
+   {
+    "id": "consensus:ETH:Arena market #3:1797762265",
+    "kind": "consensus",
+    "asset": "ETH",
+    "value": "crowd YES · 100% of points on YES · 2 forecasters",
+    "source": "Arena market #3",
+    "ts": 1797762265,
+    "freshness": "stale",
+    "reliability": "resolved YES by oracle",
+    "created_at": 1797762265
+   },
+   {
+    "id": "oracle:ETH:Reflector:1797924757",
+    "kind": "oracle",
+    "asset": "ETH",
+    "value": "$1451.13",
+    "source": "Reflector",
+    "ts": 1797924600,
+    "freshness": "fresh",
+    "reliability": "Reflector on Stellar testnet, 157s old",
+    "created_at": 1797924757
+   },
+   {
+    "id": "oracle:ETH:RedStone:1797924757",
+    "kind": "oracle",
+    "asset": "ETH",
+    "value": "$1450.60",
+    "source": "RedStone",
+    "ts": 1797921680,
+    "freshness": "fresh",
+    "reliability": "RedStone on Stellar testnet, 3077s old",
+    "created_at": 1797924757
+   },
+   {
+    "id": "agreement:ETH:Reflector vs RedStone:1797924757",
+    "kind": "agreement",
+    "asset": "ETH",
+    "value": "4 bps",
+    "source": "Reflector vs RedStone",
+    "ts": 1797924757,
+    "freshness": "fresh",
+    "reliability": "2 sources agree within 0.04%",
+    "created_at": 1797924757
+   },
+   {
+    "id": "movement:ETH:Reflector 1h:1797924757",
+    "kind": "movement",
+    "asset": "ETH",
+    "value": "-0.90%",
+    "source": "Reflector 1h",
+    "ts": 1797924600,
+    "freshness": "fresh",
+    "reliability": "Reflector history (5-min resolution)",
+    "created_at": 1797924757
+   },
+   {
+    "id": "consensus:ETH:Arena market #105:1797924757",
+    "kind": "consensus",
+    "asset": "ETH",
+    "value": "crowd YES · 100% of points on YES · 1 forecaster",
+    "source": "Arena market #105",
+    "ts": 1797924757,
+    "freshness": "fresh",
+    "reliability": "confidence 100/100 (agreement, not probability)",
+    "created_at": 1797924757
+   },
+   {
+    "id": "oracle:ETH:Reflector:1797924797",
+    "kind": "oracle",
+    "asset": "ETH",
+    "value": "$1451.13",
+    "source": "Reflector",
+    "ts": 1797924600,
+    "freshness": "fresh",
+    "reliability": "Reflector on Stellar testnet, 197s old",
+    "created_at": 1797924797
+   },
+   {
+    "id": "oracle:ETH:RedStone:1797924797",
+    "kind": "oracle",
+    "asset": "ETH",
+    "value": "$1450.60",
+    "source": "RedStone",
+    "ts": 1797921680,
+    "freshness": "fresh",
+    "reliability": "RedStone on Stellar testnet, 3117s old",
+    "created_at": 1797924797
+   },
+   {
+    "id": "agreement:ETH:Reflector vs RedStone:1797924797",
+    "kind": "agreement",
+    "asset": "ETH",
+    "value": "4 bps",
+    "source": "Reflector vs RedStone",
+    "ts": 1797924797,
+    "freshness": "fresh",
+    "reliability": "2 sources agree within 0.04%",
+    "created_at": 1797924797
+   },
+   {
+    "id": "movement:ETH:Reflector 1h:1797924797",
+    "kind": "movement",
+    "asset": "ETH",
+    "value": "-0.90%",
+    "source": "Reflector 1h",
+    "ts": 1797924600,
+    "freshness": "fresh",
+    "reliability": "Reflector history (5-min resolution)",
+    "created_at": 1797924797
+   },
+   {
+    "id": "consensus:ETH:Arena market #105:1797924797",
+    "kind": "consensus",
+    "asset": "ETH",
+    "value": "crowd YES · 100% of points on YES · 1 forecaster",
+    "source": "Arena market #105",
+    "ts": 1797924797,
+    "freshness": "fresh",
+    "reliability": "confidence 100/100 (agreement, not probability)",
+    "created_at": 1797924797
+   },
+   {
+    "id": "oracle:ETH:Reflector:1797924810",
+    "kind": "oracle",
+    "asset": "ETH",
+    "value": "$1451.13",
+    "source": "Reflector",
+    "ts": 1797924600,
+    "freshness": "fresh",
+    "reliability": "Reflector on Stellar testnet, 210s old",
+    "created_at": 1797924810
+   },
+   {
+    "id": "oracle:ETH:RedStone:1797924810",
+    "kind": "oracle",
+    "asset": "ETH",
+    "value": "$1450.60",
+    "source": "RedStone",
+    "ts": 1797921680,
+    "freshness": "fresh",
+    "reliability": "RedStone on Stellar testnet, 3130s old",
+    "created_at": 1797924810
+   },
+   {
+    "id": "agreement:ETH:Reflector vs RedStone:1797924810",
+    "kind": "agreement",
+    "asset": "ETH",
+    "value": "4 bps",
+    "source": "Reflector vs RedStone",
+    "ts": 1797924810,
+    "freshness": "fresh",
+    "reliability": "2 sources agree within 0.04%",
+    "created_at": 1797924810
+   },
+   {
+    "id": "movement:ETH:Reflector 1h:1797924810",
+    "kind": "movement",
+    "asset": "ETH",
+    "value": "-0.90%",
+    "source": "Reflector 1h",
+    "ts": 1797924600,
+    "freshness": "fresh",
+    "reliability": "Reflector history (5-min resolution)",
+    "created_at": 1797924810
+   },
+   {
+    "id": "consensus:ETH:Arena market #105:1797924810",
+    "kind": "consensus",
+    "asset": "ETH",
+    "value": "crowd YES · 100% of points on YES · 1 forecaster",
+    "source": "Arena market #105",
+    "ts": 1797924810,
+    "freshness": "fresh",
+    "reliability": "confidence 100/100 (agreement, not probability)",
+    "created_at": 1797924810
+   },
+   {
+    "id": "oracle:ETH:Reflector:1797924830",
+    "kind": "oracle",
+    "asset": "ETH",
+    "value": "$1451.13",
+    "source": "Reflector",
+    "ts": 1797924600,
+    "freshness": "fresh",
+    "reliability": "Reflector on Stellar testnet, 230s old",
+    "created_at": 1797924830
+   },
+   {
+    "id": "oracle:ETH:RedStone:1797924830",
+    "kind": "oracle",
+    "asset": "ETH",
+    "value": "$1450.60",
+    "source": "RedStone",
+    "ts": 1797921680,
+    "freshness": "fresh",
+    "reliability": "RedStone on Stellar testnet, 3150s old",
+    "created_at": 1797924830
+   },
+   {
+    "id": "agreement:ETH:Reflector vs RedStone:1797924830",
+    "kind": "agreement",
+    "asset": "ETH",
+    "value": "4 bps",
+    "source": "Reflector vs RedStone",
+    "ts": 1797924830,
+    "freshness": "fresh",
+    "reliability": "2 sources agree within 0.04%",
+    "created_at": 1797924830
+   },
+   {
+    "id": "movement:ETH:Reflector 1h:1797924830",
+    "kind": "movement",
+    "asset": "ETH",
+    "value": "-0.90%",
+    "source": "Reflector 1h",
+    "ts": 1797924600,
+    "freshness": "fresh",
+    "reliability": "Reflector history (5-min resolution)",
+    "created_at": 1797924830
+   },
+   {
+    "id": "consensus:ETH:Arena market #105:1797924830",
+    "kind": "consensus",
+    "asset": "ETH",
+    "value": "crowd YES · 100% of points on YES · 1 forecaster",
+    "source": "Arena market #105",
+    "ts": 1797924830,
+    "freshness": "fresh",
+    "reliability": "confidence 100/100 (agreement, not probability)",
+    "created_at": 1797924830
    }
   ],
   "decisions": [
@@ -3926,6 +4346,9 @@
   ]
  },
  "kv": {
-  "void_reason_2": "RedStone's latest price (1797604220) is already past resolve_at + max_skew; the second source can never match this market"
+  "void_reason_2": "RedStone's latest price (1797604220) is already past resolve_at + max_skew; the second source can never match this market",
+  "void_reason_101": "not settled 24 h after its observation time (permissionless void; stakes refundable)",
+  "void_reason_102": "not settled 24 h after its observation time (permissionless void; stakes refundable)",
+  "void_reason_103": "not settled 24 h after its observation time (permissionless void; stakes refundable)"
  }
 }

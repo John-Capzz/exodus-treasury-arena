@@ -470,6 +470,8 @@ export function PredictForm({ m }: { m: MarketView }) {
         <p className="rounded-lg bg-coral-soft px-4 py-3 text-sm font-semibold text-coral-ink">
           You forecast {m.myPrediction.yes ? 'YES' : 'NO'} with {fmtNum(m.myPrediction.points)} points.
         </p>
+        {/* Keep the confirmation and explorer link visible after the market view refreshes. */}
+        <TxStatusLine tx={tx} />
         <VirtualPointsNote />
       </div>
     );

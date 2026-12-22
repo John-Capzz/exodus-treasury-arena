@@ -108,3 +108,18 @@ This report is not a security audit. See `security-review.md`; EXODUS has not be
 | 12 | Withdraw | Blocked | Contract tests only; needs the user's wallet |
 
 Journeys marked **Blocked** are not failures: they need a human-held testnet wallet, and the release policy forbids signing on the user's behalf.
+
+
+## Hosted production verification (2026-12-22, https://exodus-treasury-arena.vercel.app)
+
+| Check | Result |
+|---|---|
+| Smoke suite (`e2e/smoke.mjs`, 33 checks, desktop + mobile) | **33/33 pass** (after fixing the tour card leaving the viewport on the Arena step) |
+| J1 visitor: live markets #108–#111 with opening reference | **Pass** |
+| J2 new player registers and forecasts YES 100 (txs `704f5904…`, `e4327df6…`) | **Pass** (after keeping the confirmation visible once the form is replaced) |
+| J4 owner deploys treasury `CD6OFKZ27IPWRSSEO6WLDXGQMBLEAWD6OOZJJU3QDQQWPAPUWMEW4Z6A`, allows a Base recipient, activates an agent (txs `65f426c1…`, `d408bd1c…`, `3913db2f…`) | **Pass** |
+| J5 agent proposal #1 → Rejected by the Guardian (CapPerTx), mission 15; explanation verified **in the browser** against the on-chain `reason_hash` (see open issue #24) | **Pass** |
+| J6 paused treasury: aggressive proposal #2 rejected, careful agent HOLDs | **Pass** |
+| J7 revoked agent cannot propose | **Pass** |
+| J8 mobile Arena, no horizontal overflow | **Pass** |
+| Keeper workflow (manual dispatch on GitHub Actions) | **Pass**: resolved #105–#107 (`Ok`), opened #109–#111, voided #104; scheduled runs not yet observed at the time of writing |

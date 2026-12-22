@@ -165,6 +165,16 @@ function TourOverlay({ i, go, close }: { i: number; go: (i: number) => void; clo
     let el: Element | null = null;
     let poll: ReturnType<typeof setInterval> | undefined;
     let settle: ReturnType<typeof setTimeout> | undefined;
+    let resettle: ReturnType<typeof setTimeout> | undefined;
+    let ro: ResizeObserver | undefined;
+    // Scroll so the target sits just below the sticky header when the card fits underneath it; otherwise centre it.
+    const scrollToTarget = (found: Element) => {
+      const r = found.getBoundingClientRect();
+      const header = 80;
+      const fitsStacked = window.innerWidth < 640 || r.height + 320 < window.innerHeight - header;
+      const top = window.scrollY + r.top - (fitsStacked ? header + 8 : Math.max(header, (window.innerHeight - r.height) / 2));
+      window.scrollTo({ top: Math.max(0, top), behavior: prefersReduced() ? 'auto' : 'smooth' });
+    };
     const measure = () => {
       if (!el || cancelled) return;
       const r = el.getBoundingClientRect();
@@ -194,14 +204,18 @@ function TourOverlay({ i, go, close }: { i: number; go: (i: number) => void; clo
           clearInterval(poll);
           el = found;
           setSearching(false);
-          const r = found.getBoundingClientRect();
-          // Put the target just below the sticky header when the card fits underneath it; otherwise centre it.
-          const header = 80;
-          const fitsStacked = window.innerWidth < 640 || r.height + 320 < window.innerHeight - header;
-          const top = window.scrollY + r.top - (fitsStacked ? header + 8 : Math.max(header, (window.innerHeight - r.height) / 2));
-          window.scrollTo({ top: Math.max(0, top), behavior: prefersReduced() ? 'auto' : 'smooth' });
+          scrollToTarget(found);
           measure();
           settle = setTimeout(measure, 450);
+          // Content above the target may still be loading (live data) and push it out of view: re-measure on
+          // layout changes, and scroll once more if the target is no longer on screen after the page settles.
+          ro = new ResizeObserver(onMove);
+          ro.observe(document.body);
+          resettle = setTimeout(() => {
+            if (cancelled) return;
+            const r = found.getBoundingClientRect();
+            if (r.top > window.innerHeight * 0.6 || r.bottom < 80) scrollToTarget(found);
+          }, 1400);
         } else if (performance.now() - started > 15000) {
           clearInterval(poll);
           setSearching(false);
@@ -216,6 +230,8 @@ function TourOverlay({ i, go, close }: { i: number; go: (i: number) => void; clo
       clearTimeout(kick);
       if (poll) clearInterval(poll);
       if (settle) clearTimeout(settle);
+      if (resettle) clearTimeout(resettle);
+      ro?.disconnect();
       cancelAnimationFrame(raf);
       window.removeEventListener('scroll', onMove, { capture: true });
       window.removeEventListener('resize', onViewport);
@@ -274,6 +290,8 @@ function TourOverlay({ i, go, close }: { i: number; go: (i: number) => void; clo
   } else {
     cardStyle = { top: Math.max(12, vh / 2 - cardH / 2), left: vw / 2 - W / 2, width: W };
   }
+  // Never let the card leave the viewport, even while its target is scrolled away or still moving.
+  if (typeof cardStyle.top === 'number') cardStyle.top = Math.max(12, Math.min(vh - cardH - 12, cardStyle.top));
 
   return (
     <div className="pointer-events-none fixed inset-0 z-[60]" data-testid="tour">

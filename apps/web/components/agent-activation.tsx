@@ -22,6 +22,7 @@ import { toast } from '@/lib/toast';
 import { useTxRunner } from '@/lib/tx';
 import { useWallet } from '@/lib/wallet';
 import { canonicalJson } from './treasury-forms';
+import { saveLocalExplanation } from '@/lib/local-explanations';
 import { TxStatusLine } from './proposals';
 import { Button, Callout, Chip, cx, ExtLink } from './ui';
 
@@ -173,6 +174,7 @@ export function AgentActivation({ t }: { t: TreasuryView }) {
     if (!res?.result) return;
     const r = { id: Number(res.result.id), status: Number(res.result.status), reject: Number(res.result.reject) };
     setResult(r);
+    saveLocalExplanation(i.reason_hash, plan.explanation);
     await apiPost('/api/explanations', { treasury: t.id, id: r.id, explanation: plan.explanation }).catch(() => undefined);
     await syncAndRefresh();
     toast({ tone: r.status === 0 ? 'danger' : 'neutral', title: `Proposal #${r.id} ${r.status === 0 ? 'rejected by the Guardian' : 'submitted'}`, body: r.status === 0 ? 'The on-chain policy refused it. Rejected stays rejected.' : 'Approve or execute it with your wallet on the proposal page.', href: { url: `/proposals/${r.id}?treasury=${t.id}`, label: 'Open proposal' } });

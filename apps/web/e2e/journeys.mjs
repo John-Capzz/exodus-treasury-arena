@@ -238,14 +238,20 @@ try {
     evidence.proposal = pid;
     const p = await api(`/api/proposals/${pid}?treasury=${evidence.treasury}`);
     const prop = p.proposal ?? p;
-    expect(prop.explanationVerified === true, 'explanation hash not verified against on-chain reason_hash');
     await page.goto(`${URL}/proposals/${pid}?treasury=${evidence.treasury}`, { waitUntil: 'networkidle' });
+    // What the owner sees: the explanation must hash to the on-chain reason_hash, either as published by the
+    // server or as re-hashed in this browser from the copy it signed (hosted instances have per-instance storage).
+    const chip = page.getByText(/Reason hash verified (on-chain|in this browser) ✓/);
+    await chip.first().waitFor({ timeout: 30_000 }).catch(() => undefined);
+    const chipText = (await chip.count()) ? await chip.first().innerText() : '';
+    expect(prop.explanationVerified === true || /verified/.test(chipText), 'explanation hash not verified against on-chain reason_hash (server or browser)');
+    const verifiedBy = prop.explanationVerified ? 'server' : 'browser';
     await page.screenshot({ path: join(OUT, 'j5-proposal-page.png'), fullPage: true });
     if (prop.status === 'Rejected') {
       expect(!(await page.getByRole('button', { name: /^Execute/ }).count()), 'Execute offered on a rejected proposal');
     }
     await page.close();
-    return [`${result.replace(/\s+/g, ' ').slice(0, 120)}`, `status ${prop.status} (${prop.reject})`, `mission ${prop.missionId}`, `explanation verified`, `owner signed ${signed.length} tx (agent key signed propose)`];
+    return [`${result.replace(/\s+/g, ' ').slice(0, 120)}`, `status ${prop.status} (${prop.reject})`, `mission ${prop.missionId}`, `explanation verified (${verifiedBy})`, `owner signed ${signed.length} tx (agent key signed propose)`];
   });
 
   await journey('J6 pause is respected: proposals are rejected while paused', async () => {

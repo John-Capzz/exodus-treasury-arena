@@ -1,5 +1,6 @@
 'use client';
 
+import { saveLocalExplanation } from '@/lib/local-explanations';
 import { useId, useState, type ReactNode } from 'react';
 import type { PolicyView, RecipientView, TreasuryView } from '@exodus-arena/core/view-types';
 import { useExodus } from '@/lib/config';
@@ -469,6 +470,7 @@ export function ManualProposalForm({ t }: { t: TreasuryView }) {
     const id = res?.result ? Number(res.result.id) : null;
     if (id === null) return;
     // Publish the reasoning; the server stores it only if its hash matches the on-chain reason_hash.
+    saveLocalExplanation(Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join(''), explanation);
     await apiPost('/api/explanations', { treasury: t.id, id, explanation }).catch(() => undefined);
     toast({ tone: 'neutral', title: `Proposal #${id} submitted`, body: 'The Guardian has already ruled on-chain. Open it to approve, reject or execute as owner.', href: { url: `/proposals/${id}`, label: 'Open proposal' } });
     setAmount('');

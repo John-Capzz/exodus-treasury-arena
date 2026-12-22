@@ -11,6 +11,7 @@ import { DustNote, KindChip, ProposalActions } from '@/components/proposals';
 import { ProposalStatusChip, REJECT_TEXT, TransferStateChip } from '@/components/status';
 import { TransferCard } from '@/components/transfers';
 import { ReasonHashVerifier } from '@/components/reason-verify';
+import { useLocalExplanation, type ProposalWithSource } from '@/lib/local-explanations';
 import { LimitsScale } from '@/components/treasury-summary';
 import { AgentAvatar, Icon, Planet, RolePlanet, StagePlanet, type IconName } from '@/components/glyphs';
 import { Countdown } from '@/components/time';
@@ -116,7 +117,7 @@ function WhatCard({ p, t }: { p: ProposalView; t?: TreasuryView }) {
 
 // ---------------------------------------------------------------- 2. why
 
-function WhyCard({ p }: { p: ProposalView }) {
+function WhyCard({ p }: { p: ProposalWithSource }) {
   const d = p.explanation;
   return (
     <section className="card p-5 sm:p-7" aria-labelledby="why-h">
@@ -198,7 +199,9 @@ function WhyCard({ p }: { p: ProposalView }) {
         <div className="min-w-0">
           <p className="mb-1">
             {p.explanationVerified ? (
-              <Chip tone="ok">Reason hash verified on-chain ✓</Chip>
+              <Chip tone="ok" title={p.explanationSource === 'browser' ? 'This browser kept the explanation it signed and re-hashed it against the on-chain reason_hash' : undefined}>
+                {p.explanationSource === 'browser' ? 'Reason hash verified in this browser ✓' : 'Reason hash verified on-chain ✓'}
+              </Chip>
             ) : p.explanation ? (
               <Chip tone="danger">Reason hash does NOT match on-chain value</Chip>
             ) : (
@@ -446,6 +449,7 @@ export function ProposalDetail({ params }: { params: Promise<{ id: string }> }) 
   const valid = /^\d+$/.test(id);
   const q = useApi<{ proposal: ProposalView; trail: AuditEvent[] }>(valid && treasuryId ? `/api/proposals/${id}?treasury=${treasuryId}` : null, { interval: 6000 });
   const tq = useApi<TreasuryView>(valid && treasuryId ? `/api/treasury/${treasuryId}` : null, { interval: 15000 });
+  const withLocal = useLocalExplanation(q.data?.proposal, treasuryId);
 
   if (!valid)
     return (
@@ -471,7 +475,8 @@ export function ProposalDetail({ params }: { params: Promise<{ id: string }> }) 
         </div>
       </div>
     );
-  const { proposal: p, trail } = q.data;
+  const { trail } = q.data;
+  const p = withLocal ?? q.data.proposal;
   const t = tq.data;
 
   return (
